@@ -24,8 +24,8 @@ function getFilteredAssertions(): AssertionsData {
   const allAssertions = assertionsData as AssertionsData;
   
    
-  // Check if TASK_IDs environment variable is defined (try both versions)
-  const taskIdsEnv = process.env.TASK_IDs;
+  // Check if TASK_IDS environment variable is defined
+  const taskIdsEnv = process.env.TASK_IDS;
   if (taskIdsEnv) {
     const taskIds = taskIdsEnv.split(',').map(id => id.trim());
     const filteredAssertions: AssertionsData = {};
