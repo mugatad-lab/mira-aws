@@ -145,7 +145,7 @@ export function VerificationRaw() {
             <p className="text-gray-600 text-base">
               Test and debug individual and full assertions with comprehensive verification tools
               {!loading && promptIds.length < 9 && (
-                <span className="text-blue-600 font-medium"> • Filtered by TASK_IDs</span>
+                <span className="text-blue-600 font-medium"> • Filtered by TASK_IDS</span>
               )}
             </p>
           </div>
