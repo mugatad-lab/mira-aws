@@ -1,0 +1,11 @@
+services:
+  mira-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '6398:3000'
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+

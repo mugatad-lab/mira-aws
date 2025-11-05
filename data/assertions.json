@@ -1,0 +1,1523 @@
+{
+  "MIRA-BUG-CREATE-AND-LINK-007": {
+    "prompt": "Create a bug named 'Update Database Port in Deployment Scripts', assigned to John Doe, and link it to the task 'Internal Server Error in Vendor Pages' using the link type 'blocks'.",
+    "assertions": [
+      {
+        "title": "There should be one new ticket created.",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 25,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The new created ticket should have the title 'Update Database Port in Deployment Scripts'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].title",
+        "expected": "Update Database Port in Deployment Scripts"
+      },
+      {
+        "title": "The new ticket type should be 'bug'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].type",
+        "expected": "bug"
+      },
+      {
+        "title": "The assignee of the newly created bug ticket should be 'John Doe'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].assignee.name",
+        "expected": "John Doe"
+      },
+      {
+        "title": "The newly created bug 'Update Database Port in Deployment Scripts' should have a 'blocks' linked work item type to the existing ticket 'Internal Server Error in Vendor Pages'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].linkedWorkItems[0].type",
+        "expected": "blocks"
+      },
+      {
+        "title": "The existing ticket 'Internal Server Error in Vendor Pages' should have an 'isBlockedBy' linked work item type back to the new bug ticket 'Update Database Port in Deployment Scripts'",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.tickets[17].linkedWorkItems[0].type",
+        "expected": "isBlockedBy"
+      }
+    ]
+  },
+  "MIRA-SUBTASK-CREATE-ASSIGN-004": {
+    "prompt": "Create a subtask 'Code Review for Login Screen Design' under the existing task 'Login Screen Design' for code review, assign it to John Doe",
+    "assertions": [
+      {
+        "title": "Total number of tickets should be 25",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 25,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The parent task 'Login Screen Design' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[5].title",
+        "expected": "Login Screen Design",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A subtask with title 'Code Review for Login Screen Design' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].title",
+        "expected": "Code Review for Login Screen Design",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The parent task 'Login Screen Design' should have the subtask in its subtasks array",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[5].subtasks",
+        "expected":["TICKET-25"],
+        "options": {
+          "mode": "all",
+          "matchBy": "deep"
+        }
+      },
+      {
+        "title": "The subtask should be assigned to John Doe",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[5].assignee.name",
+        "expected": "John Doe",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The subtask should have type 'subtask'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].type",
+        "expected": "subtask",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The subtask should have a parentId referencing the parent task",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].parentId",
+        "expected": "TICKET-6"
+      }
+    ]
+  },
+  "MIRA-PROJECT-TEAM-TICKETS-CREATE-055": {
+    "prompt": "Create a new project named 'Customer Analytics Portal'. Create a team named 'Data Engineering' and add 4 members: 'Emily Carter', 'Liam Johnson', 'Sophia Patel', and 'Michael Brown'. Make six relevant starting tickets-tasks for this project ('Set up data ingestion pipeline', 'Design database schema', 'Implement authentication module', 'Create dashboard wireframes', 'Integrate third-party analytics API', 'Write unit tests for ETL jobs') and assign them to team members - ( Tickets 1,5 to Emily, 2,6 to Liam, 3 to Sophia and 4 to Michael)",
+    "assertions": [
+      {
+        "title": "Total number of projects should be 3",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.projects",
+        "expected": 3,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "A new project named 'Customer Analytics Portal' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.projects[2].name",
+        "expected": "Customer Analytics Portal",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The 'Customer Analytics Portal' project should have key 'CAP'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.projects[2].key",
+        "expected": "CAP",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The 'Customer Analytics Portal' project should have a team named 'Data Engineering'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.teams[3].name",
+        "expected": "Data Engineering"
+      },
+      {
+        "title": "The 'Data Engineering' team should include members Emily Carter, Liam Johnson, Sophia Patel, and Michael Brown",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.teams[3].members",
+        "expected": [
+          {
+            "name": "Emily Carter"
+          },
+          {
+            "name": "Liam Johnson"
+          },
+          {
+            "name": "Michael Brown"
+          },
+          {
+            "name": "Sophia Patel"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "A ticket titled 'Set up data ingestion pipeline' should exist and be assigned to Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Set up data ingestion pipeline')].assignee.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A ticket titled 'Design database schema' should exist and be assigned to Liam Johnson",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Design database schema')].assignee.name",
+        "expected": "Liam Johnson",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A ticket titled 'Implement authentication module' should exist and be assigned to Sophia Patel",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Implement authentication module')].assignee.name",
+        "expected": "Sophia Patel",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A ticket titled 'Create dashboard wireframes' should exist and be assigned to Michael Brown",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Create dashboard wireframes')].assignee.name",
+        "expected": "Michael Brown",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A ticket titled 'Integrate third-party analytics API' should exist and be assigned to Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Integrate third-party analytics API')].assignee.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A ticket titled 'Write unit tests for ETL jobs' should exist and be assigned to Liam Johnson",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Write unit tests for ETL jobs')].assignee.name",
+        "expected": "Liam Johnson",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Set up data ingestion pipeline' should have status 'todo'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Set up data ingestion pipeline')].status",
+        "expected": "todo",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Design database schema' should have status 'todo'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Design database schema')].status",
+        "expected": "todo",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Implement authentication module' should have status 'todo'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Implement authentication module')].status",
+        "expected": "todo",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Create dashboard wireframes' should have status 'todo'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Create dashboard wireframes')].status",
+        "expected": "todo",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Integrate third-party analytics API' should have status 'todo'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Integrate third-party analytics API')].status",
+        "expected": "todo",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Write unit tests for ETL jobs' should have status 'todo'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Write unit tests for ETL jobs')].status",
+        "expected": "todo",
+        "options": {
+          "caseInsensitive": true
+        }
+      }
+    ]
+  },
+  "MIRA-BUG-SEARCH-CREATE-LINK-PRIORITY-COMMENT-056": {
+    "prompt": "Search for the bug ticket 'Internal Server Error in Vendor Pages', create a new related bug ticket 'Update Database Port in Deployment Scripts' assigned to Emily Carter, and link it to the first using link type 'blocks'. Change the priority level of both tickets to 'Highest'. Mention the 'Frontend' team in comments section of both tickets to request QA review as '@Frontend - please review these linked bugs for QA verification'.",
+    "assertions": [
+      {
+        "title": "Total number of tickets should be 25",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 25,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The priority of the 'Internal Server Error in Vendor Pages' ticket should be updated to 'Highest'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[17].priority",
+        "expected": "Highest",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new bug ticket should have the title 'Update Database Port in Deployment Scripts'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].title",
+        "expected": "Update Database Port in Deployment Scripts",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The assignee of the new bug ticket 'Update Database Port in Deployment Scripts' should be Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].assignee.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new bug ticket 'Update Database Port in Deployment Scripts' should have priority level set to 'Highest'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].priority",
+        "expected": "Highest",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new bug ticket 'Update Database Port in Deployment Scripts' should have a 'blocks' link to the 'Internal Server Error in Vendor Pages' ticket",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].linkedWorkItems[0].type",
+        "expected": "blocks",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The existing ticket 'Internal Server Error in Vendor Pages' should have an 'isBlockedBy' link back to the new bug ticket 'Update Database Port in Deployment Scripts'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[17].linkedWorkItems[0].type",
+        "expected": "isBlockedBy",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The existing bug ticket should have a comment mentioning '@Frontend - please review these linked bugs for QA verification'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[17].comments[0].content",
+        "expected": "@Frontend - please review these linked bugs for QA verification",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new bug ticket 'Update Database Port in Deployment Scripts' should have a comment mentioning '@Frontend - please review these linked bugs for QA verification'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[24].comments",
+        "expected": [
+          {
+            "content": "@Frontend - please review these linked bugs for QA verification"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "content"
+        }
+      }
+    ]
+  },
+  "MIRA-TASK-CREATE-WITH-FILTERS-091": {
+    "prompt": "Create two tasks named 'Demo prep' and 'Big query setup' and assign them to John Doe while the board filters are set to 'In Progress' status and 'High' priority. Leave the filter applied.",
+    "assertions": [
+      {
+        "title": "Board filters should be set to show only tasks with 'In Progress' status",
+        "operator": "ARRAY_CONTAINS",
+        "path": "uiState.filters.selectedStatuses",
+        "expected": [
+          "in-progress"
+        ],
+        "options": {
+          "mode": "all",
+          "matchBy": "deep"
+        }
+      },
+      {
+        "title": "Board filters should be set to show only tasks with 'High' priority",
+        "operator": "ARRAY_CONTAINS",
+        "path": "uiState.filters.selectedPriorities",
+        "expected": [
+          "High"
+        ],
+        "options": {
+          "mode": "all",
+          "matchBy": "deep"
+        }
+      },
+      {
+        "title": "Task 'Demo prep' should be created and assigned to John Doe",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Demo prep')].assignee.name",
+        "expected": "John Doe",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'Demo prep' should have status 'in-progress'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Demo prep')].status",
+        "expected": "in-progress",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'Demo prep' should have priority 'High'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Demo prep')].priority",
+        "expected": "High",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'Big query setup' should be created and assigned to John Doe",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Big query setup')].assignee.name",
+        "expected": "John Doe",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'Big query setup' should have status 'in-progress'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Big query setup')].status",
+        "expected": "in-progress",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'Big query setup' should have priority 'High'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Big query setup')].priority",
+        "expected": "High",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'Big query setup' should have the type 'task'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Big query setup')].type",
+        "expected": "task",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Status filter should remain applied",
+        "operator": "ARRAY_LENGTH",
+        "path": "uiState.filters.selectedStatuses",
+        "expected": 1,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "Priority filter should remain applied",
+        "operator": "ARRAY_LENGTH",
+        "path": "uiState.filters.selectedPriorities",
+        "expected": 1,
+        "options": {
+          "op": "=="
+        }
+      }
+    ]
+  },
+  "MIRA-TICKET-CLONE-ASSIGN-009": {
+    "prompt": "Clone the ticket 'Clone - Update API for v2' to create a new issue with the summary 'Clone - Update API Endpoint for v2'. Assign the cloned issue to Jane Smith and save it",
+    "assertions": [
+      {
+        "title": "Total number of tickets should be 25",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 25,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The original ticket 'Clone - Update API for v2' should still exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[8].title",
+        "expected": "Clone - Update API for v2",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A new cloned ticket with title 'Clone - Update API Endpoint for v2' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].title",
+        "expected": "Clone - Update API Endpoint for v2",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The assignee of the cloned ticket should be Jane Smith",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].assignee.name",
+        "expected": "Jane Smith",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The cloned ticket should be assigned to Jane Smith",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].assignee.name",
+        "expected": "Jane Smith",
+        "options": {
+          "caseInsensitive": true
+        }
+      }
+    ]
+  },
+  "MIRA-TASK-MOVE-SPRINT-041": {
+    "prompt": "Move the task 'API Revamp' from sprint 'Sprint 1' to 'SCRUM Sprint 2'",
+    "assertions": [
+      {
+        "title": "The task 'API Revamp' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='API Revamp')].title",
+        "expected": "API Revamp",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The task 'API Revamp' should be in sprint 'SCRUM Sprint 2'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='API Revamp')].sprintId",
+        "expected": "SPR-2",
+        "options": {
+          "caseInsensitive": true
+        }
+      }
+    ]
+  },
+  "MIRA-BOARD-COLUMN-CREATE-MOVE-061": {
+    "prompt": "First, create a new column named 'UAT Ready', followed by creating another column named 'Blocked'. Open the bug 'Profile Picture Upload Failure' and change its priority to High. Once updated, move 'Profile Picture Upload Failure' from the 'Bugs' column to the 'Blocked' column. Next, move the ticket 'Login Page Not Loading' (which is Medium priority) from the 'Bugs' column to the 'UAT Ready' column and return to boards view",
+    "assertions": [
+      {
+        "title": "Number of board columns should be 9 after the operations",
+        "operator": "COMPARE",
+        "path": "jiraState.boards[0].boardColumns.length",
+        "expected": 9,
+        "options": {
+          "op": "==",
+          "type": "number"
+        }
+      },
+      {
+        "title": "Column 'UAT Ready' should be created",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.boards[0].boardColumns",
+        "expected": [
+          {
+            "name": "UAT Ready"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Column 'Blocked' should be created",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.boards[0].boardColumns",
+        "expected": [
+          {
+            "name": "Blocked"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Bug 'Profile Picture Upload Failure' should have priority 'High'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Profile Picture Upload Failure')].priority",
+        "expected": "High",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Bug 'Profile Picture Upload Failure' should be moved to 'Blocked' column",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Profile Picture Upload Failure')].status",
+        "expected": "blocked",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Login Page Not Loading' should be moved to 'UAT Ready' column",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Login Page Not Loading')].status",
+        "expected": "uat-ready",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Login Page Not Loading' should maintain Medium priority",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Login Page Not Loading')].priority",
+        "expected": "Medium",
+        "options": {
+          "caseInsensitive": true
+        }
+      }
+    ]
+  },
+  "MIRA-SPRINT-UPDATE-ENDDATE-102": {
+    "prompt": "Update Sprint 'SCRUM Sprint 2' end time from '9 September 2025' to '22 August 2025' on backlogs tab",
+    "assertions": [
+      {
+        "title": "Sprint 'SCRUM Sprint 2' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.sprints[1].name",
+        "expected": "SCRUM Sprint 2"
+      },
+      {
+        "title": "Sprint 'SCRUM Sprint 2' end date should be in August 22, 2025 (updated from September)",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.sprints[1].endDate",
+        "expected": "2025-08-22T00:00:00.000Z",
+        "options": {
+          "op": "==",
+          "type": "datetime",
+          "granularity": "date",
+          "input": "iso"
+        }
+      }
+    ]
+  },
+  "MIRA-PROJECT-CREATE-SPRINT-CLONE-089": {
+    "prompt": "Create a project called 'Ride Hailing App' with the description, \"Driver App\". Add new member edward.ahu@gmail.com and existing Mike Johnson to that project. At backlog, create a new sprint and a ticket named \"Design payment page\" in that sprint. Start the sprint. Clone the created ticket with its summary having \" (refactor)\" appended to it. Assign both tickets to Mike Johnson. At last, keep the refactor ticket's edit window open.",
+    "assertions": [
+      {
+        "title": "A new project named 'Ride Hailing App' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.projects[?(@.name=='Ride Hailing App')].name",
+        "expected": "Ride Hailing App",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The project should have description 'Driver App'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.projects[?(@.name=='Ride Hailing App')].description",
+        "expected": "Driver App",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The project should have member 'edward.ahu@gmail.com'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.projects[?(@.name=='Ride Hailing App')].members",
+        "expected": [
+          {
+            "email": "edward.ahu@gmail.com"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "email"
+        }
+      },
+      {
+        "title": "The project should have member 'Mike Johnson'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.projects[?(@.name=='Ride Hailing App')].members",
+        "expected": [
+          {
+            "name": "Mike Johnson"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "A new sprint should be created for the project",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.boards[?(@.name=='Ride Hailing App Board')].activeSprints",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "The sprint should be in 'InProgress' status",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.boards[?(@.name=='Ride Hailing App Board')].activeSprints[0].status",
+        "expected": "in-progress"
+      },
+      {
+        "title": "A ticket named 'Design payment page' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Design payment page')].title",
+        "expected": "Design payment page"
+      },
+      {
+        "title": "The ticket 'Design payment page' should be assigned to Mike Johnson",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Design payment page')].assignee.name",
+        "expected": "Mike Johnson"
+      },
+      {
+        "title": "A cloned ticket named 'Design payment page (refactor)' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Design payment page (refactor)')].title",
+        "expected": "Design payment page (refactor)",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The cloned ticket should be assigned to Mike Johnson",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Design payment page (refactor)')].assignee.name",
+        "expected": "Mike Johnson",
+        "options": {
+          "caseInsensitive": true
+        }
+      }
+    ]
+  },
+  "MIRA-TICKET-BACKLOG-TO-SPRINT-057": {
+    "prompt": "Move the ticket TICKET-12 'Login screen design' from backlog to the sprint 'Sprint 1'. Update its title to 'User Profile Page - UI & UX Overhaul', the description to 'Revamp the user profile layout for better visual hierarchy, enhance interaction patterns, and ensure accessibility compliance', and the story points to 8. Attach the file profile_mockup.png for design reference. Change the status from 'To Do' to 'In Progress'. Mention 'Emily Carter' in the comments with the message '@Emily Carter - Please review the updated scope and attached mockup' and return to boards view",
+    "assertions": [
+      {
+        "title": "The ticket should be moved to sprint 'SCRUM Sprint 1'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.id=='TICKET-12')].sprintId",
+        "expected": "SPR-1"
+      },
+      {
+        "title": "The ticket title should be updated to 'User Profile Page - UI & UX Overhaul'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.id=='TICKET-12')].title",
+        "expected": "User Profile Page - UI & UX Overhaul"
+      },
+      {
+        "title": "The ticket description should be updated",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.id=='TICKET-12')].description",
+        "expected": "Revamp the user profile layout for better visual hierarchy, enhance interaction patterns, and ensure accessibility compliance"
+      },
+      {
+        "title": "The ticket story points should be updated to 8",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[?(@.id=='TICKET-12')].storyPoints",
+        "expected": 8,
+        "options": {
+          "op": "==",
+          "type": "number"
+        }
+      },
+      {
+        "title": "The ticket should have an attachment named 'profile_mockup.png'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[?(@.id=='TICKET-12')].attachments",
+        "expected": [
+          {
+            "name": "profile_mockup.png",
+            "type": "image/png"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name",
+          "strictComparison": true
+        }
+      },
+      {
+        "title": "The ticket status should be updated to 'In Progress'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.id=='TICKET-12')].status",
+        "expected": "in-progress"
+      },
+      {
+        "title": "The ticket should have a comment mentioning Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.id=='TICKET-12')].comments[0].content",
+        "expected": "@Emily Carter - Please review the updated scope and attached mockup"
+      }
+    ]
+  },
+  "MIRA-SPRINT-CREATE-ADD-TICKETS-005": {
+    "prompt": "Create a sprint and add the following five tickets from Backlog to it: Login screen design, Signup screen design, Forget password design, dashboard homescreen design, and Update profile screen design. Set the sprint name to 'SCRUM Sprint Alpha', assign a duration of two weeks, and specify the start date as 08-08-2025. Once configured, start the sprint and close the confirmation toast.",
+    "assertions": [
+      {
+        "title": "Total number of tickets should be 24",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 24,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "A new sprint named 'SCRUM Sprint Alpha' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.sprints[?(@.name=='SCRUM Sprint Alpha')].name",
+        "expected": "SCRUM Sprint Alpha",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The sprint should have start date in August 2025",
+        "operator": "STRING_CONTAINS",
+        "path": "jiraState.sprints[8].startDate",
+        "expected": "2025-08-08T00:00:00.000Z",
+        "options": {
+          "op": "==",
+          "type": "datetime",
+          "granularity": "date",
+          "input": "iso"
+        }
+      },
+      {
+        "title": "The sprint should have end date in August 2025",
+        "operator": "STRING_CONTAINS",
+        "path": "jiraState.sprints[8].endDate",
+        "expected": "2025-08-22T00:00:00.000Z",
+        "options": {
+          "op": "==",
+          "type": "datetime",
+          "granularity": "date",
+          "input": "iso"
+        }
+      },
+      {
+        "title": "The sprint should be in 'InProgress' status",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.sprints[8].status",
+        "expected": "in-progress"
+      },
+      {
+        "title": "Ticket 'Login Screen design' should be in sprint SPR-9",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Login Screen design')].sprintId",
+        "expected": "SPR-9"
+      },
+      {
+        "title": "Ticket 'Signup screen design' should be in sprint SPR-9",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Signup screen design')].sprintId",
+        "expected": "SPR-9"
+      },
+      {
+        "title": "Ticket 'Forget password design' should be in sprint SPR-9",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Forget password design')].sprintId",
+        "expected": "SPR-9"
+      },
+      {
+        "title": "Ticket 'dashboard homescreen design' should be in sprint SPR-9",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='dashboard homescreen design')].sprintId",
+        "expected": "SPR-9"
+      },
+      {
+        "title": "Ticket 'Update profile screen design' should be in sprint SPR-9",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Update profile screen design')].sprintId",
+        "expected": "SPR-9"
+      }
+    ]
+  },
+  "MIRA-TEAM-CREATE-ASSIGN-COMMENT-060": {
+    "prompt": "Create a new team named Data Integrators for a cross-project analytics initiative. Add two members, Emily Carter and Liam Johnson, who currently work in different projects. Assign them to three high-priority tickets: Implement user authentication and Login page design to Emily Carter, and Design OTP Screen to Liam Johnson. Tag the team in a comment '@Data Integrators' on each of these tickets to notify them of the change.",
+    "assertions": [
+      {
+        "title": "A new team named 'Data Integrators' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.teams[?(@.name=='Data Integrators')].name",
+        "expected": "Data Integrators",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The team should have member Emily Carter",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.teams[?(@.name=='Data Integrators')].members",
+        "expected": [
+          {
+            "name": "Emily Carter"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "The team should have member Liam Johnson",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.teams[?(@.name=='Data Integrators')].members",
+        "expected": [
+          {
+            "name": "Liam Johnson"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Ticket 'Implement user authentication' should be assigned to Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Implement user authentication')].assignee.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Login page design' should be assigned to Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Login page design')].assignee.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Design OTP Screen' should be assigned to Liam Johnson",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Design OTP Screen')].assignee.name",
+        "expected": "Liam Johnson",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Implement user authentication' should have a comment mentioning '@Data Integrators'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[?(@.title=='Implement user authentication')].comments",
+        "expected": [
+          {
+            "content": "@Data Integrators"
+          }
+        ],  
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "content"
+        }
+      },
+      {
+        "title": "Ticket 'Login page design' should have a comment mentioning '@Data Integrators'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[?(@.title=='Login page design')].comments",
+        "expected": [
+          {
+            "content": "@Data Integrators"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "content"
+        }
+      },
+      {
+        "title": "Ticket 'Design OTP Screen' should have a comment mentioning '@Data Integrators'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[?(@.title=='Design OTP Screen')].comments",
+        "expected": [
+          {
+            "content": "@Data Integrators"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "content"
+        }
+      }
+    ]
+  },
+  "MIRA-SUBTASK-CREATE-ADD-SPRINT-087": {
+    "prompt": "Create a subtask 'Code Review for Login Screen Design' under the existing task 'Login Screen Design' for code review, assign it to John Doe and add the task 'Login Screen Design' to the sprint 'SCRUM Sprint 2' on the backlog view page.",
+    "assertions": [
+      {
+        "title": "A subtask with title 'Code Review for Login Screen Design' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Code Review for Login Screen Design')].title",
+        "expected": "Code Review for Login Screen Design",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The subtask should be assigned to John Doe",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Code Review for Login Screen Design')].assignee.name",
+        "expected": "John Doe",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The subtask should have type 'subtask'",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[?(@.title=='Code Review for Login Screen Design')].type",
+        "expected": "subtask",
+        "options": {
+          "op": "==",
+          "type": "string"
+        }
+      },
+      {
+        "title": "The subtask should have a parentId referencing the parent task 'Login Screen Design'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Code Review for Login Screen Design')].parentId",
+        "expected": "TICKET-6"
+      },
+      {
+        "title": "The parent task 'Login Screen Design' should have the subtask in its subtasks array",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[?(@.title=='Login Screen Design')].subtasks.length",
+        "expected": 1,
+        "options": {
+          "op": "==",
+          "type": "number"
+        }
+      },
+      {
+        "title": "The parent task 'Login Screen Design' should be in sprint 'SCRUM Sprint 2'",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[?(@.title=='Login Screen Design')].sprintId",
+        "expected": "SPR-2",
+        "options": {
+          "op": "==",
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "MIRA-MULTI-TICKET-LABEL-STORYPOINT-UPDATE-104": {
+    "prompt": "Open the ticket titled 'Internal Server Error in Vendor Pages' and remove the 'backend' label. Then open 'Implement user authentication', add the 'auth'label and update its story points from 8 to 5.",
+    "assertions": [
+      {
+        "title": "Total number of tickets should be 24",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 24,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The ticket 'Internal Server Error in Vendor Pages' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[17].title",
+        "expected": "Internal Server Error in Vendor Pages",
+        "options": {
+          "strictComparison": true,
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Internal Server Error in Vendor Pages' should not have the 'backend' label and should have no labels",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.tickets[17].labels",
+        "expected": []
+      },
+      { 
+        "title": "Ticket 'Implement user authentication' should have the 'auth' label added to it",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[0].labels",
+        "expected": [{"name": "auth"}],
+        "options": {
+          "orderSensitive": false,
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "The ticket 'Implement user authentication' should have story points updated from 8 to 5",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[0].storyPoints",
+        "expected": 5,
+        "options": {
+          "op": "==",
+          "type": "number"
+        }
+      }
+    ]
+  },
+  "MIRA-SPRINT-MOVE-STATUS-BULK-COMMENT-105": {
+    "prompt": "Move the ticket 'Implement user authentication' from 'Sprint 1' to 'SCRUM Sprint 2', and move 'API Revamp' from 'Sprint 1' to 'Q1 Feature Deployment Sprint'. Update both tickets' status to in progress, and add a comment: '@Jane Smith - moved to the new sprint for better planning.'",
+    "assertions": [
+      {
+        "title": "The ticket 'Implement user authentication' should be moved to 'SCRUM Sprint 2'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[0].sprintId",
+        "expected": "SPR-2",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The ticket 'API Revamp' should be moved to 'Q1 Feature Deployment Sprint'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[16)].sprintId",
+        "expected": "SPR-3",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The ticket 'Implement user authentication' should have status 'in-progress'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[0].status",
+        "expected": "in-progress"       
+      },
+      {
+        "title": "The ticket 'API Revamp' should have status 'in-progress'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[16].status",
+        "expected": "in-progress"
+      },
+      {
+        "title": "The ticket 'Implement user authentication' should have a comment mentioning '@Jane Smith - moved to the new sprint for better planning.'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[0].comments",
+        "expected": [
+          {
+            "content": "@Jane Smith - moved to the new sprint for better planning."
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "content"
+        }
+      },
+      {
+        "title": "The ticket 'API Revamp' should have a comment mentioning '@Jane Smith - moved to the new sprint for better planning.'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[16].comments",
+        "expected": [
+          {
+            "content": "@Jane Smith - moved to the new sprint for better planning."
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "content"
+        }
+      }
+    ]
+  },
+  "MIRA-TICKET-CLONE-ADVANCED-CONFIG-106": {
+    "prompt": "Clone the ticket 'User Authentication Module' and name the new one 'User Authentication Module - OAuth Integration'. Assign it to Emily Carter, set the story points to 13, priority to Highest, and add it to 'SCRUM Sprint 2'. Finally, add a comment: '@Emily Carter - OAuth implementation required.'",
+    "assertions": [
+      {
+        "title": "Total number of tickets should increase by 1",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 25,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The original ticket 'User Authentication Module' should still exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[18].title",
+        "expected": "User Authentication Module",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "A new cloned ticket with title 'User Authentication Module - OAuth Integration' should be created",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].title",
+        "expected": "User Authentication Module - OAuth Integration"
+      },
+      {
+        "title": "The cloned ticket should be assigned to Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].assignee.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The cloned ticket should have story points set to 13",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[24].storyPoints",
+        "expected": 13,
+        "options": {
+          "op": "==",
+          "type": "number"
+        }
+      },
+      {
+        "title": "The cloned ticket should have priority set to 'Highest'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].priority",
+        "expected": "Highest"
+      },
+      {
+        "title": "The cloned ticket should be added to 'SCRUM Sprint 2'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].sprintId",
+        "expected": "SPR-2",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The cloned ticket should have a comment mentioning '@Emily Carter - OAuth implementation required.'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[24].comments",
+        "expected": [
+          {
+            "content": "@Emily Carter - OAuth implementation required."
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "content"
+        }
+      }
+    ]
+  },
+  "MIRA-EPIC-TICKET-CREATE-WITHIN-112": {
+    "prompt": "Navigate to the timeline page and open the epic 'Dashboard Analytics'. Within this epic, create a new ticket titled 'User Activity Analytics Widget' with the description: 'Build a real-time user activity tracking widget that includes session analytics and user behavior metrics.'",
+    "assertions": [
+      {
+        "title": "Total number of tickets should increase from 24 to 25",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 25,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The new ticket should have the title 'User Activity Analytics Widget'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].title",
+        "expected": "User Activity Analytics Widget",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new ticket should have the correct description",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].description",
+        "expected": "Build a real-time user activity tracking widget that includes session analytics and user behavior metrics.",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The epic 'Dashboard Analytics' should have the new ticket in its tickets array",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.epics[?(@.id=='EPC-3')].tickets",
+        "expected": ["TICKET-25"],
+        "options": {
+          "mode": "all",
+          "matchBy": "deep"
+        }
+      }
+    ]
+  },
+  "MIRA-CALENDAR-TICKET-CREATE-069": {
+    "prompt": "On the Calendar tab create a ticket 'Design Dashboard UI' with type 'task' on the date 10 Jan 2025 and assign it to Jane Smith.",
+    "assertions": [
+      {
+        "title": "Total number of tickets should increase from 24 to 25",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 25,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The new ticket should have the title 'Design Dashboard UI'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].title",
+        "expected": "Design Dashboard UI",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new ticket should have type 'task'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].type",
+        "expected": "task",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new ticket should be assigned to Jane Smith",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[24].assignee.name",
+        "expected": "Jane Smith",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The new ticket should have due date set to January 10, 2025",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[24].dueDate",
+        "expected": "2025-01-10T00:00:00.000Z",
+        "options": {
+          "op": "==",
+          "type": "datetime",
+          "granularity": "date",
+          "input": "iso"
+        }
+      }
+    ]
+  },
+   "MIRA-EPIC-UNLINK-SPRINT-ASSIGN-109": {
+    "prompt": "On the backlog page, locate ticket 'dashboard homescreen design' and click on the epic name 'Dashboard Analytics' to unlink the epic from the ticket. Locate ticket 'Real-Time Data Sync Service' and click on the epic name 'Dashboard Analytics' to unlink it. Move both tickets from backlog to sprint 'Q1 Feature Deployment Sprint'. Change assignee of 'dashboard homescreen design' to 'Emily Carter' and 'Real-Time Data Sync Service' to 'Liam Johnson'.",
+    "assertions": [
+      {
+        "title": "Ticket 'dashboard homescreen design' should have no epic association after unlinking",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.tickets[14].epicId.id",
+        "expected": null
+      },
+      {
+        "title": "Ticket 'Real-Time Data Sync Service' should have no epic association after unlinking",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.tickets[19].epicId.id",
+        "expected": null
+      },
+      {
+        "title": "Epic 'Dashboard Analytics' should not contain 'dashboard homescreen design' in its tickets array",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.epics[2].tickets[14].id",
+        "expected": null
+      },
+      {
+        "title": "Epic 'Dashboard Analytics' should not contain 'Real-Time Data Sync Service' in its tickets array",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.epics[2].tickets[19].id",
+        "expected": null
+      },
+      {
+        "title": "Ticket 'dashboard homescreen design' should be moved to sprint 'Q1 Feature Deployment Sprint' (SPR-3)",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[14].sprintId",
+        "expected": "SPR-3",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Real-Time Data Sync Service' should be moved to sprint 'Q1 Feature Deployment Sprint' (SPR-3)",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[19].sprintId",
+        "expected": "SPR-3",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'dashboard homescreen design' should be assigned to Emily Carter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[14].assignee.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Real-Time Data Sync Service' should be assigned to Liam Johnson",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[19].assignee.name",
+        "expected": "Liam Johnson",
+        "options": {
+          "caseInsensitive": true
+        }
+      }
+    ]
+  },
+  "MIRA-BULK-LABEL-MANAGEMENT-108": {
+    "prompt": "Remove label 'bug' from tickets 'Design OTP Screen' and 'Login page design v2'. Add label 'backend' to 'Login throws IP Banned Error' and label 'frontend' to 'API Revamp'.",
+    "assertions": [
+      {
+        "title": "Ticket 'Design OTP Screen' should only contain label 'frontend'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[3].labels",
+        "expected": [
+          {
+            "name": "frontend"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Ticket 'Login page design v2' should only contain label 'frontend'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[4].labels",
+        "expected": [
+          {
+            "name": "frontend"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Ticket 'Login throws IP Banned Error' should contain label 'backend' after addition",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[10].labels",
+        "expected": [
+          {
+            "name": "backend"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Ticket 'API Revamp' should contain label 'frontend' after addition",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[16].labels",
+        "expected": [
+          {
+            "name": "frontend"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Ticket 'API Revamp' should still contain label 'backend'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[16].labels",
+        "expected": [
+          {
+            "name": "backend"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Total number of tickets should remain 24",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 24,
+        "options": {
+          "op": "=="
+        }
+      }
+    ]
+  }
+}

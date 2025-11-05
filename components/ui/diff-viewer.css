@@ -1,0 +1,108 @@
+
+.expand-decoration {
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Oxygen-Sans,
+    Ubuntu,
+    Cantarell,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  border-spacing: 0;
+  border-collapse: collapse;
+  color: var(--diff-text-color, #374151);
+  margin: 0;
+  border: 0;
+  outline: 0;
+  vertical-align: baseline;
+  background: transparent;
+  line-height: 1.5;
+  user-select: none;
+  background-color: rgb(243, 244, 246);
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 0.2s ease;
+}
+
+.expand-decoration:hover {
+  background-color: rgb(229, 231, 235);
+}
+
+.expand-decoration > tr > td {
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  border-spacing: 0;
+  border-collapse: collapse;
+  color: var(--diff-text-color, #374151);
+  line-height: 1.5;
+  user-select: none;
+  cursor: pointer;
+  text-align: center;
+  margin: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: var(--diff-font-family, ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace);
+  padding: 0;
+  padding-bottom: 0;
+  padding-top: 0;
+  vertical-align: top;
+  padding-block: 8px;
+  font-size: 14px;
+}
+
+/* Custom styling for better integration with our design system */
+.diff-viewer-container {
+  --diff-text-color: #374151;
+  --diff-font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+/* Ensure proper styling for the react-diff-view components */
+.diff-viewer-container .diff {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.diff-viewer-container .diff-hunk-header {
+  background-color: #f3f4f6;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.diff-viewer-container .diff-line {
+  font-family: var(--diff-font-family);
+}
+
+.diff-viewer-container .diff-line-add {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.diff-viewer-container .diff-line-delete {
+  background-color: #fecaca;
+  color: #dc2626;
+}
+
+.diff-viewer-container .diff-line-normal {
+  color: #374151;
+}
+
+/* Improve readability */
+.diff-viewer-container .diff-gutter {
+  background-color: #f9fafb;
+  color: #9ca3af;
+  font-size: 12px;
+  width: 50px;
+  text-align: right;
+  padding-right: 8px;
+  user-select: none;
+}

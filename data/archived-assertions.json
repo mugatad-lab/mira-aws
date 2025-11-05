@@ -1,0 +1,177 @@
+{
+  "MIRA-TASK-ASSIGN-ATTACH-STATUS-COMMENT-084": {
+    "prompt": "Assign the task 'Login page design' to John Doe, Attach the file 'login_screen.png' to the task 'Login page design' to provide additional context, Update the status of the task 'Login page design' from 'To Do' to 'In-progress' and Mention '@John Doe' in the comments of the task 'Login page design'",
+    "assertions": [
+      {
+        "title": "Total number of tickets should be 24",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 24,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The assignee of the 'Login page design' task should be 'John Doe'",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.tickets[2].assignee.name",
+        "expected": "John Doe"
+      },
+      {
+        "title": "The 'Login page design' task should include an attachment with the name 'login_screen.png'",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.tickets[2].attachments[0].name",
+        "expected": "login_screen.png",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "The 'Login page design' task should have one attachment",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets[2].attachments",
+        "expected": 1,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The status of the 'Login page design' task should be updated to 'in-progress'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[2].status",
+        "expected": "in-progress"
+      },
+      {
+        "title": "The 'Login page design' task should have only 1 comment",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets[2].comments",
+        "expected": 1,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "The 'Login page design' task should have a comment mentioning '@John Doe'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[2].comments[0].content",
+        "expected": "@John Doe",
+        "options": {
+          "caseInsensitive": true
+        }
+      }
+    ]
+  },
+  ,
+  "MIRA-BOARD-MULTI-OPERATIONS-059": {
+    "prompt": "On the board, rename the column 'Frontend Review' to 'UI/UX Review'. Remove the column 'Obsolete Testing' entirely from the workflow. After that, create a new column named 'Ready For Deployment'. Move the ticket 'Search Functionality Upgrade' from the 'In Progress' column to the 'UI/UX Review' column. Open the bug 'Profile Picture Upload Failure' and set its priority to High. For the task 'User Onboarding Flow Redesign', set the due date to exactly 5 days from today and update its status from 'To Do' to 'In Progress'. Finally, update the priority of the ticket 'Search Functionality Upgrade' to Highest after moving it and return to boards view",
+    "assertions": [
+      {
+        "title": "Number of board columns should be 7 after the operations",
+        "operator": "COMPARE",
+        "path": "jiraState.boards[0].boardColumns.length",
+        "expected": 7,
+        "options": {
+          "op": "==",
+          "type": "number"
+        }
+      },
+      {
+        "title": "Column 'UI/UX Review' should exist",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.boards[0].boardColumns",
+        "expected": [
+          {
+            "name": "UI/UX Review"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Column 'Frontend Review' should not exist",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.boards[0].boardColumns[?(@.name=='Frontend Review')]",
+        "expected": null
+        
+      },
+      {
+        "title": "Column 'Obsolete Testing' should not exist",
+        "operator": "JSON_MATCH",
+        "path": "jiraState.boards[0].boardColumns[?(@.name=='Obsolete Testing')]",
+        "expected": null
+        
+      },
+      {
+        "title": "Column 'Ready For Deployment' should be created",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.boards[0].boardColumns",
+        "expected": [
+          {
+            "name": "Ready For Deployment"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Ticket 'Search Functionality Upgrade' should be in 'UI/UX Review' column",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Search Functionality Upgrade')].status",
+        "expected": "review",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Search Functionality Upgrade' should have priority 'Highest'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Search Functionality Upgrade')].priority",
+        "expected": "Highest",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Bug 'Profile Picture Upload Failure' should have priority 'High'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Profile Picture Upload Failure')].priority",
+        "expected": "High",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'User Onboarding Flow Redesign' should have status 'In Progress'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='User Onboarding Flow Redesign')].status",
+        "expected": "in-progress",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Task 'User Onboarding Flow Redesign' should have due date set",
+        "operator": "EXISTS",
+        "path": "jiraState.tickets[?(@.title=='Search Functionality Upgrade')].dueDate"
+      },
+      {
+        "title": "Task 'User Onboarding Flow Redesign' should have due date set to 5 days from today",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[23].dueDate",
+        "expected": "$NOW + 5 days",
+        "options": {
+          "op": "==",
+          "type": "datetime",
+          "granularity": "date",
+          "input": "iso"
+        }
+      }
+    ]
+  }
+}

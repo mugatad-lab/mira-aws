@@ -1,0 +1,192 @@
+"use client"
+
+import type React from "react"
+import { createContext, useReducer, useContext, type ReactNode, useEffect, useRef, useCallback } from "react"
+import {
+  type Ticket,
+  type Comment,
+  type Project,
+  type Board,
+  type Sprint,
+  type Backlog,
+  type Label,
+  type Status,
+  type Team,
+  type Attachment,
+  type HistoryItem,
+  type WorkLogItem,
+  HistoryAction,
+  type AppState,
+  type AppAction,
+  type BoardColumn,
+  SprintStatus,
+  StatusCategory,
+  UserRole,
+  type Epic,
+  type TicketPriority,
+  TicketType,
+  PageStatus,
+} from "./types"
+import { initialJiraState } from "./ini-jira-state"
+import { initialUIState } from "./ini-ui-state"
+
+import { appReducer } from "./appReducer";
+import { AutoSyncMiddleware, getOrCreateRunId } from "@/lib/auto-sync-middleware";
+
+
+// Initial states are imported from separate files
+
+// Initial App State
+export const initialState: AppState = {
+  uiState: initialUIState,
+  jiraState: initialJiraState,
+}
+
+// Save object to localStorage with undefined preserved
+export function saveAppState(state: AppState): void {
+  const str = JSON.stringify(state);
+  localStorage.setItem(STORAGE_KEY, str);
+}
+
+// Load object from localStorage and merge with current initialState to ensure schema compatibility
+export function loadAppState(): AppState | null {
+  const str = localStorage.getItem(STORAGE_KEY);
+  if (str === null) return null;
+
+  try {
+    const parsed = JSON.parse(str) as Partial<AppState>;
+
+    // Deep merge helper to merge nested objects one level deep (sufficient for our state shape)
+    const merge = <T extends Record<string, any>>(base: T, override: Partial<T> | undefined): T => {
+      if (!override) return base;
+      const result = { ...base } as Record<string, any>;
+      for (const key of Object.keys(base)) {
+        // If the property itself is an object, merge shallowly to preserve nested defaults
+        if (typeof base[key] === 'object' && base[key] !== null && !Array.isArray(base[key])) {
+          result[key] = { ...(base[key] as object), ...(override[key] as object) };
+        } else if (override[key] !== undefined) {
+          result[key] = override[key];
+        }
+      }
+      // Include any new keys present only in override
+      for (const key of Object.keys(override)) {
+        if (!(key in result)) result[key] = override[key];
+      }
+      return result as T;
+    };
+
+    return {
+      uiState: merge(initialState.uiState, parsed.uiState),
+      jiraState: merge(initialState.jiraState, parsed.jiraState),
+    };
+  } catch (error) {
+    console.warn('Failed to load app state from localStorage:', error);
+    return null;
+  }
+}
+
+// Storage key for localStorage
+const STORAGE_KEY = "appState";
+
+// Persistent reducer wrapper that saves to localStorage
+const persistentReducer = (reducer: typeof appReducer) => {
+  return (state: AppState, action: AppAction): AppState => {
+    const newState = reducer(state, action);
+    try {
+      saveAppState(newState);
+    } catch (error) {
+      console.warn('Failed to save state to localStorage:', error);
+    }
+    return newState;
+  };
+};
+
+// Context
+const AppStateContext = createContext<{
+  state: AppState
+  dispatch: React.Dispatch<AppAction>
+} | null>(null)
+
+// Provider
+export const AppStateProvider = ({ children }: { children: ReactNode }) => {
+  const savedState = loadAppState();
+  const [state, originalDispatch] = useReducer(persistentReducer(appReducer), savedState || initialState);
+  
+  // Auto-sync middleware setup
+  const autoSyncRef = useRef<AutoSyncMiddleware | null>(null);
+  const stateRef = useRef(state);
+  
+  // Update state ref whenever state changes
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  // Create wrapped dispatch function that properly handles state updates
+  const dispatch = useCallback((action: AppAction) => {
+    // Execute the original dispatch first
+    originalDispatch(action);
+    
+    // If we have auto-sync enabled, schedule sync after state update
+    if (autoSyncRef.current) {
+      // Use setTimeout to ensure the state has been updated by the reducer
+      setTimeout(() => {
+        if (autoSyncRef.current) {
+          autoSyncRef.current.scheduleSync(stateRef.current);
+        }
+      }, 0);
+    }
+  }, [originalDispatch]);
+
+  // Initialize auto-sync middleware
+  useEffect(() => {
+    const existingState = loadAppState();
+    if (!existingState) {
+      saveAppState(initialState);
+    }
+
+    const runId = getOrCreateRunId();
+    if (runId) {
+      console.log('Initializing auto-sync middleware for run:', runId);
+      
+      const autoSync = new AutoSyncMiddleware({
+        runId,
+        syncDebounceMs: 1000,
+        enableLogging: true
+      });
+      
+      autoSyncRef.current = autoSync;
+      
+      // Initial sync with current state (not initial state)
+      setTimeout(() => {
+        if (autoSync) {
+          autoSync.initialSync(stateRef.current);
+        }
+      }, 1000);
+    } else {
+      console.log('No run ID found, auto-sync disabled');
+    }
+  }, []);
+
+  return (
+    <AppStateContext.Provider value={{
+      state,
+      dispatch
+    }}>
+      {children}
+    </AppStateContext.Provider>
+  );
+};
+
+// Hook
+export const useAppState = () => {
+  const context = useContext(AppStateContext);
+  if (!context)
+    throw new Error("useAppState must be used within AppStateProvider");
+  return context;
+};
+
+// Export reducer and storage utilities
+export { appReducer };
+
+// Export storage key for external access
+export { STORAGE_KEY };

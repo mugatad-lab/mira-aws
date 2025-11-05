@@ -1,0 +1,42 @@
+<svg width="100%" height="100%" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100%" height="100%" fill="#4d74e6" rx="10" />
+  <rect x="40" y="40" width="320" height="220" fill="white" rx="5" />
+  <rect x="40" y="40" width="320" height="30" fill="#f0f0f0" rx="5" />
+  <text x="60" y="60" font-family="Arial" font-size="14" font-weight="bold" fill="#333">Backlog</text>
+  
+  <text x="60" y="85" font-family="Arial" font-size="10" fill="#666">2 Sep - 15 Sep</text>
+  
+  <!-- Task items -->
+  <rect x="60" y="100" width="280" height="24" fill="#f8f8f8" rx="3" />
+  <rect x="60" y="100" width="8" height="24" fill="#4d74e6" rx="1" />
+  <rect x="80" y="108" width="120" height="8" fill="#e0e0e0" rx="2" />
+  
+  <rect x="60" y="130" width="280" height="24" fill="#f8f8f8" rx="3" />
+  <rect x="60" y="130" width="8" height="24" fill="#85c555" rx="1" />
+  <rect x="80" y="138" width="140" height="8" fill="#e0e0e0" rx="2" />
+  <rect x="250" y="138" width="30" height="8" fill="#f5ad41" rx="2" />
+  
+  <rect x="60" y="160" width="280" height="24" fill="#f8f8f8" rx="3" />
+  <rect x="60" y="160" width="8" height="24" fill="#4d74e6" rx="1" />
+  <rect x="80" y="168" width="100" height="8" fill="#e0e0e0" rx="2" />
+  <rect x="250" y="168" width="30" height="8" fill="#f5ad41" rx="2" />
+  
+  <rect x="60" y="190" width="280" height="24" fill="#f8f8f8" rx="3" />
+  <rect x="60" y="190" width="8" height="24" fill="#4d74e6" rx="1" />
+  <rect x="80" y="198" width="160" height="8" fill="#e0e0e0" rx="2" />
+  
+  <rect x="60" y="220" width="280" height="24" fill="#f8f8f8" rx="3" />
+  <rect x="60" y="220" width="8" height="24" fill="#85c555" rx="1" />
+  <rect x="80" y="228" width="120" height="8" fill="#e0e0e0" rx="2" />
+  
+  <!-- Progress indicators -->
+  <rect x="310" y="55" width="30" height="6" fill="#e6e6e6" rx="3" />
+  <rect x="310" y="55" width="20" height="6" fill="#85c555" rx="3" />
+  
+  <!-- Side highlight -->
+  <rect x="360" y="40" width="10" height="220" fill="#85c555" rx="0" />
+  
+  <!-- Checkmark icon -->
+  <circle cx="370" cy="80" r="20" fill="#ffffff" stroke="#85c555" stroke-width="2" />
+  <path d="M360,80 L368,88 L380,72" stroke="#85c555" stroke-width="3" fill="none" />
+</svg>

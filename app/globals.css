@@ -1,0 +1,259 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  height: 100vh;
+}
+
+#__next {
+  height: 100vh;
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 84% 4.9%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 84% 4.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 84% 4.9%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 94.1%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border-primary;
+  }
+  body {
+    @apply bg-white text-text-primary;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  }
+}
+
+/* Jira-specific base styles */
+@layer base {
+  /* Reset and base styles */
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #F4F5F7;
+    color: #172B4D;
+    line-height: 1.5;
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  /* Jira's focus styles */
+  *:focus {
+    outline: 2px solid #4C9AFF;
+    outline-offset: 2px;
+  }
+
+  /* Remove focus outline from buttons */
+  button:focus {
+    outline: none;
+  }
+
+  /* Jira's selection styles */
+  ::selection {
+    background-color: #DEEBFF;
+    color: #172B4D;
+  }
+
+  /* Jira's scrollbar styles */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #F4F5F7;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #C1C7D0;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #97A0AF;
+  }
+}
+
+/* Jira component styles */
+@layer components {
+  /* Button styles */
+  .jira-button {
+    @apply inline-flex items-center justify-center rounded-sm border border-transparent px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2;
+  }
+
+  .jira-button-primary {
+    @apply bg-primary-400 text-white hover:bg-primary-500 focus:ring-primary-400;
+  }
+
+  .jira-button-secondary {
+    @apply bg-white text-text-primary border-border-primary hover:bg-neutral-50 focus:ring-primary-400;
+  }
+
+  .jira-button-ghost {
+    @apply bg-transparent text-text-secondary hover:bg-neutral-50 hover:text-text-primary focus:ring-primary-400;
+  }
+
+  /* Input styles */
+  .jira-input {
+    @apply flex h-8 w-full rounded-sm border border-border-primary bg-white px-3 py-1.5 text-sm text-text-primary placeholder:text-text-tertiary focus:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-400;
+  }
+
+  /* Card styles */
+  .jira-card {
+    @apply bg-white border border-border-primary rounded-md shadow-sm;
+  }
+
+  .jira-card-hover {
+    @apply hover:shadow-md transition-shadow duration-200;
+  }
+
+  /* Badge styles */
+  .jira-badge {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+
+  .jira-badge-status-todo {
+    @apply bg-neutral-100 text-neutral-700;
+  }
+
+  .jira-badge-status-in-progress {
+    @apply bg-primary-50 text-primary-700;
+  }
+
+  .jira-badge-status-testing {
+    @apply bg-warning-50 text-warning-700;
+  }
+
+  .jira-badge-status-done {
+    @apply bg-success-50 text-success-700;
+  }
+
+  .jira-badge-status-bugs {
+    @apply bg-error-50 text-error-700;
+  }
+
+  /* Avatar styles */
+  .jira-avatar {
+    @apply inline-flex h-6 w-6 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-neutral-700;
+  }
+
+  /* Dropdown styles */
+  .jira-dropdown {
+    @apply bg-white border border-border-primary rounded-md shadow-lg;
+  }
+
+  /* Modal styles */
+  .jira-modal {
+    @apply bg-white border border-border-primary rounded-lg shadow-xl;
+  }
+}
+
+/* Jira utility classes */
+@layer utilities {
+  /* Text utilities */
+  .text-jira-primary {
+    color: #172B4D;
+  }
+
+  .text-jira-secondary {
+    color: #6B778C;
+  }
+
+  .text-jira-tertiary {
+    color: #97A0AF;
+  }
+
+  .text-jira-link {
+    color: #0052CC;
+  }
+
+  .text-jira-link-hover {
+    color: #0747A6;
+  }
+
+  /* Background utilities */
+  .bg-jira-primary {
+    background-color: #F4F5F7;
+  }
+
+  .bg-jira-surface {
+    background-color: #FFFFFF;
+  }
+
+  .bg-jira-surface-secondary {
+    background-color: #F4F5F7;
+  }
+
+  /* Border utilities */
+  .border-jira-primary {
+    border-color: #DFE1E6;
+  }
+
+  .border-jira-secondary {
+    border-color: #C1C7D0;
+  }
+
+  /* Focus utilities */
+  .focus-jira {
+    outline: 2px solid #4C9AFF;
+    outline-offset: 2px;
+  }
+
+  /* Toast focus override - prevent blue outline on close button */
+  [data-radix-toast-close]:focus,
+  [data-radix-toast-close]:focus-visible,
+  [toast-close]:focus,
+  [toast-close]:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

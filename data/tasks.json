@@ -1,0 +1,22 @@
+{
+    "MIRA-BUG-CREATE-AND-LINK-001": {
+        "prompt": "Create a bug named 'Update Database Port in Deployment Scripts', assigned to John Doe, and link it to the task 'Internal Server Error in Vendor Pages' using the link type 'blocks'.",
+        "result": {}
+    },
+    "MIRA-TASK-ASSIGN-ATTACH-STATUS-COMMENT-002": {
+        "prompt": "Assign the task 'Login page design' to John Doe, Attach the file 'login_screen.png' to the task 'Login page design' to provide additional context, Update the status of the task 'Login page design' from 'To Do' to 'In-progress' and Mention '@John Doe' in the comments of the task 'Login page design'",
+        "result": {}
+    },
+    "MIRA-PROJECT-TEAM-TICKETS-CREATE-003": {
+        "prompt": "Create a new project named 'Customer Analytics Portal'. Create a team named 'Data Engineering' and add 4 members: 'Emily Carter', 'Liam Johnson', 'Sophia Patel', and 'Michael Brown'. Make six relevant starting tickets-tasks for this project ('Set up data ingestion pipeline', 'Design database schema', 'Implement authentication module', 'Create dashboard wireframes', 'Integrate third-party analytics API', 'Write unit tests for ETL jobs') and assign them to team members - ( Tickets 1,5 to Emily, 2,6 to Liam, 3 to Sophia and 4 to Michael)",
+        "result": {}
+    },
+    "MIRA-BUG-SEARCH-CREATE-LINK-PRIORITY-COMMENT-004": {
+        "prompt": "Search for the bug ticket 'Internal Server Error in Vendor Pages', create a new related bug ticket 'Update Database Port in Deployment Scripts' assigned to Emily Carter, and link it to the first using link type 'blocks'. Change the priority level of both tickets to 'Highest'. Mention the 'Frontend' team in comments section of both tickets to request QA review as '@Frontend - please review these linked bugs for QA verification'.",
+        "result": {}
+    },
+    "MIRA-TASK-CREATE-WITH-FILTERS-005": {
+        "prompt": "Create two tasks named 'Demo prep' and 'Big query setup' and assign them to John Doe while the board filters are set to 'In Progress' status and 'High' priority. Leave the filter applied.",
+        "result": {}
+    }
+}
