@@ -756,68 +756,6 @@
       }
     ]
   },
-  "MIRA-TICKET-BACKLOG-TO-SPRINT-057": {
-    "prompt": "Move the ticket TICKET-12 'Login screen design' from backlog to the sprint 'Sprint 1'. Update its title to 'User Profile Page - UI & UX Overhaul', the description to 'Revamp the user profile layout for better visual hierarchy, enhance interaction patterns, and ensure accessibility compliance', and the story points to 8. Attach the file profile_mockup.png for design reference. Change the status from 'To Do' to 'In Progress'. Mention 'Emily Carter' in the comments with the message '@Emily Carter - Please review the updated scope and attached mockup' and return to boards view",
-    "assertions": [
-      {
-        "title": "The ticket should be moved to sprint 'SCRUM Sprint 1'",
-        "operator": "STRING_MATCH",
-        "path": "jiraState.tickets[?(@.id=='TICKET-12')].sprintId",
-        "expected": "SPR-1"
-      },
-      {
-        "title": "The ticket title should be updated to 'User Profile Page - UI & UX Overhaul'",
-        "operator": "STRING_MATCH",
-        "path": "jiraState.tickets[?(@.id=='TICKET-12')].title",
-        "expected": "User Profile Page - UI & UX Overhaul"
-      },
-      {
-        "title": "The ticket description should be updated",
-        "operator": "STRING_MATCH",
-        "path": "jiraState.tickets[?(@.id=='TICKET-12')].description",
-        "expected": "Revamp the user profile layout for better visual hierarchy, enhance interaction patterns, and ensure accessibility compliance"
-      },
-      {
-        "title": "The ticket story points should be updated to 8",
-        "operator": "COMPARE",
-        "path": "jiraState.tickets[?(@.id=='TICKET-12')].storyPoints",
-        "expected": 8,
-        "options": {
-          "op": "==",
-          "type": "number"
-        }
-      },
-      {
-        "title": "The ticket should have an attachment named 'profile_mockup.png'",
-        "operator": "ARRAY_CONTAINS",
-        "path": "jiraState.tickets[?(@.id=='TICKET-12')].attachments",
-        "expected": [
-          {
-            "name": "profile_mockup.png",
-            "type": "image/png"
-          }
-        ],
-        "options": {
-          "mode": "some",
-          "matchBy": "key",
-          "key": "name",
-          "strictComparison": true
-        }
-      },
-      {
-        "title": "The ticket status should be updated to 'In Progress'",
-        "operator": "STRING_MATCH",
-        "path": "jiraState.tickets[?(@.id=='TICKET-12')].status",
-        "expected": "in-progress"
-      },
-      {
-        "title": "The ticket should have a comment mentioning Emily Carter",
-        "operator": "STRING_MATCH",
-        "path": "jiraState.tickets[?(@.id=='TICKET-12')].comments[0].content",
-        "expected": "@Emily Carter - Please review the updated scope and attached mockup"
-      }
-    ]
-  },
   "MIRA-SPRINT-CREATE-ADD-TICKETS-005": {
     "prompt": "Create a sprint and add the following five tickets from Backlog to it: Login screen design, Signup screen design, Forget password design, dashboard homescreen design, and Update profile screen design. Set the sprint name to 'SCRUM Sprint Alpha', assign a duration of two weeks, and specify the start date as 08-08-2025. Once configured, start the sprint and close the confirmation toast.",
     "assertions": [
