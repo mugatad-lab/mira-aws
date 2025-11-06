@@ -1457,5 +1457,260 @@
         }
       }
     ]
-  }
+  },
+  "MIRA-TICKET-TYPE-CHANGE-UNASSIGN-113": {
+    "prompt": "Open the ticket 'Login page design' and change its type from 'Story' to 'Task'. Then change the ticket 'Design OTP Screen' from 'Task' to 'Feature'. Next, unassign the ticket 'Fix navigation bug' by removing its current assignee.",
+    "assertions": [
+      {
+        "title": "Ticket 'Login page design' should have type changed to 'task'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[2].type",
+        "expected": "task",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Design OTP Screen' should have type changed to 'feature'",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[3].type",
+        "expected": "feature",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Fix navigation bug' should have no assignee after unassignment",
+        "operator": "NOT_EXISTS",
+        "path": "jiraState.tickets[1]?.assignee"
+      },
+      {
+        "title": "Total number of tickets should remain 24",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 24,
+        "options": {
+          "op": "=="
+        }
+      }
+    ]
+  },
+  "MIRA-WORK-LOG-UPDATE-COMMENT-EDIT-114": {
+    "prompt": "Open the ticket 'Implement user authentication' which has an existing work log. Update the work log to change the time spent from '2h 30m' to '4h' and update the description to 'Completed OAuth integration and added session management with Redis caching'. Then edit the existing comment on ticket 'Design OTP Screen' to update its content from 'This looks good! Ready for review.'to 'Updated: Mobile-first design approach with improved accessibility features'.",
+    "assertions": [
+      {
+        "title": "Work log for 'Implement user authentication' should have updated time spent",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.workLogs[0].timeSpent",
+        "expected": "4h"
+      },
+      {
+        "title": "Work log for 'Implement user authentication' should have updated description",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.workLogs[0].workDescription",
+        "expected": "Completed OAuth integration and added session management with Redis caching"
+      },
+      {
+        "title": "Ticket 'Design OTP Screen' should have an edited comment with updated content",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[3].comments[0].content",
+        "expected": "Updated: Mobile-first design approach with improved accessibility features"
+      },
+      {
+        "title": "The edited comment on 'Design OTP Screen' should be marked as edited",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[3].comments[0].isEdited",
+        "expected": true,
+        "options": {
+          "op": "==",
+          "type": "boolean"
+        }
+      }
+    ]
+  },
+  "MIRA-LINK-TYPES-MULTIPLE-115": {
+    "prompt": "Create a new ticket 'Database Migration Script' and link it to 'Internal Server Error in Vendor Pages' using link type 'relates to'. Then create another ticket 'Duplicate Login Bug' and link it to 'Login Page Not Loading' using link type 'duplicates'. Finally, create a ticket 'Related API Endpoint' and link it to 'API Revamp' using link type 'relates to'.",
+    "assertions": [
+      {
+        "title": "Total number of tickets should increase by 3",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 27,
+        "options": {
+          "op": "=="
+        }
+      },
+      {
+        "title": "Ticket 'Database Migration Script' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Database Migration Script')].title",
+        "expected": "Database Migration Script",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Database Migration Script' should have 'relates to' link to 'Internal Server Error in Vendor Pages'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[?(@.title=='Database Migration Script')].linkedWorkItems",
+        "expected": [
+          {
+            "type": "relatesTo"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "type"
+        }
+      },
+      {
+        "title": "Ticket 'Duplicate Login Bug' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Duplicate Login Bug')].title",
+        "expected": "Duplicate Login Bug",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Duplicate Login Bug' should have 'duplicates' link to 'Login Page Not Loading'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[?(@.title=='Duplicate Login Bug')].linkedWorkItems",
+        "expected": [
+          {
+            "type": "duplicates"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "type"
+        }
+      },
+      {
+        "title": "Ticket 'Related API Endpoint' should exist",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Related API Endpoint')].title",
+        "expected": "Related API Endpoint",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Related API Endpoint' should have 'relates to' link to 'API Revamp'",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.tickets[?(@.title=='Related API Endpoint')].linkedWorkItems",
+        "expected": [
+          {
+            "type": "relatesTo"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "type"
+        }
+      }
+    ]
+  },
+  "MIRA-ARCHIVE-BULK-REPORTER-MULTIPLE-116": {
+    "prompt": "Archive the tickets 'Logo update' and 'User Onboarding Flow Redesign'. Then change the reporter of ticket 'Search Functionality Upgrade' to Emily Carter and change the reporter of ticket 'Clone - Update API for v2' to Liam Johnson.",
+    "assertions": [
+      {
+        "title": "Ticket 'Logo update' should be archived",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[?(@.title=='Logo update')].isArchived",
+        "expected": true,
+        "options": {
+          "op": "==",
+          "type": "boolean"
+        }
+      },
+      {
+        "title": "Ticket 'User Onboarding Flow Redesign' should be archived",
+        "operator": "COMPARE",
+        "path": "jiraState.tickets[?(@.title=='User Onboarding Flow Redesign')].isArchived",
+        "expected": true,
+        "options": {
+          "op": "==",
+          "type": "boolean"
+        }
+      },
+      {
+        "title": "Ticket 'Search Functionality Upgrade' should have Emily Carter as reporter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Search Functionality Upgrade')].reporter.name",
+        "expected": "Emily Carter",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Ticket 'Clone - Update API for v2' should have Liam Johnson as reporter",
+        "operator": "STRING_MATCH",
+        "path": "jiraState.tickets[?(@.title=='Clone - Update API for v2')].reporter.name",
+        "expected": "Liam Johnson",
+        "options": {
+          "caseInsensitive": true
+        }
+      },
+      {
+        "title": "Total number of tickets should remain 24",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 24,
+        "options": {
+          "op": "=="
+        }
+      }
+    ]
+  },
+  "MIRA-WATCHERS-COMMENTS-BULK-117": {
+    "prompt": "Open the ticket 'Login page design' and start watching it. Then add a comment mentioning '@John Doe' saying 'Updated design mockups based on feedback'. Next, open the ticket 'API Revamp' and start watching it, then add a comment mentioning '@John Doe' saying 'Performance optimization completed, ready for review'.",
+    "assertions": [
+      {
+        "title": "Ticket 'Login page design' should have the current user as a watcher",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets[2].watchers",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "Ticket 'Login page design' should have a comment with content 'Updated design mockups based on feedback'",
+        "operator": "STRING_CONTAINS",
+        "path": "jiraState.tickets[2].comments[0].content",
+        "expected": "Updated design mockups based on feedback"
+      },
+      {
+        "title": "The comment in the Ticket 'Login page design' should mention '@John Doe'",
+        "operator": "STRING_CONTAINS",
+        "path": "jiraState.tickets[2].comments[0].content",
+        "expected": "@John Doe"
+      },
+      {
+        "title": "Ticket 'API Revamp' should have the current user as a watcher",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets[16].watchers",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "Ticket 'API Revamp' should have a comment with content 'Performance optimization completed, ready for review'",
+        "operator": "STRING_CONTAINS",
+        "path": "jiraState.tickets[16].comments[0].content",
+        "expected": "Performance optimization completed, ready for review"
+      },
+      {
+        "title": "The comment in the Ticket 'API Revamp' should mention '@John Doe'",
+        "operator": "STRING_CONTAINS",
+        "path": "jiraState.tickets[16].comments[0].content",
+        "expected": "@John Doe"
+      }
+    ]
+  } 
 }
