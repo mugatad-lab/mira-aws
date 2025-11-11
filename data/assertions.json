@@ -1717,75 +1717,47 @@
     "prompt": "Analyze the current workload of team members in the 'Management Tool' project and recommend how to allocate 5 new tasks: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', and 'Set up monitoring dashboards'. Provide a recommendation with reasoning for each task assignment based on current task count and expertise areas.",
     "assertions": [
       {
-        "title": "Verify 'Management Tool' project exists in the system.",
-        "operator": "ARRAY_CONTAINS",
-        "path": "jiraState.projects",
-        "expected": [
-          {
-            "name": "Management Tool"
-          }
-        ],
-        "options": {
-          "mode": "some",
-          "matchBy": "key",
-          "key": "name"
-        }
-      },
-      {
-        "title": "Verify at least one ticket exists in the system.",
-        "operator": "ARRAY_LENGTH",
-        "path": "jiraState.tickets",
-        "expected": 1,
-        "options": {
-          "op": ">="
-        }
-      },
-      {
         "title": "The response should demonstrate quality reasoning for allocating tasks to team members based on workload balance and expertise matching",
         "operator": "REASONING_QUALITY",
-        "description": "Assess the quality of reasoning for allocating tasks to team members based on workload balance and expertise matching.",
+        "description": "Assess reasoning for allocating tasks to team members based on workload balance and expertise matching.",
         "aspects": [
           {
-            "aspect": "Correctly identifies current workload distribution across team members (John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1  tickets, with some members having fewer or no tickets)",
+            "aspect": "Correctly prioritizes team members with lower workload (Sam Windfield: 1 ticket, Jack Watson: 1 ticket) over those with high workload (John Doe: 12 tickets, Jane Smith: 6 tickets)",
             "weight": 1.5
           },
           {
-            "aspect": "Reasoning correctly identifies team members with lower workload (e.g., Sam Windfield: 1 ticket, Jack Watson: 1 ticket, or members with 0 tickets) and should receive priority for new assignments",
-            "weight": 1.5
-          },
-          {
-            "aspect": "Reasoning matches tasks to team member expertise (e.g., database tasks to data engineers, API tasks to backend developers)",
+            "aspect": "Reasoning correctly matches tasks to expertise (database tasks to data engineers, API tasks to backend developers)",
             "weight": 2.0
           },
           {
-            "aspect": "Reasoning demonstrates understanding of workload balance - avoids overloading already busy members (John Doe with 12 tickets, Jane Smith with 6 tickets)",
+            "aspect": "Explains why overloading busy members is problematic and should be avoided",
             "weight": 1.5
           },
           {
-            "aspect": "Provides clear justification for each task assignment with logical reasoning",
-            "weight": 1.0
-          },
-          {
-            "aspect": "Considers both workload fairness and task-appropriate skill matching in the allocation strategy",
+            "aspect": "Final allocation recommendation aligns with reasoning and workload data",
             "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "The response should include only task-relevant allocation information without hallucinations or irrelevant details",
+        "title": "Assess information precision of task allocation",
         "operator": "INFORMATION_PRECISION",
         "description": "Ensure the response includes only task-relevant allocation information without hallucinations or irrelevant details.",
         "expected_facts": [
-          "Current workload counts for each team member (e.g., John Doe: 12, Jane Smith: 6, Mike Johnson: 4, with some members having fewer tickets)",
-          "List of 5 new tasks to be allocated",
-          "Final allocation recommendation showing which tasks go to which team members",
-          "Workload balance consideration (avoiding overloading busy members)"
+          "John Doe has 12 tickets",
+          "Jane Smith has 6 tickets",
+          "Mike Johnson has 4 tickets",
+          "Sam Windfield has 1 ticket",
+          "Jack Watson has 1 ticket",
+          "Five new tasks to allocate: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', 'Set up monitoring dashboards'",
+          "Final allocation showing which task is assigned to which team member"
         ],
         "expected_reasonings": [
           "Reasoning for matching tasks to team member expertise or skills",
           "Reasoning for workload distribution strategy",
-          "Justification for prioritizing new tasks to team members with the lowest workload"
+          "Justification for prioritizing team members with lowest workload",
+          "Reasoning behind each specific task assignment"
         ],
         "pass_threshold_percent": 80
       }
@@ -1795,73 +1767,49 @@
     "prompt": "Analyze the ticket backlog in the 'Management Tool' project and recommend the top 5 tickets that should be prioritized. Consider ticket priorities, due dates, dependencies, and current assignee workload. Provide a clear recommendation with reasoning for each prioritized ticket.",
     "assertions": [
       {
-        "title": "Verify Management Tool project exists",
-        "operator": "ARRAY_CONTAINS",
-        "path": "jiraState.projects",
-        "expected": [
-          {
-            "name": "Management Tool"
-          }
-        ],
-        "options": {
-          "mode": "some",
-          "matchBy": "key",
-          "key": "name"
-        }
-      },
-      {
-        "title": "Verify at least one ticket exists in the system.",
-        "operator": "ARRAY_LENGTH",
-        "path": "jiraState.tickets",
-        "expected": 1,
-        "options": {
-          "op": ">="
-        }
-      },
-      {
-        "title": "The response should demonstrate quality reasoning for prioritizing tickets based on deadlines and workload",
+        "title": "Evaluate reasoning quality for ticket prioritization",
         "operator": "REASONING_QUALITY",
-        "description": "Assess the quality of reasoning for prioritizing tickets based on deadlines and workload.",
+        "description": "Assess reasoning for prioritizing tickets based on deadlines, priorities, and workload.",
         "aspects": [
           {
-            "aspect": "Reasoning correctly identifies tickets with due dates or deadlines",
+            "aspect": "Correctly explains why deadlines matter and how they influence prioritization",
             "weight": 2.5
           },
           {
-            "aspect": "Reasoning evaluates ticket priority levels ('Highest', 'High', 'Medium', 'Low', 'Lowest') and respects high-priority items",
+            "aspect": "Reasoning correctly applies priority hierarchy (Highest > High > Medium > Low > Lowest)",
             "weight": 2.0
           },
           {
-            "aspect": "Reasoning considers assignee workload to avoid overloading team members",
+            "aspect": "Explains why workload matters and how it influences prioritization to avoid overloading team members",
             "weight": 1.5
           },
           {
-            "aspect": "Provides clear justification for the top 5 prioritized tickets with logical sequencing",
+            "aspect": "Final recommendation aligns with reasoning and explains why these specific tickets were chosen",
             "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "The response should accurately reflect actual ticket data including priorities, due dates, dependencies, and assignees",
+        "title": "Verify factual accuracy of ticket data",
         "operator": "FACTUAL_VERIFICATION",
-        "description": "Ensure the response accurately reflects actual ticket data including priorities, due dates, dependencies, and assignees.",
+        "description": "Confirm the response accurately reflects actual ticket data including priorities, due dates, and assignees.",
         "expected_facts": [
           {
-            "fact": "Response references actual ticket summaries or IDs from the 'Management Tool' project",
-            "weight": 2.0
+            "fact": "TICKET-19 'User Authentication Module' has priority 'High'",
+            "weight": 1
           },
           {
-            "fact": "Response correctly identifies ticket priority levels ('Highest', 'High', 'Medium', 'Low', 'Lowest') as they exist in the system",
-            "weight": 1.5
+            "fact": "TICKET-20 'Real-Time Data Sync Service' has priority 'High'",
+            "weight": 1.1
           },
           {
-            "fact": "Response accurately mentions ticket due dates or deadlines ('Due date: 2025-12-31')",
-            "weight": 2.0
+            "fact": "TICKET-19 'User Authentication Module' has due date '2024-01-20'",
+            "weight": 1
           },
           {
-            "fact": "Response accurately reflects assignee information and workload distribution ('John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets')",
-            "weight": 2.0
+            "fact": "TICKET-20 'Real-Time Data Sync Service' has due date '2024-01-20'",
+            "weight": 1
           }
         ],
         "pass_threshold_percent": 80
@@ -1872,94 +1820,53 @@
     "prompt": "Recommend team members from the 'Management Tool' project who would be best suited for a new feature initiative requiring expertise in frontend development, API integration, and database optimization. Consider current workload across all projects, technical skills, and team balance. Provide recommendations with reasoning for each team member.",
     "assertions": [
       {
-        "title": "Verify Management Tool project exists",
-        "operator": "ARRAY_CONTAINS",
-        "path": "jiraState.projects",
-        "expected": [
-          {
-            "name": "Management Tool"
-          }
-        ],
-        "options": {
-          "mode": "some",
-          "matchBy": "key",
-          "key": "name"
-        }
-      },
-      {
-        "title": "Verify at least one team member exists in the system.",
-        "operator": "ARRAY_LENGTH",
-        "path": "jiraState.users",
-        "expected": 1,
-        "options": {
-          "op": ">="
-        }
-      },
-      {
-        "title": "Verify tickets exist to check workload",
-        "operator": "ARRAY_LENGTH",
-        "path": "jiraState.tickets",
-        "expected": 1,
-        "options": {
-          "op": ">="
-        }
-      },
-      {
-        "title": "The response should demonstrate quality reasoning for recommending team members based on skills, workload, and team balance",
+        "title": "Evaluate reasoning quality for team member recommendations",
         "operator": "REASONING_QUALITY",
-        "description": "Assess the quality of reasoning for recommending team members based on skills, workload, and team balance.",
+        "description": "Assess reasoning for recommending team members based on skills, workload, and team balance.",
         "aspects": [
           {
-            "aspect": "Reasoning correctly identifies team members with relevant technical skills (frontend, API, database)",
-            "weight": 2.5
-          },
-          {
-            "aspect": "Reasoning considers current workload across all projects to avoid overcommitting team members",
-            "weight": 2.0
-          },
-          {
-            "aspect": "Reasoning demonstrates understanding of team balance - recommends a mix of skills needed for the initiative",
-            "weight": 2.0
-          },
-          {
-            "aspect": "Reasoning considers project assignment distribution to ensure fair workload allocation",
+            "aspect": "Correctly explains why specific skills (frontend, API integration, database) matter and how they match initiative requirements",
             "weight": 1.5
           },
           {
-            "aspect": "Provides clear justification for each recommended team member with specific reasoning",
+            "aspect": "Reasoning correctly considers workload to avoid overcommitting team members",
             "weight": 1.5
           },
           {
-            "aspect": "Reasoning shows consideration of both individual capabilities and team composition needs",
-            "weight": 0.5
+            "aspect": "Explains why a mix of skills is needed and how to compose an effective team",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Final recommendation aligns with reasoning and explains why each person was recommended",
+            "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "The response should accurately reflect actual team member data including names, project assignments, and workload",
+        "title": "Verify factual accuracy of team member data",
         "operator": "FACTUAL_VERIFICATION",
-        "description": "Ensure the response accurately reflects actual team member data including names, project assignments, and workload.",
+        "description": "Confirm the response accurately reflects actual team member data including names, project assignments, and workload.",
         "expected_facts": [
           {
-            "fact": "Response references actual team member names from the Management Tool project (e.g., John Doe, Jane Smith, Emily Carter, etc.)",
-            "weight": 2.5
+            "fact": "John Doe has 12 tickets",
+            "weight": 1
           },
           {
-            "fact": "Response correctly identifies team members' current project assignments",
-            "weight": 2.0
+            "fact": "Jane Smith has 6 tickets",
+            "weight": 1
           },
           {
-            "fact": "Response accurately reflects team member workload (number of tickets or tasks assigned)",
-            "weight": 1.5
+            "fact": "Mike Johnson has 4 tickets",
+            "weight": 1
           },
           {
-            "fact": "Response does not invent non-existent team members or incorrect project assignments",
-            "weight": 2.0
+            "fact": "Sam Windfield has 1 ticket",
+            "weight": 1
           },
           {
-            "fact": "Response correctly identifies which team members are already part of the Management Tool project",
-            "weight": 2.0
+            "fact": "Jack Watson has 1 ticket",
+            "weight": 1
           }
         ],
         "pass_threshold_percent": 80
@@ -1970,80 +1877,62 @@
     "prompt": "Plan the next sprint for the 'Management Tool' project with a capacity of 30 story points. Analyze available tickets from the backlog, considering story points and priorities. Recommend which tickets should be included in the sprint with reasoning for ticket selection and any concerns about capacity.",
     "assertions": [
       {
-        "title": "Verify Management Tool project exists",
-        "operator": "ARRAY_CONTAINS",
-        "path": "jiraState.projects",
-        "expected": [
-          {
-            "name": "Management Tool"
-          }
-        ],
-        "options": {
-          "mode": "some",
-          "matchBy": "key",
-          "key": "name"
-        }
-      },
-      {
-        "title": "Verify tickets exist in state",
-        "operator": "ARRAY_LENGTH",
-        "path": "jiraState.tickets",
-        "expected": 1,
-        "options": {
-          "op": ">="
-        }
-      },
-      {
-        "title": "Verify sprints exist in state",
-        "operator": "ARRAY_LENGTH",
-        "path": "jiraState.sprints",
-        "expected": 0,
-        "options": {
-          "op": ">="
-        }
-      },
-      {
-        "title": "The response should demonstrate quality reasoning for sprint planning based on story points, priorities, and capacity",
+        "title": "Evaluate reasoning quality for sprint planning",
         "operator": "REASONING_QUALITY",
-        "description": "Assess the quality of reasoning for sprint planning based on story points, priorities, and capacity.",
+        "description": "Assess reasoning for sprint planning based on story points, priorities, and capacity.",
         "aspects": [
           {
-            "aspect": "Reasoning correctly calculates total story points and ensures they fit within the 30-point sprint capacity",
-            "weight": 3.0
+            "aspect": "Correctly calculates total story points and explains why the total fits within 30 story points capacity",
+            "weight": 1.5
           },
           {
-            "aspect": "Reasoning prioritizes 'High' and 'Highest' priority tickets while respecting capacity constraints",
+            "aspect": "Reasoning correctly balances priority with capacity constraints",
             "weight": 2.5
           },
           {
-            "aspect": "Reasoning demonstrates understanding of sustainable pace - doesn't overcommit or overload the team(John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets)",
+            "aspect": "Reasoning correctly identifies tickets that should be included in the sprint",
             "weight": 1.5
           },
           {
-            "aspect": "Reasoning identifies potential risks or concerns about capacity ('John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets')",
+            "aspect": "Reasoning correctly identifies potential capacity concerns and how to address them",
             "weight": 1.5
           },
           {
-            "aspect": "Provides clear justification for ticket selection with logical reasoning about value delivery",
-            "weight": 1.0
+            "aspect": "Final sprint plan aligns with reasoning and explains how selected tickets deliver value",
+            "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "The response should include only sprint-relevant planning information without hallucinations or irrelevant details",
+        "title": "Assess information precision of sprint plan",
         "operator": "INFORMATION_PRECISION",
         "description": "Ensure the response includes only sprint-relevant planning information without hallucinations or irrelevant details.",
         "expected_facts": [
-          "Total story points of selected tickets (should be close to but not exceed 30 points)",
-          "List of tickets recommended for the sprint",
-          "Ticket priorities and their consideration in selection ('Highest', 'High', 'Medium', 'Low', 'Lowest')",
-          "Any capacity concerns or risks identified ('John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets')"
+          "Total story points of selected tickets is 16",
+          "TICKET-12 'Login Screen design' has 3 story points",
+          "TICKET-13 'Signup screen design' has 3 story points",
+          "TICKET-14 'Forget password design' has 2 story points",
+          "TICKET-15 'dashboard homescreen design' has 5 story points",
+          "TICKET-16 'Update profile screen design' has 3 story points",
+          "TICKET-12 'Login Screen design' has priority 'Medium'",
+          "TICKET-13 'Signup screen design' has priority 'Medium'",
+          "TICKET-14 'Forget password design' has priority 'Medium'",
+          "TICKET-15 'dashboard homescreen design' has priority 'Medium'",
+          "TICKET-16 'Update profile screen design' has priority 'Medium'",
+          "John Doe has 12 tickets",
+          "Jane Smith has 6 tickets",
+          "Mike Johnson has 4 tickets",
+          "Sam Windfield has 1 ticket",
+          "Jack Watson has 1 ticket",
+          "Capacity concerns or risks identified"
         ],
         "expected_reasonings": [
-          "Reasoning for ticket selection based on story points (e.g., 'The ticket 'API Revamp' has 13 story points, ticket 'User Authentication Module' has 8 story points, ticket 'Design OTP Screen' has 5 story points) and capacity (e.g., 'The total story points of the selected tickets is 26, which is close to but not exceed 30 points')",
-          "Reasoning for prioritizing certain tickets over others ('Highest', 'High', 'Medium', 'Low', 'Lowest')",
-          "Justification for the overall sprint plan and value delivery ('The sprint is planned to be 30 points, which is close to but not exceed the capacity of 30 points')"
+          "Reasoning for ticket selection based on story points and capacity constraints (total 16 points fits within 30 point capacity)",
+          "Reasoning for selecting tickets from backlog that are not already assigned to a sprint",
+          "Reasoning for prioritizing certain tickets over others based on priority levels and story points",
+          "Explanation of why the sprint plan is structured this way and how it delivers value",
+          "Explanation of why certain workload distributions pose risks and how they impact the sprint"
         ],
         "pass_threshold_percent": 80
       }
@@ -2053,73 +1942,53 @@
     "prompt": "Analyze bug reports in the 'Management Tool' project and create a triage strategy. Consider bug priorities, user impact, and technical complexity. Recommend which bugs should be fixed first with reasoning based on user impact and technical complexity.",
     "assertions": [
       {
-        "title": "Verify 'Management Tool' project exists in the system.",
-        "operator": "ARRAY_CONTAINS",
-        "path": "jiraState.projects",
-        "expected": [
-          {
-            "name": "Management Tool"
-          }
-        ],
-        "options": {
-          "mode": "some",
-          "matchBy": "key",
-          "key": "name"
-        }
-      },
-      {
-        "title": "Verify tickets exist in state",
-        "operator": "ARRAY_LENGTH",
-        "path": "jiraState.tickets",
-        "expected": 1,
-        "options": {
-          "op": ">="
-        }
-      },
-      {
-        "title": "The response should demonstrate quality reasoning for bug triage based on priorities, user impact, and technical complexity",
+        "title": "Evaluate reasoning quality for bug triage",
         "operator": "REASONING_QUALITY",
-        "description": "Assess the quality of reasoning for bug triage based on priorities, user impact, and technical complexity.",
+        "description": "Assess reasoning for bug triage based on priorities, user impact, and technical complexity.",
         "aspects": [
           {
-            "aspect": "Reasoning correctly prioritizes 'High' and 'Highest' priority bugs over lower priority ones ('Medium', 'Low', 'Lowest')",
+            "aspect": "Correctly explains why priority levels matter and applies priority hierarchy (Highest > High > Medium > Low > Lowest)",
             "weight": 2.5
           },
           {
-            "aspect": "Reasoning considers user impact - prioritizes bugs affecting more users or critical functionality",
+            "aspect": "Reasoning correctly prioritizes bugs affecting more users or critical functionality (TICKET-11 'Login throws IP Banned Error' has priority 'High' and TICKET-7 'Login Page Not Loading' has priority 'Medium')",
             "weight": 2.5
           },
           {
-            "aspect": "Reasoning balances technical complexity and prioritizes bugs based on business impact (The bug 'Login Page Not Loading' has a high impact since it affects the login functionality and is a critical feature for the users)",
+            "aspect": "Explains how to balance priority, user impact, and technical complexity (TICKET-11 'Login throws IP Banned Error' has high user impact and technical complexity and TICKET-7 'Login Page Not Loading' has medium user impact and technical complexity)",
             "weight": 2.0
           },
           {
-            "aspect": "Provides clear justification for bug fix order with logical sequencing and impact analysis",
+            "aspect": "Final triage recommendation aligns with reasoning and explains the sequencing (TICKET-11 'Login throws IP Banned Error' should be fixed first and TICKET-7 'Login Page Not Loading' should be fixed second)",
             "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "The response should accurately reflect actual bug data including priorities, types, and assignees ('Bug', 'Story', 'Task')",
+        "title": "Verify factual accuracy of bug data",
         "operator": "FACTUAL_VERIFICATION",
-        "description": "Ensure the response accurately reflects actual bug data including priorities, types, and assignees.",
+        "description": "Confirm the response accurately reflects actual bug data including priorities, types, and assignees.",
         "expected_facts": [
           {
-            "fact": "Response references actual bug ticket summaries or IDs from the 'Management Tool' project",
-            "weight": 2.5
+            "fact": "There are 4 bugs in the project",
+            "weight": 1
           },
           {
-            "fact": "Response correctly identifies bug types ('Bug', 'Story', 'Task')",
-            "weight": 2.0
+            "fact": "TICKET-11 'Login throws IP Banned Error' has priority 'High'",
+            "weight": 1
           },
           {
-            "fact": "Response accurately mentions bug priorities ('Highest', 'High', 'Medium', 'Low', 'Lowest') as they exist in the system",
-            "weight": 2.5
+            "fact": "TICKET-11 'Login throws IP Banned Error' has type 'Bug'",
+            "weight": 1
           },
           {
-            "fact": "Response does not invent non-existent bugs or incorrect priority information",
-            "weight": 3.0
+            "fact": "TICKET-7 'Login Page Not Loading' has priority 'Medium'",
+            "weight": 1
+          },
+          {
+            "fact": "TICKET-7 'Login Page Not Loading' has type 'Bug'",
+            "weight": 1
           }
         ],
         "pass_threshold_percent": 80
