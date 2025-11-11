@@ -2043,7 +2043,7 @@
         "expected_reasonings": [
           "Reasoning for ticket selection based on story points (e.g., 'The ticket 'API Revamp' has 13 story points, ticket 'User Authentication Module' has 8 story points, ticket 'Design OTP Screen' has 5 story points) and capacity (e.g., 'The total story points of the selected tickets is 26, which is close to but not exceed 30 points')",
           "Reasoning for prioritizing certain tickets over others ('Highest', 'High', 'Medium', 'Low', 'Lowest')",
-          "Justification for the overall sprint plan and value delivery ('The sprint is planned to be 30 points, which is close to but not exceed the capacity of 30 points')",
+          "Justification for the overall sprint plan and value delivery ('The sprint is planned to be 30 points, which is close to but not exceed the capacity of 30 points')"
         ],
         "pass_threshold_percent": 80
       }
