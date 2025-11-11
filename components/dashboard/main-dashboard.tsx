@@ -36,7 +36,7 @@ export default function MainDashboard() {
   
   // Check permissions
   const canEdit = userRole ? canUserEditTickets(userRole) : false;
-  const canCreate = userRole ? canUserCreateTickets(userRole) : false;
+  const baseCanCreate = userRole ? canUserCreateTickets(userRole) : false;
   const canDragDrop = userRole ? canUserDragDropTickets(userRole) : false;
   const canMoveTickets = userRole ? canUserMoveTickets(userRole) : false;
 
@@ -148,6 +148,13 @@ export default function MainDashboard() {
     if (!currentProjectId) return boards[0]; // Fallback to first board if no project context
     return boards.find(board => board.projectId === currentProjectId) || boards[0];
   }, [boards, currentProjectId]);
+  const hasActiveSprint =
+    !!currentBoard &&
+    state.jiraState.sprints.some(
+      (sprint) =>
+        sprint.status === SprintStatus.InProgress && sprint.boardId === currentBoard.id
+    );
+  const canCreate = baseCanCreate && hasActiveSprint;
   
   // Map board columns to status columns format
   const statusColumns = useMemo(() => {
