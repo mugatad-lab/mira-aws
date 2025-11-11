@@ -63,8 +63,9 @@ export default function BacklogTab() {
 
   const handleTicketCreate = async (title: string, type: TicketType, containerId: string) => {
     try {
-      const currentProject = state.uiState.currentProjectId 
-        ? state.jiraState.projects.find(p => p.id === state.uiState.currentProjectId)
+      const uiCurrentProject = state.uiState.currentProject;
+      const currentProject = uiCurrentProject
+        ? state.jiraState.projects.find(p => p.id === uiCurrentProject.id) || uiCurrentProject
         : state.jiraState.projects[0];
       
       const currentBoard = currentProject 
