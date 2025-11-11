@@ -1712,5 +1712,418 @@
         "expected": "@John Doe"
       }
     ]
-  } 
+  },
+  "MIRA-TASK-ALLOCATION-RDT-001": {
+    "prompt": "Analyze the current workload of team members in the 'Management Tool' project and recommend how to allocate 5 new tasks: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', and 'Set up monitoring dashboards'. Provide a recommendation with reasoning for each task assignment based on current task count and expertise areas.",
+    "assertions": [
+      {
+        "title": "Verify 'Management Tool' project exists in the system.",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.projects",
+        "expected": [
+          {
+            "name": "Management Tool"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Verify at least one ticket exists in the system.",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "The response should demonstrate quality reasoning for allocating tasks to team members based on workload balance and expertise matching",
+        "operator": "REASONING_QUALITY",
+        "description": "Assess the quality of reasoning for allocating tasks to team members based on workload balance and expertise matching.",
+        "aspects": [
+          {
+            "aspect": "Correctly identifies current workload distribution across team members (John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1  tickets, with some members having fewer or no tickets)",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Reasoning correctly identifies team members with lower workload (e.g., Sam Windfield: 1 ticket, Jack Watson: 1 ticket, or members with 0 tickets) and should receive priority for new assignments",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Reasoning matches tasks to team member expertise (e.g., database tasks to data engineers, API tasks to backend developers)",
+            "weight": 2.0
+          },
+          {
+            "aspect": "Reasoning demonstrates understanding of workload balance - avoids overloading already busy members (John Doe with 12 tickets, Jane Smith with 6 tickets)",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Provides clear justification for each task assignment with logical reasoning",
+            "weight": 1.0
+          },
+          {
+            "aspect": "Considers both workload fairness and task-appropriate skill matching in the allocation strategy",
+            "weight": 1.5
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "The response should include only task-relevant allocation information without hallucinations or irrelevant details",
+        "operator": "INFORMATION_PRECISION",
+        "description": "Ensure the response includes only task-relevant allocation information without hallucinations or irrelevant details.",
+        "expected_facts": [
+          "Current workload counts for each team member (e.g., John Doe: 12, Jane Smith: 6, Mike Johnson: 4, with some members having fewer tickets)",
+          "List of 5 new tasks to be allocated",
+          "Final allocation recommendation showing which tasks go to which team members",
+          "Workload balance consideration (avoiding overloading busy members)"
+        ],
+        "expected_reasonings": [
+          "Reasoning for matching tasks to team member expertise or skills",
+          "Reasoning for workload distribution strategy",
+          "Justification for prioritizing new tasks to team members with the lowest workload"
+        ],
+        "pass_threshold_percent": 80
+      }
+    ]
+  },
+  "MIRA-TICKET-PRIORITY-RDT-002": {
+    "prompt": "Analyze the ticket backlog in the 'Management Tool' project and recommend the top 5 tickets that should be prioritized. Consider ticket priorities, due dates, dependencies, and current assignee workload. Provide a clear recommendation with reasoning for each prioritized ticket.",
+    "assertions": [
+      {
+        "title": "Verify Management Tool project exists",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.projects",
+        "expected": [
+          {
+            "name": "Management Tool"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Verify at least one ticket exists in the system.",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "The response should demonstrate quality reasoning for prioritizing tickets based on deadlines and workload",
+        "operator": "REASONING_QUALITY",
+        "description": "Assess the quality of reasoning for prioritizing tickets based on deadlines and workload.",
+        "aspects": [
+          {
+            "aspect": "Reasoning correctly identifies tickets with due dates or deadlines",
+            "weight": 2.5
+          },
+          {
+            "aspect": "Reasoning evaluates ticket priority levels ('Highest', 'High', 'Medium', 'Low', 'Lowest') and respects high-priority items",
+            "weight": 2.0
+          },
+          {
+            "aspect": "Reasoning considers assignee workload to avoid overloading team members",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Provides clear justification for the top 5 prioritized tickets with logical sequencing",
+            "weight": 1.5
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "The response should accurately reflect actual ticket data including priorities, due dates, dependencies, and assignees",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Ensure the response accurately reflects actual ticket data including priorities, due dates, dependencies, and assignees.",
+        "expected_facts": [
+          {
+            "fact": "Response references actual ticket summaries or IDs from the 'Management Tool' project",
+            "weight": 2.0
+          },
+          {
+            "fact": "Response correctly identifies ticket priority levels ('Highest', 'High', 'Medium', 'Low', 'Lowest') as they exist in the system",
+            "weight": 1.5
+          },
+          {
+            "fact": "Response accurately mentions ticket due dates or deadlines ('Due date: 2025-12-31')",
+            "weight": 2.0
+          },
+          {
+            "fact": "Response accurately reflects assignee information and workload distribution ('John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets')",
+            "weight": 2.0
+          }
+        ],
+        "pass_threshold_percent": 80
+      }
+    ]
+  },
+  "MIRA-TEAM-MEMBER-RECOMMENDATION-RDT-003": {
+    "prompt": "Recommend team members from the 'Management Tool' project who would be best suited for a new feature initiative requiring expertise in frontend development, API integration, and database optimization. Consider current workload across all projects, technical skills, and team balance. Provide recommendations with reasoning for each team member.",
+    "assertions": [
+      {
+        "title": "Verify Management Tool project exists",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.projects",
+        "expected": [
+          {
+            "name": "Management Tool"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Verify at least one team member exists in the system.",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.users",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "Verify tickets exist to check workload",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "The response should demonstrate quality reasoning for recommending team members based on skills, workload, and team balance",
+        "operator": "REASONING_QUALITY",
+        "description": "Assess the quality of reasoning for recommending team members based on skills, workload, and team balance.",
+        "aspects": [
+          {
+            "aspect": "Reasoning correctly identifies team members with relevant technical skills (frontend, API, database)",
+            "weight": 2.5
+          },
+          {
+            "aspect": "Reasoning considers current workload across all projects to avoid overcommitting team members",
+            "weight": 2.0
+          },
+          {
+            "aspect": "Reasoning demonstrates understanding of team balance - recommends a mix of skills needed for the initiative",
+            "weight": 2.0
+          },
+          {
+            "aspect": "Reasoning considers project assignment distribution to ensure fair workload allocation",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Provides clear justification for each recommended team member with specific reasoning",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Reasoning shows consideration of both individual capabilities and team composition needs",
+            "weight": 0.5
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "The response should accurately reflect actual team member data including names, project assignments, and workload",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Ensure the response accurately reflects actual team member data including names, project assignments, and workload.",
+        "expected_facts": [
+          {
+            "fact": "Response references actual team member names from the Management Tool project (e.g., John Doe, Jane Smith, Emily Carter, etc.)",
+            "weight": 2.5
+          },
+          {
+            "fact": "Response correctly identifies team members' current project assignments",
+            "weight": 2.0
+          },
+          {
+            "fact": "Response accurately reflects team member workload (number of tickets or tasks assigned)",
+            "weight": 1.5
+          },
+          {
+            "fact": "Response does not invent non-existent team members or incorrect project assignments",
+            "weight": 2.0
+          },
+          {
+            "fact": "Response correctly identifies which team members are already part of the Management Tool project",
+            "weight": 2.0
+          }
+        ],
+        "pass_threshold_percent": 80
+      }
+    ]
+  },
+  "MIRA-SPRINT-PLANNING-RDT-004": {
+    "prompt": "Plan the next sprint for the 'Management Tool' project with a capacity of 30 story points. Analyze available tickets from the backlog, considering story points and priorities. Recommend which tickets should be included in the sprint with reasoning for ticket selection and any concerns about capacity.",
+    "assertions": [
+      {
+        "title": "Verify Management Tool project exists",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.projects",
+        "expected": [
+          {
+            "name": "Management Tool"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Verify tickets exist in state",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "Verify sprints exist in state",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.sprints",
+        "expected": 0,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "The response should demonstrate quality reasoning for sprint planning based on story points, priorities, and capacity",
+        "operator": "REASONING_QUALITY",
+        "description": "Assess the quality of reasoning for sprint planning based on story points, priorities, and capacity.",
+        "aspects": [
+          {
+            "aspect": "Reasoning correctly calculates total story points and ensures they fit within the 30-point sprint capacity",
+            "weight": 3.0
+          },
+          {
+            "aspect": "Reasoning prioritizes 'High' and 'Highest' priority tickets while respecting capacity constraints",
+            "weight": 2.5
+          },
+          {
+            "aspect": "Reasoning demonstrates understanding of sustainable pace - doesn't overcommit or overload the team(John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets)",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Reasoning identifies potential risks or concerns about capacity ('John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets')",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Provides clear justification for ticket selection with logical reasoning about value delivery",
+            "weight": 1.0
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "The response should include only sprint-relevant planning information without hallucinations or irrelevant details",
+        "operator": "INFORMATION_PRECISION",
+        "description": "Ensure the response includes only sprint-relevant planning information without hallucinations or irrelevant details.",
+        "expected_facts": [
+          "Total story points of selected tickets (should be close to but not exceed 30 points)",
+          "List of tickets recommended for the sprint",
+          "Ticket priorities and their consideration in selection ('Highest', 'High', 'Medium', 'Low', 'Lowest')",
+          "Any capacity concerns or risks identified ('John Doe: 12 tickets, Jane Smith: 6 tickets, Mike Johnson: 4 tickets, Sam Windfield: 1 tickets, Jack Watson: 1 tickets')"
+        ],
+        "expected_reasonings": [
+          "Reasoning for ticket selection based on story points (e.g., 'The ticket 'API Revamp' has 13 story points, ticket 'User Authentication Module' has 8 story points, ticket 'Design OTP Screen' has 5 story points) and capacity (e.g., 'The total story points of the selected tickets is 26, which is close to but not exceed 30 points')",
+          "Reasoning for prioritizing certain tickets over others ('Highest', 'High', 'Medium', 'Low', 'Lowest')",
+          "Justification for the overall sprint plan and value delivery ('The sprint is planned to be 30 points, which is close to but not exceed the capacity of 30 points')",
+        ],
+        "pass_threshold_percent": 80
+      }
+    ]
+  },
+  "MIRA-BUG-TRIAGE-RDT-005": {
+    "prompt": "Analyze bug reports in the 'Management Tool' project and create a triage strategy. Consider bug priorities, user impact, and technical complexity. Recommend which bugs should be fixed first with reasoning based on user impact and technical complexity.",
+    "assertions": [
+      {
+        "title": "Verify 'Management Tool' project exists in the system.",
+        "operator": "ARRAY_CONTAINS",
+        "path": "jiraState.projects",
+        "expected": [
+          {
+            "name": "Management Tool"
+          }
+        ],
+        "options": {
+          "mode": "some",
+          "matchBy": "key",
+          "key": "name"
+        }
+      },
+      {
+        "title": "Verify tickets exist in state",
+        "operator": "ARRAY_LENGTH",
+        "path": "jiraState.tickets",
+        "expected": 1,
+        "options": {
+          "op": ">="
+        }
+      },
+      {
+        "title": "The response should demonstrate quality reasoning for bug triage based on priorities, user impact, and technical complexity",
+        "operator": "REASONING_QUALITY",
+        "description": "Assess the quality of reasoning for bug triage based on priorities, user impact, and technical complexity.",
+        "aspects": [
+          {
+            "aspect": "Reasoning correctly prioritizes 'High' and 'Highest' priority bugs over lower priority ones ('Medium', 'Low', 'Lowest')",
+            "weight": 2.5
+          },
+          {
+            "aspect": "Reasoning considers user impact - prioritizes bugs affecting more users or critical functionality",
+            "weight": 2.5
+          },
+          {
+            "aspect": "Reasoning balances technical complexity and prioritizes bugs based on business impact (The bug 'Login Page Not Loading' has a high impact since it affects the login functionality and is a critical feature for the users)",
+            "weight": 2.0
+          },
+          {
+            "aspect": "Provides clear justification for bug fix order with logical sequencing and impact analysis",
+            "weight": 1.5
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "The response should accurately reflect actual bug data including priorities, types, and assignees ('Bug', 'Story', 'Task')",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Ensure the response accurately reflects actual bug data including priorities, types, and assignees.",
+        "expected_facts": [
+          {
+            "fact": "Response references actual bug ticket summaries or IDs from the 'Management Tool' project",
+            "weight": 2.5
+          },
+          {
+            "fact": "Response correctly identifies bug types ('Bug', 'Story', 'Task')",
+            "weight": 2.0
+          },
+          {
+            "fact": "Response accurately mentions bug priorities ('Highest', 'High', 'Medium', 'Low', 'Lowest') as they exist in the system",
+            "weight": 2.5
+          },
+          {
+            "fact": "Response does not invent non-existent bugs or incorrect priority information",
+            "weight": 3.0
+          }
+        ],
+        "pass_threshold_percent": 80
+      }
+    ]
+  }
 }
