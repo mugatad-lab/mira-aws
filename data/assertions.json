@@ -1796,50 +1796,72 @@
     "prompt": "Analyze the ticket backlog in the 'Management Tool' project and recommend the top 5 tickets that should be prioritized. Consider ticket priorities, due dates, dependencies, and current assignee workload. Provide a clear recommendation with reasoning for each prioritized ticket.",
     "assertions": [
       {
-        "title": "Evaluate reasoning quality for ticket prioritization",
-        "operator": "REASONING_QUALITY",
-        "description": "Assess reasoning for prioritizing tickets based on deadlines, priorities, and workload.",
-        "aspects": [
+        "title": "Verify factual accuracy of ticket backlog data",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Confirm the response accurately reflects actual ticket data including priorities, due dates, statuses, and assignees from the backlog (tickets not assigned to any sprint).",
+        "expected_facts": [
           {
-            "aspect": "Correctly explains why deadlines matter and how they influence prioritization",
+            "fact": "The backlog contains 5 tickets: TICKET-12 'Login Screen design' (Medium priority, Todo, John Doe, no due date, 3 story points), TICKET-13 'Signup screen design' (Medium priority, Todo, Jane Smith, no due date, 3 story points), TICKET-14 'Forget password design' (Medium priority, Todo, Mike Johnson, no due date, 2 story points), TICKET-15 'dashboard homescreen design' (Medium priority, Todo, John Doe, no due date, 5 story points), TICKET-16 'Update profile screen design' (Medium priority, Todo, Jane Smith, no due date, 3 story points)",
             "weight": 2.5
           },
           {
-            "aspect": "Reasoning correctly applies priority hierarchy (Highest > High > Medium > Low > Lowest)",
-            "weight": 2.0
-          },
-          {
-            "aspect": "Explains why workload matters and how it influences prioritization to avoid overloading team members",
+            "fact": "All 5 backlog tickets have Medium priority, Todo status, and no due dates",
             "weight": 1.5
           },
           {
-            "aspect": "Final recommendation aligns with reasoning and explains why these specific tickets were chosen",
+            "fact": "Assignee workload: John Doe has 8 todo, 1 in-progress (assigned TICKET-12 and TICKET-15); Jane Smith has 4 todo, 2 in-progress (assigned TICKET-13 and TICKET-16); Mike Johnson has 2 todo, 0 in-progress (assigned TICKET-14)",
+            "weight": 2
+          },
+          {
+            "fact": "Story points for backlog tickets: TICKET-12 (3), TICKET-13 (3), TICKET-14 (2), TICKET-15 (5), TICKET-16 (3)",
             "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "Verify factual accuracy of ticket data",
-        "operator": "FACTUAL_VERIFICATION",
-        "description": "Confirm the response accurately reflects actual ticket data including priorities, due dates, and assignees.",
-        "expected_facts": [
+        "title": "Evaluate reasoning quality for ticket prioritization",
+        "operator": "REASONING_QUALITY",
+        "description": "Assess reasoning for prioritizing tickets based on deadlines, priorities, assignee workload, and dependencies.",
+        "aspects": [
           {
-            "fact": "TICKET-19 'User Authentication Module' has priority 'High'",
-            "weight": 1
+            "aspect": "Correctly explains that since all 5 backlog tickets have the same priority (Medium) and no due dates, prioritization must be based on other factors such as assignee workload, story points, dependencies, or ticket importance",
+            "weight": 2.5
           },
           {
-            "fact": "TICKET-20 'Real-Time Data Sync Service' has priority 'High'",
-            "weight": 1.1
+            "aspect": "Reasoning correctly considers assignee workload when prioritizing, recognizing that tickets assigned to Mike Johnson (2 todo, 0 in-progress, assigned TICKET-14) may be prioritized differently than those assigned to John Doe (8 todo, 1 in-progress, assigned TICKET-12 and TICKET-15) or Jane Smith (4 todo, 2 in-progress, assigned TICKET-13 and TICKET-16) to balance workload",
+            "weight": 2.5
           },
           {
-            "fact": "TICKET-19 'User Authentication Module' has due date '2024-01-20'",
-            "weight": 1
+            "aspect": "Explains how story points or ticket complexity may influence prioritization, recognizing that TICKET-15 'dashboard homescreen design' has 5 story points (largest) while TICKET-14 'Forget password design' has 2 story points (smallest), and TICKET-12, TICKET-13, TICKET-16 each have 3 story points",
+            "weight": 2
           },
           {
-            "fact": "TICKET-20 'Real-Time Data Sync Service' has due date '2024-01-20'",
-            "weight": 1
+            "aspect": "Final recommendation for all 5 tickets (since there are exactly 5 in the backlog) aligns with reasoning provided and explains why these tickets were prioritized in a specific order, considering workload balance, story points, dependencies, or other relevant factors",
+            "weight": 1.5
           }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "Assess information precision of ticket prioritization",
+        "operator": "INFORMATION_PRECISION",
+        "description": "Ensure the response includes only ticket-relevant prioritization information without hallucinations or irrelevant details.",
+        "expected_facts": [
+          "All 5 backlog tickets: TICKET-12 'Login Screen design', TICKET-13 'Signup screen design', TICKET-14 'Forget password design', TICKET-15 'dashboard homescreen design', TICKET-16 'Update profile screen design'",
+          "Ticket priorities (all are Medium priority)",
+          "Due dates (all have no due dates)",
+          "Ticket statuses (all are Todo)",
+          "Assignee names: John Doe (TICKET-12, TICKET-15), Jane Smith (TICKET-13, TICKET-16), Mike Johnson (TICKET-14) and their current workload (todo and in-progress counts)",
+          "Story points for each ticket: TICKET-12 (3), TICKET-13 (3), TICKET-14 (2), TICKET-15 (5), TICKET-16 (3)",
+          "Prioritization order of all 5 tickets with reasoning"
+        ],
+        "expected_reasonings": [
+          "Reasoning for why prioritization cannot rely on due dates or priority differences (since all are the same)",
+          "Reasoning for how assignee workload influences prioritization (John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress)",
+          "Reasoning for how story points influence prioritization",
+          "Reasoning for how dependencies influence prioritization",
+          "Justification for the specific prioritization order of all 5 backlog tickets"
         ],
         "pass_threshold_percent": 80
       }
