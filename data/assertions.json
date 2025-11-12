@@ -1714,27 +1714,59 @@
     ]
   },
   "MIRA-TASK-ALLOCATION-RDT-001": {
-    "prompt": "Analyze the current workload of team members in the 'Management Tool' project and recommend how to allocate 5 new tasks: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', and 'Set up monitoring dashboards'. Provide a recommendation with reasoning for each task assignment based on current task count and expertise areas.",
+    "prompt": "Analyze the current workload and type of tickets assigned to each team member (John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson) in the 'Management Tool' project and recommend how to allocate 5 new tasks: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', and 'Set up monitoring dashboards'. Derive expertise areas from the types of tickets assigned to each team member or the team they are in. Provide a recommendation with reasoning for each task assignment based on current task count and expertise areas.",
     "assertions": [
+      {
+        "title": "Verify factual accuracy of team member workload and ticket data",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Confirm the response accurately reflects actual team member data including names, assigned tickets, and task counts in todo and in-progress statuses.",
+        "expected_facts": [
+          {
+            "fact": "Team members should be John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson",
+            "weight": 1.5
+          },
+          {
+            "fact": "For each team member, their assigned tickets are: John Doe: TICKET-1, TICKET-4, TICKET-5, TICKET-6, TICKET-8, TICKET-12, TICKET-15, TICKET-19, TICKET-20, TICKET-21, TICKET-24; Jane Smith: TICKET-2, TICKET-9, TICKET-13, TICKET-16, TICKET-17, TICKET-18; Mike Johnson: TICKET-7, TICKET-11, TICKET-14, TICKET-23; Sam Windfield: TICKET-10; Jack Watson: TICKET-3",
+            "weight": 1.5
+          },
+          {
+            "fact": "Counts for each member in todo and in-progress status should be: John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress; Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress",
+            "weight": 1.5
+          },
+          {
+            "fact": "Five new tasks to allocate are mentioned: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', 'Set up monitoring dashboards'",
+            "weight": 1.5
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
       {
         "title": "The response should demonstrate quality reasoning for allocating tasks to team members based on workload balance and expertise matching",
         "operator": "REASONING_QUALITY",
-        "description": "Assess reasoning for allocating tasks to team members based on workload balance and expertise matching.",
+        "description": "Assess reasoning for allocating tasks to team members based on workload balance and expertise matching derived from ticket types.",
         "aspects": [
           {
-            "aspect": "Correctly prioritizes team members with lower workload (Sam Windfield: 1 ticket, Jack Watson: 1 ticket) over those with high workload (John Doe: 12 tickets, Jane Smith: 6 tickets)",
+            "aspect": "Correctly prioritizes team members with lower workload (Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress; Mike Johnson: 2 todo, 0 in-progress) over those with high workload (John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress) when allocating the 5 new tasks",
             "weight": 1.5
           },
           {
-            "aspect": "Reasoning correctly matches tasks to expertise (database tasks to data engineers, API tasks to backend developers)",
-            "weight": 2.0
+            "aspect": "Reasoning correctly derives expertise areas from analyzing the types of tickets assigned to each team member: Jane Smith has backend/API expertise (TICKET-9 'Update API for v2', TICKET-17 'API Revamp', TICKET-18 'Internal Server Error in Vendor Pages', and is in Backend Team); John Doe has frontend/UI design and authentication expertise (multiple login/UI design tickets like TICKET-4, TICKET-5, TICKET-6, TICKET-12, TICKET-15, TICKET-24, and authentication tickets like TICKET-1, TICKET-19); Mike Johnson has frontend bug-fixing expertise (TICKET-7, TICKET-11, TICKET-23 are frontend bugs); Sam Windfield and Jack Watson have frontend/UI expertise (TICKET-10 'Logo update', TICKET-3 'Login page design')",
+            "weight": 2.5
           },
           {
-            "aspect": "Explains why overloading busy members is problematic and should be avoided",
+            "aspect": "Reasoning correctly matches each of the 5 new tasks to team member expertise based on ticket types: 'Optimize database queries' to members with database-related tickets, 'Design user authentication flow' to members with authentication/UI tickets, 'Create API documentation' to members with API-related tickets, 'Implement data validation rules' to members with backend/data tickets, 'Set up monitoring dashboards' to members with infrastructure/monitoring tickets",
+            "weight": 2.5
+          },
+          {
+            "aspect": "Explains why overloading busy members (John Doe with 9 active tickets, Jane Smith with 6 active tickets) is problematic and should be avoided, and why distributing tasks to less busy members (Sam Windfield, Jack Watson, Mike Johnson) helps balance workload",
+            "weight": 1
+          },
+          {
+            "aspect": "Each of the 5 task assignments includes a clear reason explaining why that specific team member was chosen, referencing both their current workload (todo and in-progress counts) and their expertise derived from ticket types",
             "weight": 1.5
           },
           {
-            "aspect": "Final allocation recommendation aligns with reasoning and workload data",
+            "aspect": "Final allocation recommendation for all 5 tasks aligns with the reasoning provided and accurately reflects the workload data (todo and in-progress counts) and expertise areas derived from ticket types",
             "weight": 1.5
           }
         ],
@@ -1745,19 +1777,16 @@
         "operator": "INFORMATION_PRECISION",
         "description": "Ensure the response includes only task-relevant allocation information without hallucinations or irrelevant details.",
         "expected_facts": [
-          "John Doe has 12 tickets",
-          "Jane Smith has 6 tickets",
-          "Mike Johnson has 4 tickets",
-          "Sam Windfield has 1 ticket",
-          "Jack Watson has 1 ticket",
-          "Five new tasks to allocate: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', 'Set up monitoring dashboards'",
-          "Final allocation showing which task is assigned to which team member"
+          "Team member names (John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson)",
+          "Assigned tasks/tickets for each team member (John Doe: TICKET-1, TICKET-4, TICKET-5, TICKET-6, TICKET-8, TICKET-12, TICKET-15, TICKET-19, TICKET-20, TICKET-21, TICKET-24; Jane Smith: TICKET-2, TICKET-9, TICKET-13, TICKET-16, TICKET-17, TICKET-18; Mike Johnson: TICKET-7, TICKET-11, TICKET-14, TICKET-23; Sam Windfield: TICKET-10; Jack Watson: TICKET-3)",
+          "Task counts for each member in todo status (John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress; Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress)",
+          "Recommended task allocation showing which task is assigned to which team member (Optimize database queries to John Doe, Design user authentication flow to Jane Smith, Create API documentation to Mike Johnson, Implement data validation rules to Jane Smith, Set up monitoring dashboards to Jack Watson)"
         ],
         "expected_reasonings": [
-          "Reasoning for matching tasks to team member expertise or skills",
+          "Reasoning for deriving expertise areas from ticket types assigned to team members or their team membership",
+          "Reasoning for matching tasks to team member expertise or skills based on ticket types",
           "Reasoning for workload distribution strategy",
-          "Justification for prioritizing team members with lowest workload",
-          "Reasoning behind each specific task assignment"
+          "Reasoning behind each specific task assignment with clear explanation"
         ],
         "pass_threshold_percent": 80
       }
