@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, type DragEvent, useMemo, useEffect } from 'react';
-import { type Ticket, TicketType, TicketPriority, StatusCategory, SprintStatus } from '@/hooks/types';
+import { type Ticket, type Sprint, TicketType, TicketPriority, StatusCategory, SprintStatus } from '@/hooks/types';
 import { useAppState } from '@/hooks/use-app-state';
 import ProjectHeader from './project-header';
 import BoardControls from './board-controls';
@@ -24,6 +24,8 @@ import {
 } from '@/lib/utils/access-control';
 
 export default function MainDashboard() {
+  const sprintStartTime = (sprint: Sprint) => sprint.startDate ? new Date(sprint.startDate).getTime() : Number.NEGATIVE_INFINITY;
+  const sprintCreatedTime = (sprint: Sprint) => sprint.createdAt ? new Date(sprint.createdAt).getTime() : Number.NEGATIVE_INFINITY;
   // Use the new appReducer directly
   const { state, dispatch } = useAppState();
   const { tickets, boards } = state.jiraState;
@@ -32,6 +34,7 @@ export default function MainDashboard() {
   // Get current user and their role in this project
   const currentUser = state.jiraState.users[0]; // In a real app, this would come from auth
   const currentProject = state.uiState.currentProject;
+  const uiSelectedBoard = state.uiState.currentBoard;
   const userRole = currentProject && currentUser ? getUserRoleInProject(currentProject, currentUser.id) : null;
   
   // Check permissions
@@ -684,9 +687,28 @@ export default function MainDashboard() {
     if (!canCreate) {
       return;
     }
-    // Get current project and board from state
-    const currentProject = state.uiState.currentProject || state.jiraState.projects[0];
-    const currentBoard = state.uiState.currentBoard || state.jiraState.boards[0];
+    // Resolve current project and board for ticket creation
+    const projectForTicket =
+      currentProject ??
+      (currentProjectId ? state.jiraState.projects.find(p => p.id === currentProjectId) : undefined) ??
+      state.jiraState.projects[0] ??
+      null;
+    const boardForTicket =
+      currentBoard ??
+      (projectForTicket ? state.jiraState.boards.find(b => b.projectId === projectForTicket.id) : undefined) ??
+      (uiSelectedBoard && (!projectForTicket || uiSelectedBoard.projectId === projectForTicket.id)
+        ? state.jiraState.boards.find(b => b.id === uiSelectedBoard.id) || uiSelectedBoard
+        : undefined) ??
+      state.jiraState.boards[0] ??
+      null;
+
+    if (!projectForTicket || !boardForTicket) {
+      console.error('Unable to resolve project or board for ticket creation', {
+        projectId: projectForTicket?.id,
+        boardId: boardForTicket?.id,
+      });
+      return;
+    }
 
     // Determine priority from current filters (only if single priority is selected)
     const selectedPriorities = state.uiState.filters.selectedPriorities;
@@ -719,21 +741,28 @@ export default function MainDashboard() {
       return;
     }
 
-    // Find the most recently created active sprint to assign the ticket to
+    // Find the most recently started active sprint to assign the ticket to
     const activeSprints = state.jiraState.sprints
       .filter(sprint => 
         sprint.status === SprintStatus.InProgress && 
-        sprint.boardId === (currentBoard?.id || state.jiraState.boards[0]?.id)
+        sprint.boardId === boardForTicket.id
       )
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      .sort((a, b) => {
+        const bStart = sprintStartTime(b);
+        const aStart = sprintStartTime(a);
+        if (bStart !== aStart) {
+          return bStart - aStart;
+        }
+        return sprintCreatedTime(b) - sprintCreatedTime(a);
+      });
     
-    const activeSprint = activeSprints[0]; // Get the most recently created active sprint
+    const activeSprint = activeSprints[0]; // Get the most recently started active sprint
 
     console.log('🎯 Creating ticket with sprint assignment:', {
       activeSprints: activeSprints.length,
       selectedSprint: activeSprint?.id,
       sprintStatus: activeSprint?.status,
-      boardId: currentBoard?.id,
+      boardId: boardForTicket.id,
       allSprints: state.jiraState.sprints.map(s => ({ id: s.id, status: s.status, boardId: s.boardId }))
     });
 
@@ -744,8 +773,8 @@ export default function MainDashboard() {
       type, // Use the selected type from the form
       status: targetStatus, // Use filtered status or column status
       priority, // Use priority from filters or default to Medium
-      projectId: currentProject.id, // Use actual current project
-      boardId: currentBoard.id || currentProject.boards[0].id || state.jiraState.boards[0].id, // Use current board or project's first board
+      projectId: projectForTicket.id, // Use actual current project
+      boardId: boardForTicket.id, // Use board resolved for the current project
       sprintId: activeSprint?.id, // Assign to active sprint so it shows on board
       reporter: currentUser,
     };
@@ -775,9 +804,9 @@ export default function MainDashboard() {
       storyPoints: undefined,
       dueDate: undefined,
       startDate: undefined,
-      boardId: currentBoard.id || currentProject.boards[0].id || state.jiraState.boards[0].id,
+      boardId: boardForTicket.id,
       sprintId: activeSprint?.id,
-      projectId: currentProject.id,
+      projectId: projectForTicket.id,
       timeSpent: 0,
       timeEstimate: 0,
       isArchived: false,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { StatusCategory, TicketPriority, TicketType, UserRole, SprintStatus, type Ticket } from '@/hooks/types';
+import { StatusCategory, TicketPriority, TicketType, UserRole, SprintStatus, type Ticket, type Sprint, type Project, type Board } from '@/hooks/types';
 import { useAppState } from '@/hooks/use-app-state';
 import Header from './header';
 import Sidebar from './sidebar';
@@ -12,12 +12,36 @@ import TicketDetailsPane from './ticket-details-pane';
 import CreateTicketModal from '../ticket/create-ticket-modal';
 
 export default function BacklogTab() {
+
+  const sprintStartTime = (sprint: Sprint) => sprint.startDate ? new Date(sprint.startDate).getTime() : Number.NEGATIVE_INFINITY;
+  const sprintCreatedTime = (sprint: Sprint) => sprint.createdAt ? new Date(sprint.createdAt).getTime() : Number.NEGATIVE_INFINITY;
   // Use the new appReducer directly
   const { state, dispatch } = useAppState();
   const { tickets } = state.jiraState;
+  const uiCurrentProject = state.uiState.currentProject;
+  const uiCurrentBoard = state.uiState.currentBoard;
+
+  const resolveBoardForProject = (project: Project | null | undefined): Board | null => {
+    if (project) {
+      const boardForProject = state.jiraState.boards.find(b => b.projectId === project.id);
+      if (boardForProject) {
+        return boardForProject;
+      }
+    }
+    if (uiCurrentBoard && (!project || uiCurrentBoard.projectId === project.id)) {
+      return state.jiraState.boards.find(b => b.id === uiCurrentBoard.id) || uiCurrentBoard;
+    }
+    return state.jiraState.boards[0] ?? null;
+  };
+
+  const fallbackProject = state.jiraState.projects[0] ?? null;
+  const currentProject =
+    uiCurrentProject ??
+    (uiCurrentBoard ? state.jiraState.projects.find(p => p.id === uiCurrentBoard.projectId) ?? null : null) ??
+    fallbackProject;
 
   // Get board columns for dynamic status filtering
-  const currentBoard = state.jiraState.boards[0]; // or get the current project's board
+  const currentBoard = resolveBoardForProject(currentProject);
   const boardColumns = currentBoard?.boardColumns || [];
 
   // Filter tickets for backlog - use dynamic board columns for status filtering
@@ -63,24 +87,25 @@ export default function BacklogTab() {
 
   const handleTicketCreate = async (title: string, type: TicketType, containerId: string) => {
     try {
-      const uiCurrentProject = state.uiState.currentProject;
-      const currentProject = uiCurrentProject
-        ? state.jiraState.projects.find(p => p.id === uiCurrentProject.id) || uiCurrentProject
-        : state.jiraState.projects[0];
-      
-      const currentBoard = currentProject 
-        ? state.jiraState.boards.find(b => b.projectId === currentProject.id)
-        : state.jiraState.boards[0];
+      const projectForTicket = currentProject || fallbackProject;
+      const boardForTicket = resolveBoardForProject(projectForTicket);
 
-      // Find the most recently created active sprint to assign the ticket to
+      // Find the most recently started active sprint to assign the ticket to
       const activeSprints = state.jiraState.sprints
         .filter(sprint => 
           sprint.status === SprintStatus.InProgress && 
-          sprint.boardId === currentBoard?.id
+          sprint.boardId === boardForTicket?.id
         )
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        .sort((a, b) => {
+          const aStart = sprintStartTime(a);
+          const bStart = sprintStartTime(b);
+          if (aStart !== bStart) {
+            return bStart - aStart;
+          }
+          return sprintCreatedTime(b) - sprintCreatedTime(a);
+        });
       
-      const activeSprint = activeSprints[0]; // Get the most recently created active sprint
+      const activeSprint = activeSprints[0]; // Get the most recently started active sprint
 
       const newTicket = {
         title,
@@ -100,8 +125,8 @@ export default function BacklogTab() {
         },
         type: type,
         reporter: state.jiraState.currentUser,
-        projectId: currentProject?.id || 'default-project',
-        boardId: currentBoard?.id || 'default-board',
+        projectId: projectForTicket?.id || 'default-project',
+        boardId: boardForTicket?.id || 'default-board',
         sprintId: activeSprint?.id, // Assign to active sprint if one exists
       };
 

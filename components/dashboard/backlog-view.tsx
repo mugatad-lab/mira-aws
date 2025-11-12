@@ -50,6 +50,8 @@ interface BacklogItem {
   id: string;
   title: string;
   tickets: Ticket[];
+  boardId?: string;
+  status?: SprintStatus;
 }
 
 interface DropIndicator {
@@ -134,17 +136,33 @@ export default function BacklogView({
 
   // Helper: determine if a sprint is already in progress by state or board
   const isSprintInProgress = (localSprint: BacklogItem): boolean => {
-    // Prefer lookup by ID
-    const byId = state.jiraState.sprints.find((s) => s.id === localSprint.id);
-    if (byId?.status === SprintStatus.InProgress) return true;
-    // Fallback: lookup by name/title
-    const byName = state.jiraState.sprints.find((s) => s.name === localSprint.title);
-    if (byName?.status === SprintStatus.InProgress) return true;
-    // Check boards' active sprints as a final source of truth
-    const inBoards = state.jiraState.boards.some((b) =>
-      (b.activeSprints || []).some((s) => s.id === localSprint.id || s.name === localSprint.title)
+    const matchingById = state.jiraState.sprints.find(
+      (s) => s.id === localSprint.id
     );
-    return inBoards;
+    if (matchingById) {
+      return matchingById.status === SprintStatus.InProgress;
+    }
+
+    const preferredBoardId =
+      localSprint.boardId ?? state.uiState.currentBoard?.id ?? undefined;
+
+    const matchingByName = state.jiraState.sprints.find(
+      (s) =>
+        s.name === localSprint.title &&
+        (!preferredBoardId || s.boardId === preferredBoardId)
+    );
+    if (matchingByName) {
+      return matchingByName.status === SprintStatus.InProgress;
+    }
+
+    return state.jiraState.boards.some((b) => {
+      if (preferredBoardId && b.id !== preferredBoardId) return false;
+      return (b.activeSprints || []).some(
+        (s) =>
+          (s.id === localSprint.id || s.name === localSprint.title) &&
+          s.status === SprintStatus.InProgress
+      );
+    });
   };
 
   // Helper function to ensure no duplicate tickets in sprints
@@ -207,19 +225,32 @@ export default function BacklogView({
 
       // Initialize ordered sprints based on global order
       const sprintMap = new Map<string, BacklogItem>();
-      sprintsForBoard.forEach(s => {
-        sprintMap.set(s.id, { id: s.id, title: s.name, tickets: [] });
+      sprintsForBoard.forEach((s) => {
+        sprintMap.set(s.id, {
+          id: s.id,
+          title: s.name,
+          tickets: [],
+          boardId: s.boardId,
+          status: s.status,
+        });
       });
 
       // Assign tickets from backlogItems into their sprints
       backlogItems.forEach(ticket => {
         const sprintId = ticket.sprintId;
         if (sprintId) {
-          const entry = sprintMap.get(sprintId) || {
-            id: sprintId,
-            title: `Sprint ${sprintId}`,
-            tickets: [],
-          };
+          let entry = sprintMap.get(sprintId);
+          if (!entry) {
+            const globalSprint = state.jiraState.sprints.find((s) => s.id === sprintId);
+            entry = {
+              id: sprintId,
+              title: globalSprint?.name || `Sprint ${sprintId}`,
+              tickets: [],
+              boardId: globalSprint?.boardId,
+              status: globalSprint?.status,
+            };
+            sprintMap.set(sprintId, entry);
+          }
           entry.tickets.push(ticket);
           sprintMap.set(sprintId, entry);
         }
@@ -402,12 +433,12 @@ export default function BacklogView({
 
   // Handle the creation of a new sprint
   const handleCreateSprint = () => {
-    const newSprintId = `sprint-${internalSprints.length + 1}`;
     const name = `SCRUM Sprint ${internalSprints.length + 1}`;
     const now = new Date().toISOString();
 
     // Use project-specific board (create if missing)
     const board = getOrCreateProjectBoard();
+    const newSprintId = `SPR-${state.jiraState.sprints.length + 1}`;
     dispatch({
       type: 'CREATE_SPRINT',
       payload: { name, goal: '', startDate: now, endDate: now, board: board! },
@@ -418,6 +449,8 @@ export default function BacklogView({
       id: newSprintId,
       title: name,
       tickets: [],
+      boardId: board.id,
+      status: SprintStatus.Upcoming,
     };
     setInternalSprints((prevSprints: BacklogItem[]) => [...prevSprints, newSprint]);
   };
@@ -564,6 +597,8 @@ const handleStartSprint = (sprintData: {
       updatedAt: new Date().toISOString(),
     };
 
+    const sprintTicketIds = new Set((sprintToStart?.tickets || []).map((ticket) => ticket.id));
+
     dispatch({
       type: "UPDATE_SPRINT",
       payload: updatedSprint,
@@ -576,13 +611,40 @@ const handleStartSprint = (sprintData: {
         dispatch({ type: 'UPDATE_TICKET', payload: updatedTicket });
         onUpdateTicket(updatedTicket);
       });
-      // Update local state immediately
-      setInternalSprints((prev) => prev.map((s) => s.id === sprintToStart.id ? {
-        ...s,
-        tickets: s.tickets.map((t) => t.id === (t.id) ? { ...t, sprintId: updatedSprint.id } : t)
-      } : s));
-      setInternalBacklogItems((prev) => prev.map((t) => sprintToStart.tickets.find(st => st.id === t.id) ? { ...t, sprintId: updatedSprint.id } : t));
+      setInternalBacklogItems((prev) =>
+        prev.map((t) =>
+          sprintTicketIds.has(t.id) ? { ...t, sprintId: updatedSprint.id } : t
+        )
+      );
     }
+    // Update local sprint representation
+    setInternalSprints((prev) =>
+      prev.map((s) => {
+        if (
+          s.id === sprintToStart.id ||
+          s.id === updatedSprint.id ||
+          s.title === sprintToStart.title
+        ) {
+          const updatedTickets =
+            s.tickets.length && sprintTicketIds.size
+              ? s.tickets.map((t) =>
+                  sprintTicketIds.has(t.id)
+                    ? { ...t, sprintId: updatedSprint.id }
+                    : t
+                )
+              : s.tickets;
+          return {
+            ...s,
+            id: updatedSprint.id,
+            title: sprintData.name,
+            boardId: updatedSprint.boardId ?? s.boardId,
+            status: SprintStatus.InProgress,
+            tickets: updatedTickets,
+          };
+        }
+        return s;
+      })
+    );
 
     // Ensure the sprint is included in the board's active sprints
     const sprintBoardId = updatedSprint.boardId;
@@ -630,13 +692,6 @@ const handleStartSprint = (sprintData: {
     // Close modal and navigate
     dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'startSprint', isOpen: false } });
     setSprintToStart(null);
-
-    // Update local sprint title
-    setInternalSprints((prev) =>
-      prev.map((s) =>
-        s.id === sprintToStart.id ? { ...s, title: sprintData.name } : s
-      )
-    );
 
     // Navigate to the board page
     // Find the board associated with this sprint to get project ID
@@ -746,7 +801,9 @@ const handleCompleteSprint = (sprintData: {
           const newBacklogItem: BacklogItem = {
             id: newSprintId,
             title: newSprintName,
-            tickets: openTickets.map(ticket => ({ ...ticket, sprintId: newSprint.id }))
+            tickets: openTickets.map(ticket => ({ ...ticket, sprintId: newSprint.id })),
+            boardId: board.id,
+            status: SprintStatus.Upcoming,
           };
           
           setInternalSprints(prev => [...prev, newBacklogItem]);
@@ -809,9 +866,10 @@ const handleCompleteSprint = (sprintData: {
     // Remove the moved tickets from the completed sprint in local state
     setInternalSprints(prev =>
       prev.map(sprint =>
-        sprint.id === sprintToComplete.id
+        sprint.id === sprintToComplete.id || sprint.title === sprintToComplete.title
           ? {
               ...sprint,
+              status: SprintStatus.Completed,
               tickets: sprint.tickets.filter(ticket => ticket.status === 'done')
             }
           : sprint
