@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { deepParseJson, resolvePath } from '@/lib/utils/path-resolver';
-import { matchingOperators, existenceOperators } from '@/lib/utils/assertion-operators';
+import { matchingOperators, existenceOperators, RDT_OPERATORS } from '@/lib/utils/assertion-operators';
 import assertions from '@/data/assertions.json';
 import { dbPOC } from '@/lib/database-poc';
 import judges from '@/data/judges.json';
@@ -99,13 +99,37 @@ async function processAssertion(assertion: any, data: any, modelResponse?: strin
   };
 
   // Handle LLM-based assertions
-  if (operator === "LLM_RUBRIC_JUDGE") {
+  if (RDT_OPERATORS.includes(operator)) {
     const maxRetries = 3;
     let lastError = null;
     
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         console.log(`LLM assertion attempt ${attempt}/${maxRetries}`);
+        
+        // Handle new RDT operators using assertion engine
+        if (RDT_OPERATORS.includes(operator)) {
+          // Import the assertion engine
+          const { AssertionEngine } = await import('@/lib/assertion-engine');
+          const engine = new AssertionEngine();
+          
+          // Call the execute method which handles all the weighted scoring logic
+          const engineResult = await engine.execute(assertion, data, modelResponse);
+          
+          if (engineResult) {
+            return {
+              operator: operator,
+              actual: engineResult.actual,
+              expected: (assertion as any).expected_facts || (assertion as any).aspects || (assertion as any).expected_reasonings || {},
+              result: engineResult.result,
+              score: engineResult.score,
+              details: engineResult.details,
+              error: engineResult.error || null
+            };
+          }
+        }
+        
+        // Handle original LLM_RUBRIC_JUDGE
         const response = await handleLLMAssertion(assertion, modelResponse || '');
         console.log("message", response.choices[0].message);
         

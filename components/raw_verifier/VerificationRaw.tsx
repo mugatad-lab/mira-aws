@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Download } from "lucide-react"
 import { VerificationRawModal } from "@/components/raw_verifier/VerificationRawModal"
 import { useAppState } from "@/hooks/use-app-state"
+import ClearResultsButton from "@/components/common/ClearResultsButton"
 
 interface SelectedPrompt {
   promptId: string
@@ -135,6 +136,7 @@ export function VerificationRaw() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <ClearResultsButton onClick={clearResults} />
       <div className="max-w-5xl mx-auto px-5 py-7">
         {/* Header Section */}
         <div className="flex justify-between items-center mb-7">
@@ -158,12 +160,6 @@ export function VerificationRaw() {
             >
               <Download className="h-4 w-4 mr-2" />
               Download State
-            </Button>
-            <Button
-              onClick={clearResults}
-              className="bg-slate-700 hover:bg-slate-800 text-white transition-colors duration-200"
-            >
-              Clear Results
             </Button>
           </div>
         </div>

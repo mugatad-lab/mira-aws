@@ -73,12 +73,22 @@ export function DiffViewer({
   title = "Comparison View",
   viewType = "split"
 }: DiffViewerProps) {
-  const expectedStr = JSON.stringify(expected, null, 2)
-  const actualStr = JSON.stringify(actual, null, 2)
+  // Handle undefined/null values - use empty string or a placeholder for diff generation
+  const expectedStr = expected !== undefined && expected !== null 
+    ? JSON.stringify(expected, null, 2) 
+    : '(not specified)'
+  const actualStr = actual !== undefined && actual !== null 
+    ? JSON.stringify(actual, null, 2) 
+    : '(not specified)'
   
   let patch = createPatch('comparison', expectedStr, actualStr)
   // Remove the first 2 lines from the generated patch, to ensure proper parsing
-  patch = patch.split('\n').slice(2).join('\n')
+  // Check if patch exists before calling split
+  if (!patch) {
+    patch = ''
+  } else {
+    patch = patch.split('\n').slice(2).join('\n')
+  }
   
   let diffFile;
   let hunks: any[] = [];

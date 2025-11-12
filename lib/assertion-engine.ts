@@ -4,7 +4,12 @@ interface Assertion {
     paths?: Record<string, string>
     expected?: any
     expectation?: any
-    options?: Record<string, any>
+    options?: Record<string, any>,
+    description?: string
+    expected_facts?: any
+    aspects?: any
+    expected_reasonings?: any
+    pass_threshold_percent?: number
   }
   
   interface AssertionResult {
@@ -21,7 +26,7 @@ interface Assertion {
   }
   
   export class AssertionEngine {
-    async execute(assertion: Assertion, localStorage: Record<string, any>): Promise<AssertionResult> {
+    async execute(assertion: Assertion, localStorage: Record<string, any>, modelResponse?: string): Promise<AssertionResult> {
       try {
         switch (assertion.operator) {
           case 'JSON_MATCH':
@@ -44,8 +49,12 @@ interface Assertion {
             return this.executeDatetimeInRange(assertion, localStorage)
           case 'DATETIME_DIFFERENCE':
             return this.executeDatetimeDifference(assertion, localStorage)
-          case 'LLM_RUBRIC_JUDGE':
-            return this.executeLLMRubricJudge(assertion, localStorage)
+          case 'FACTUAL_VERIFICATION':
+            return this.executeFactualVerification(assertion, localStorage, modelResponse)
+          case 'REASONING_QUALITY':
+            return this.executeReasoningQuality(assertion, localStorage, modelResponse)
+          case 'INFORMATION_PRECISION':
+              return this.executeInformationPrecision(assertion, localStorage, modelResponse)
           case 'FIELDS_UNCHANGED':
             return this.executeFieldsUnchanged(assertion, localStorage)
           default:
@@ -583,39 +592,247 @@ interface Assertion {
         error: 'DATETIME_DIFFERENCE not yet implemented'
       }
     }
-  
-    private async executeLLMRubricJudge(assertion: Assertion, localStorage: Record<string, any>): Promise<AssertionResult> {
+    private async executeFactualVerification(
+      assertion: Assertion,
+      localStorage: Record<string, any>,
+      modelResponse?: string
+    ): Promise<AssertionResult> {
       try {
-        const actual = this.getValue(assertion.path!, localStorage)
-        const expected = assertion.expectation
-        const options = assertion.options || {}
+        const assertionAny = assertion as any
         
-        if (!options.judge || !options.judge.prompt_template) {
+        if (!assertionAny.description || !assertionAny.expected_facts) {
           return {
-            actual,
+            actual: null,
             result: 'error',
-            error: 'Missing required options: judge.prompt_template'
+            error: 'Missing required fields: description and expected_facts'
           }
         }
   
-        // Import the assertion operators to use the LLM_RUBRIC_JUDGE
+        const hasModelResponse = typeof modelResponse === 'string' && modelResponse.trim().length > 0
+        const fallbackActual = assertion.path ? this.getValue(assertion.path, localStorage) : null
+        const resolvedActual = hasModelResponse ? modelResponse : fallbackActual
+  
+        if (
+          resolvedActual === null ||
+          resolvedActual === undefined ||
+          (typeof resolvedActual === 'string' && resolvedActual.trim() === '')
+        ) {
+          return {
+            actual: null,
+            result: 'error',
+            error: 'Model response is required for FACTUAL_VERIFICATION assertions'
+          }
+        }
+  
+        const actual = typeof resolvedActual === 'string' ? resolvedActual : JSON.stringify(resolvedActual)
+  
+        // Import the assertion operators to use FACTUAL_VERIFICATION
         const { assertionOperators } = await import('./utils/assertion-operators')
         
-        // Call the LLM_RUBRIC_JUDGE operator
-        const result = await assertionOperators.LLM_RUBRIC_JUDGE(actual, expected, options as { judge: { prompt_template: string } })
+        // Call the FACTUAL_VERIFICATION operator
+        const result = await assertionOperators.FACTUAL_VERIFICATION(actual, {
+          description: assertionAny.description,
+          expected_facts: assertionAny.expected_facts
+        })
+        
+        // Calculate weighted average based on fact weights and threshold
+        let totalScore = 0
+        let totalWeight = 0
+        const factScores = result.fact_scores || {}
+        
+        assertionAny.expected_facts.forEach((expectedFact: any) => {
+          // Find matching fact score by partial string matching
+          const factKey = Object.keys(factScores).find(key => 
+            key.toLowerCase().includes(expectedFact.fact.toLowerCase().substring(0, 15))
+          )
+          if (factKey && factScores[factKey]) {
+            totalScore += factScores[factKey] * expectedFact.weight
+            totalWeight += expectedFact.weight
+          }
+        })
+        
+        const weightedAverage = totalWeight > 0 ? totalScore / totalWeight : 0
+        const passThreshold = (assertionAny.pass_threshold_percent || 80) / 100 * 5 // Convert percentage to 1-5 scale
         
         return {
-          actual: result.actual,
-          result: result.result === 'pass' ? 'match' : 'mismatch',
-          score: result.score,
-          details: result.details,
+          actual: {
+            modelResponse: actual,
+            fact_scores: result.fact_scores || {}
+          },
+          result: weightedAverage >= passThreshold ? 'match' : 'mismatch',
+          score: weightedAverage,
+          details: {
+            criteria: result.fact_scores || {},
+            overall: weightedAverage,
+            hard_rules_triggered: [],
+            rationale: `Factual verification with weighted average score ${weightedAverage.toFixed(2)}/5`
+          },
           error: result.error
         }
       } catch (error) {
         return {
           actual: null,
           result: 'error',
-          error: error instanceof Error ? error.message : 'Unknown error in LLM_RUBRIC_JUDGE'
+          error: error instanceof Error ? error.message : 'Unknown error in FACTUAL_VERIFICATION'
+        }
+      }
+    }
+  
+    async executeReasoningQuality(
+      assertion: Assertion,
+      localStorage: Record<string, any>,
+      modelResponse?: string
+    ): Promise<AssertionResult> {
+      try {
+        const assertionAny = assertion as any
+        
+        if (!assertionAny.description || !assertionAny.aspects) {
+          return {
+            actual: null,
+            result: 'error',
+            error: 'Missing required fields: description and aspects'
+          }
+        }
+  
+        const hasModelResponse = typeof modelResponse === 'string' && modelResponse.trim().length > 0
+        const fallbackActual = assertion.path ? this.getValue(assertion.path, localStorage) : null
+        const resolvedActual = hasModelResponse ? modelResponse : fallbackActual
+  
+        if (
+          resolvedActual === null ||
+          resolvedActual === undefined ||
+          (typeof resolvedActual === 'string' && resolvedActual.trim() === '')
+        ) {
+          return {
+            actual: null,
+            result: 'error',
+            error: 'Model response is required for REASONING_QUALITY assertions'
+          }
+        }
+  
+        const actual = typeof resolvedActual === 'string' ? resolvedActual : JSON.stringify(resolvedActual)
+  
+        // Import the assertion operators to use REASONING_QUALITY
+        const { assertionOperators } = await import('./utils/assertion-operators')
+        
+        // Call the REASONING_QUALITY operator
+        const result = await assertionOperators.REASONING_QUALITY(actual, {
+          description: assertionAny.description,
+          aspects: assertionAny.aspects
+        })
+        
+        // Calculate weighted average based on aspect weights
+        const aspectScores = result.aspect_scores || {}
+        const aspects = assertionAny.aspects || []
+        let totalScore = 0
+        let totalWeight = 0
+        
+        aspects.forEach((aspect: any) => {
+          const aspectKey = Object.keys(aspectScores).find(key => 
+            key.toLowerCase().includes(aspect.aspect.toLowerCase().substring(0, 10))
+          )
+          if (aspectKey && aspectScores[aspectKey]) {
+            totalScore += aspectScores[aspectKey] * aspect.weight
+            totalWeight += aspect.weight
+          }
+        })
+        
+        const weightedAverage = totalWeight > 0 ? totalScore / totalWeight : 0
+        const passThreshold = (assertionAny.pass_threshold_percent || 80) / 100 * 5 // Convert percentage to 1-5 scale
+        
+        return {
+          actual: {
+            modelResponse: actual,
+            aspect_scores: result.aspect_scores || {}
+          },
+          result: weightedAverage >= passThreshold ? 'match' : 'mismatch',
+          score: weightedAverage,
+          details: {
+            criteria: result.aspect_scores || {},
+            overall: weightedAverage,
+            hard_rules_triggered: [],
+            rationale: `Reasoning quality with weighted average score ${weightedAverage.toFixed(2)}/5`
+          },
+          error: result.error
+        }
+      } catch (error) {
+        return {
+          actual: null,
+          result: 'error',
+          error: error instanceof Error ? error.message : 'Unknown error in REASONING_QUALITY'
+        }
+      }
+    }
+  
+    async executeInformationPrecision(
+      assertion: Assertion,
+      localStorage: Record<string, any>,
+      modelResponse?: string
+    ): Promise<AssertionResult> {
+      try {
+        const assertionAny = assertion as any
+        
+        if (!assertionAny.description || !assertionAny.expected_facts || !assertionAny.expected_reasonings) {
+          return {
+            actual: null,
+            result: 'error',
+            error: 'Missing required fields: description, expected_facts, and expected_reasonings'
+          }
+        }
+  
+        const hasModelResponse = typeof modelResponse === 'string' && modelResponse.trim().length > 0
+        const fallbackActual = assertion.path ? this.getValue(assertion.path, localStorage) : null
+        const resolvedActual = hasModelResponse ? modelResponse : fallbackActual
+  
+        if (
+          resolvedActual === null ||
+          resolvedActual === undefined ||
+          (typeof resolvedActual === 'string' && resolvedActual.trim() === '')
+        ) {
+          return {
+            actual: null,
+            result: 'error',
+            error: 'Model response is required for INFORMATION_PRECISION assertions'
+          }
+        }
+  
+        const actual = typeof resolvedActual === 'string' ? resolvedActual : JSON.stringify(resolvedActual)
+  
+        // Import the assertion operators to use INFORMATION_PRECISION
+        const { assertionOperators } = await import('./utils/assertion-operators')
+        
+        // Call the INFORMATION_PRECISION operator
+        const result = await assertionOperators.INFORMATION_PRECISION(actual, {
+          description: assertionAny.description,
+          expected_facts: assertionAny.expected_facts,
+          expected_reasonings: assertionAny.expected_reasonings
+        })
+        
+        // Calculate overall average from precision scores
+        const scores = Object.values(result.precision_scores || {}) as number[]
+        const averageScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0
+        const passThreshold = (assertionAny.pass_threshold_percent || 75) / 100 * 5 // Convert percentage to 1-5 scale
+        
+        return {
+          actual: {
+            modelResponse: actual,
+            precision_scores: result.precision_scores || {}
+          },
+          result: averageScore >= passThreshold ? 'match' : 'mismatch',
+          score: averageScore,
+          details: {
+            criteria: result.precision_scores || {},
+            overall: averageScore,
+            hard_rules_triggered: [],
+            rationale: `Information precision with average score ${averageScore.toFixed(2)}/5`
+          },
+          error: result.error
+        }
+      } catch (error) {
+        return {
+          actual: null,
+          result: 'error',
+          error: error instanceof Error ? error.message : 'Unknown error in INFORMATION_PRECISION'
         }
       }
     }

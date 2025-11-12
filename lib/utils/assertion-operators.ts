@@ -1,5 +1,8 @@
 import judges from '@/data/judges.json';
 
+// RDT operators that require model response input
+export const RDT_OPERATORS = ['FACTUAL_VERIFICATION', 'REASONING_QUALITY', 'INFORMATION_PRECISION'];
+
 export type JsonMatchOptions = {
   unorderedArrays?: boolean;
   allowExtraKeys?: boolean;
@@ -117,27 +120,47 @@ type FieldsUnchangedOperator = (
   options?: FieldsUnchangedOptions
 ) => boolean;
 
-// LLM Rubric Judge operator type
-export type LLMRubricJudgeOperator = (
+// New RDT Framework operator types
+export type FactualVerificationOperator = (
   actual: any,
-  expected: any,
-  options: {
-    judge: {
-      prompt_template: string;
-    };
+  assertion: {
+    description: string;
+    expected_facts: Array<{
+      fact: string;
+      weight: number;
+    }>;
   }
 ) => Promise<{
   operator: string;
-  expected: any;
-  actual: any;
-  result: 'pass' | 'fail';
-  score: number;
-  details: {
-    criteria: Record<string, number>;
-    overall: number;
-    hard_rules_triggered: string[];
-    rationale: string;
-  };
+  fact_scores: Record<string, number>;
+  error?: string;
+}>;
+
+export type ReasoningQualityOperator = (
+  actual: any,
+  assertion: {
+    description: string;
+    aspects: Array<{
+      aspect: string;
+      weight: number;
+    }>;
+  }
+) => Promise<{
+  operator: string;
+  aspect_scores: Record<string, number>;
+  error?: string;
+}>;
+
+export type InformationPrecisionOperator = (
+  actual: any,
+  assertion: {
+    description: string;
+    expected_facts: string[];
+    expected_reasonings: string[];
+  }
+) => Promise<{
+  operator: string;
+  precision_scores: Record<string, number>;
   error?: string;
 }>;
 
@@ -155,10 +178,13 @@ export type AssertionOperators = {
   DATETIME_IN_RANGE: DateTimeInRangeOperator;
   DATETIME_DIFFERENCE: DateTimeDifferenceOperator;
   FIELDS_UNCHANGED: FieldsUnchangedOperator;
-  LLM_RUBRIC_JUDGE: LLMRubricJudgeOperator;
+  FACTUAL_VERIFICATION: FactualVerificationOperator;
+  REASONING_QUALITY: ReasoningQualityOperator;
+  INFORMATION_PRECISION: InformationPrecisionOperator;
 };
 
-const handleLLMAssertion = async (assertion: any, modelResponse: any) => {
+// Handle new RDT framework assertions
+const handleRDTAssertion = async (judgeTemplate: string, assertion: any, modelResponse: any) => {
   const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
   const OPENROUTER_URL = process.env.OPENROUTER_URL;
   const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL;
@@ -169,6 +195,49 @@ const handleLLMAssertion = async (assertion: any, modelResponse: any) => {
     );
   }
 
+  // Get the judge prompt template from judges.json
+  const judgePrompt = (judges as any)[judgeTemplate];
+  if (!judgePrompt) {
+    throw new Error(`Judge template '${judgeTemplate}' not found in judges.json`);
+  }
+
+  // Create the combined prompt by replacing template variables
+  let prompt = judgePrompt
+    .replace(/{{description}}/g, assertion.description)
+    .replace(/{{modelResponse}}/g, modelResponse);
+
+  // Handle Handlebars-style each loops for expected_facts
+  if (assertion.expected_facts) {
+    const factsSection = assertion.expected_facts
+      .map((fact: any, index: number) => `${index + 1}. ${fact.fact} (Weight: ${fact.weight})`)
+      .join('\n');
+    prompt = prompt.replace(/{{#each expected_facts}}[\s\S]*?{{\/each}}/g, factsSection);
+  }
+
+  // Handle Handlebars-style each loops for aspects  
+  if (assertion.aspects) {
+    const aspectsSection = assertion.aspects
+      .map((aspect: any, index: number) => `${index + 1}. ${aspect.aspect} (Weight: ${aspect.weight})`)
+      .join('\n');
+    prompt = prompt.replace(/{{#each aspects}}[\s\S]*?{{\/each}}/g, aspectsSection);
+  }
+
+  // Handle simple arrays for expected_facts (string array)
+  if (assertion.expected_facts && Array.isArray(assertion.expected_facts) && typeof assertion.expected_facts[0] === 'string') {
+    const factsSection = assertion.expected_facts
+      .map((fact: string, index: number) => `${index + 1}. ${fact}`)
+      .join('\n');
+    prompt = prompt.replace(/{{#each expected_facts}}[\s\S]*?{{\/each}}/g, factsSection);
+  }
+
+  // Handle expected_reasonings array
+  if (assertion.expected_reasonings) {
+    const reasoningsSection = assertion.expected_reasonings
+      .map((reasoning: string, index: number) => `${index + 1}. ${reasoning}`)
+      .join('\n');
+    prompt = prompt.replace(/{{#each expected_reasonings}}[\s\S]*?{{\/each}}/g, reasoningsSection);
+  }
+
   const response = await fetch(OPENROUTER_URL, {
     method: 'POST',
     body: JSON.stringify({
@@ -176,23 +245,8 @@ const handleLLMAssertion = async (assertion: any, modelResponse: any) => {
       messages: [
         {
           role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: `Model Response: \n\n${modelResponse}\n-------------------`,
-            },
-            {
-              type: 'text',
-              text: `Verifier Definition: \n\n${JSON.stringify(assertion)}\n-------------------`,
-            },
-            {
-              type: 'text',
-              text: `${assertion.options.judge.prompt_template} \n\n ${
-                (judges as any)[assertion.options.judge.prompt_template]
-              }`,
-            },
-          ],
-        },
+          content: prompt
+        }
       ],
     }),
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${OPENROUTER_API_KEY}` },
@@ -215,27 +269,18 @@ const handleLLMAssertion = async (assertion: any, modelResponse: any) => {
     const parsedResponse = JSON.parse(content);
 
     // Validate the response structure
-    if (!parsedResponse.operator || !parsedResponse.result || parsedResponse.score === undefined) {
-      throw new Error('Invalid LLM response structure');
+    if (!parsedResponse.operator) {
+      throw new Error('Invalid LLM response structure - missing operator');
     }
 
     return parsedResponse;
   } catch (parseError) {
     // If parsing fails, return a structured error response
     return {
-      operator: 'LLM_RUBRIC_JUDGE',
-      expected: assertion.expected,
-      actual: modelResponse,
-      result: 'fail',
-      score: 0,
-      details: {
-        criteria: {},
-        overall: 0,
-        hard_rules_triggered: [],
-        rationale: `Failed to parse LLM response: ${
-          parseError instanceof Error ? parseError.message : 'Unknown error'
-        }`,
-      },
+      operator: judgeTemplate.replace('_judge_v1', '').toUpperCase(),
+      fact_scores: {},
+      aspect_scores: {},
+      precision_scores: {},
       error: `LLM response parsing failed: ${
         parseError instanceof Error ? parseError.message : 'Unknown error'
       }`,
@@ -926,16 +971,41 @@ export const matchingOperators = {
     return true;
   },
 
-  LLM_RUBRIC_JUDGE: async (
+  FACTUAL_VERIFICATION: async (
     actual: any,
-    expected: any,
-    options: { judge: { prompt_template: string } }
+    assertion: {
+      description: string;
+      expected_facts: Array<{
+        fact: string;
+        weight: number;
+      }>;
+    }
   ) => {
-    const assertion = {
-      expected,
-      options,
-    };
-    return await handleLLMAssertion(assertion, actual);
+    return await handleRDTAssertion('factual_verification_judge_v1', assertion, actual);
+  },
+
+  REASONING_QUALITY: async (
+    actual: any,
+    assertion: {
+      description: string;
+      aspects: Array<{
+        aspect: string;
+        weight: number;
+      }>;
+    }
+  ) => {
+    return await handleRDTAssertion('reasoning_quality_judge_v1', assertion, actual);
+  },
+
+  INFORMATION_PRECISION: async (
+    actual: any,
+    assertion: {
+      description: string;
+      expected_facts: string[];
+      expected_reasonings: string[];
+    }
+  ) => {
+    return await handleRDTAssertion('information_precision_judge_v1', assertion, actual);
   },
 };
 
@@ -1005,4 +1075,4 @@ function parseDynamicDateExpression(expression: string, baseDate?: Date): Date |
 export const assertionOperators = {
   ...existenceOperators,
   ...matchingOperators,
-};
+} as AssertionOperators;

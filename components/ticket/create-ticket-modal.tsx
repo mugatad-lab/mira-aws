@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Use the existing Jira API types
-import type { CreateTicketRequest, Ticket, User, IssueLink } from "@/hooks/types";
+import type { CreateTicketRequest, Ticket, User, IssueLink, Sprint } from "@/hooks/types";
 import { TicketType, TicketPriority, IssueLinkType, SprintStatus } from "@/hooks/types";
 import { initialJiraState } from "@/hooks/ini-jira-state";
 
@@ -68,6 +68,9 @@ export default function CreateTicketModal({
 
   // Use the new appReducer directly
   const { state, dispatch } = useAppState();
+
+  const sprintStartTime = (sprint: Sprint) => sprint.startDate ? new Date(sprint.startDate).getTime() : Number.NEGATIVE_INFINITY;
+  const sprintCreatedTime = (sprint: Sprint) => sprint.createdAt ? new Date(sprint.createdAt).getTime() : Number.NEGATIVE_INFINITY;
 
   // Create a toast function that dispatches to app state
   const toast = (props: { title?: string; description?: string; variant?: string }) => {
@@ -177,9 +180,32 @@ export default function CreateTicketModal({
   // Get current assignee for avatar display
   const currentAssignee = assigneeOptions.find(option => option.name === assigneeValue);
 
+  const resolvedProject =
+    (projectValue ? state.jiraState.projects.find(p => p.id === projectValue) : undefined) ||
+    state.uiState.currentProject ||
+    state.jiraState.projects[0] ||
+    null;
+
+  const uiCurrentBoard = state.uiState.currentBoard;
+
+  const resolvedBoard = (() => {
+    if (resolvedProject) {
+      const boardByProject = state.jiraState.boards.find(b => b.projectId === resolvedProject.id);
+      if (boardByProject) {
+        return boardByProject;
+      }
+    }
+
+    if (uiCurrentBoard && (!resolvedProject || uiCurrentBoard.projectId === resolvedProject.id)) {
+      const boardFromState = state.jiraState.boards.find(b => b.id === uiCurrentBoard.id);
+      return boardFromState || uiCurrentBoard;
+    }
+
+    return state.jiraState.boards[0] || null;
+  })();
+
   // Get board columns for dynamic status options
-  const currentBoard = state.jiraState.boards[0]; // or get the current project's board
-  const boardColumns = currentBoard?.boardColumns || [];
+  const boardColumns = resolvedBoard?.boardColumns || [];
 
   // Status options with proper API mapping - use dynamic board columns
   const getStatusColor = (status: string) => {
@@ -427,17 +453,23 @@ export default function CreateTicketModal({
         return;
       }
 
-      // Use selected project or fallback to current/first project
-      const selectedProject = projectValue 
-        ? state.jiraState.projects.find(p => p.id === projectValue)
-        : state.uiState.currentProject || state.jiraState.projects[0];
-      
-      const currentBoard = state.uiState.currentBoard || state.jiraState.boards[0];
+      // Use resolved project/board contexts
+      const selectedProject = resolvedProject;
+      const boardForTicket = resolvedBoard ?? state.jiraState.boards[0] ?? null;
       
       if (!selectedProject) {
         toast({
           title: "Error",
           description: "Please select a project",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!boardForTicket) {
+        toast({
+          title: "Error",
+          description: "No boards available for the selected project.",
           variant: "destructive",
         });
         return;
@@ -451,10 +483,21 @@ export default function CreateTicketModal({
       // If no sprint is explicitly selected, try to assign to an active sprint
       // so the ticket shows on the board instead of only in backlog
       if (!selectedSprint) {
-        selectedSprint = state.jiraState.sprints.find(sprint => 
-          sprint.status === SprintStatus.InProgress && 
-          sprint.boardId === (currentBoard?.id || state.jiraState.boards[0]?.id)
-        );
+        const targetBoardId = boardForTicket.id;
+        const activeSprints = state.jiraState.sprints
+          .filter(sprint => 
+            sprint.status === SprintStatus.InProgress && 
+            sprint.boardId === targetBoardId
+          )
+          .sort((a, b) => {
+            const bStart = sprintStartTime(b);
+            const aStart = sprintStartTime(a);
+            if (bStart !== aStart) {
+              return bStart - aStart;
+            }
+            return sprintCreatedTime(b) - sprintCreatedTime(a);
+          });
+        selectedSprint = activeSprints[0];
       }
 
       // Prepare ticket request data
@@ -467,7 +510,7 @@ export default function CreateTicketModal({
         assignee: selectedAssigneeUser,
         reporter: selectedReporterUser as User,
         projectId: selectedProject.id,
-        boardId: currentBoard.id,
+        boardId: boardForTicket.id,
         sprintId: selectedSprint?.id,
         storyPoints: storyPointsValue ? parseInt(storyPointsValue) : undefined,
         dueDate: dueDate ? new Date(Date.UTC(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate())).toISOString() : undefined,
