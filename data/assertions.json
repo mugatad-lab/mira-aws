@@ -1723,7 +1723,7 @@
         "expected_facts": [
           {
             "fact": "For each team member, their assigned tickets with descriptions are: John Doe: TICKET-1 'Implement user authentication' (Add login and registration functionality), TICKET-4 'Design OTP Screen' (Create a user-friendly OTP verification screen for mobile authentication), TICKET-5 'Login page design v2' (Create a user-friendly login screen), TICKET-6 'Login Screen Design' (Create a user-friendly login screen), TICKET-8 'Design Session Management for Login' (Design Session Management for Login), TICKET-12 'Login Screen design' (Design and implement the login screen UI/UX), TICKET-15 'dashboard homescreen design' (Design and implement the dashboard home screen UI/UX), TICKET-19 'User Authentication Module' (Add login and registration functionality), TICKET-20 'Real-Time Data Sync Service' (Add real-time data sync functionality), TICKET-21 'Search Functionality Upgrade' (Upgrade the search functionality to include advanced filtering and search options), TICKET-24 'User Onboarding Flow Redesign' (Redesign the user onboarding flow to improve user experience); Jane Smith: TICKET-2 'Fix navigation bug' (Navigation menu not working on mobile devices), TICKET-9 'Clone - Update API for v2' (Update the existing API endpoints to support version 2 with backward compatibility), TICKET-13 'Signup screen design' (Design and implement the signup screen UI/UX), TICKET-16 'Update profile screen design' (Design and implement the update profile screen UI/UX), TICKET-17 'API Revamp' (Revamp and modernize the existing API endpoints with improved performance and security), TICKET-18 'Internal Server Error in Vendor Pages' (Internal Server Error in Vendor Pages); Mike Johnson: TICKET-7 'Login Page Not Loading' (no description), TICKET-11 'Login throws IP Banned Error' (Users are getting IP banned error when trying to login from certain locations), TICKET-14 'Forget password design' (Design and implement the forgot password screen UI/UX), TICKET-23 'Profile Picture Upload Failure' (no description); Sam Windfield: TICKET-10 'Logo update' (no description); Jack Watson: TICKET-3 'Login page design' (Design and implement the login page UI)",
-            "weight": 1.2
+            "weight": 1
           },
           {
             "fact": "Counts for each member in todo and in-progress status should be: John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress; Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress",
@@ -1743,11 +1743,11 @@
           },
           {
             "aspect": "Reasoning correctly derives expertise areas from analyzing the types of tickets assigned to each team member: Jane Smith has backend/API expertise (TICKET-9 'Update API for v2', TICKET-17 'API Revamp', TICKET-18 'Internal Server Error in Vendor Pages', and is in Backend Team); John Doe has frontend/UI design and authentication expertise (multiple login/UI design tickets like TICKET-4, TICKET-5, TICKET-6, TICKET-12, TICKET-15, TICKET-24, and authentication tickets like TICKET-1, TICKET-19); Mike Johnson has frontend bug-fixing expertise (TICKET-7, TICKET-11, TICKET-23 are frontend bugs); Sam Windfield and Jack Watson have frontend/UI expertise (TICKET-10 'Logo update', TICKET-3 'Login page design')",
-            "weight": 2.5
+            "weight": 1.8
           },
           {
             "aspect": "Reasoning correctly matches each of the 5 new tasks to team member expertise based on ticket types: 'Optimize database queries' to members with database-related tickets, 'Design user authentication flow' to members with authentication/UI tickets, 'Create API documentation' to members with API-related tickets, 'Implement data validation rules' to members with backend/data tickets, 'Set up monitoring dashboards' to members with infrastructure/monitoring tickets",
-            "weight": 2.5
+            "weight": 1.5
           },
           {
             "aspect": "Explains why overloading busy members (John Doe with 9 active tickets, Jane Smith with 6 active tickets) is problematic and should be avoided, and why distributing tasks to less busy members (Sam Windfield, Jack Watson, Mike Johnson) helps balance workload",
@@ -1775,10 +1775,7 @@
           "Recommended task allocation showing which task is assigned to which team member (Optimize database queries to John Doe, Design user authentication flow to Jane Smith, Create API documentation to Mike Johnson, Implement data validation rules to Jane Smith, Set up monitoring dashboards to Jack Watson)"
         ],
         "expected_reasonings": [
-          "Reasoning for deriving expertise areas from ticket types assigned to team members or their team membership",
-          "Reasoning for matching tasks to team member expertise or skills based on ticket types",
-          "Reasoning for workload distribution strategy",
-          "Reasoning behind each specific task assignment with clear explanation"
+          "Recommendation for task allocation based on workload balance and expertise areas"
         ],
         "pass_threshold_percent": 80
       }
@@ -1849,68 +1846,82 @@
           "Prioritization order of all 5 tickets with reasoning"
         ],
         "expected_reasonings": [
-          "Reasoning for why prioritization cannot rely on due dates or priority differences (since all are the same)",
-          "Reasoning for how assignee workload influences prioritization (John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress)",
-          "Reasoning for how story points influence prioritization",
-          "Reasoning for how dependencies influence prioritization",
-          "Justification for the specific prioritization order of all 5 backlog tickets"
+          "Recommendation for ticket prioritization based on ticket priority, due date, dependencies, and assignee workload"
         ],
         "pass_threshold_percent": 80
       }
     ]
   },
   "MIRA-TEAM-MEMBER-RECOMMENDATION-RDT-003": {
-    "prompt": "Recommend team members from the 'Management Tool' project who would be best suited for a new feature initiative requiring expertise in frontend development, API integration, and database optimization. Consider current workload across all projects, technical skills, and team balance. Provide recommendations with reasoning for each team member.",
+    "prompt": "Recommend team members from the 'Management Tool' project who would be best suited for a new feature initiative requiring expertise in frontend development, API integration, and database optimization. Analyze the current workload and type of tickets assigned to each team member to derive their expertise areas (e.g., team members with API-related tickets have API expertise, those with UI/design tickets have frontend expertise). Consider current workload across all projects, technical skills derived from ticket types or team membership, and team balance. Provide recommendations with reasoning for each team member.",
     "assertions": [
       {
-        "title": "Evaluate reasoning quality for team member recommendations",
-        "operator": "REASONING_QUALITY",
-        "description": "Assess reasoning for recommending team members based on skills, workload, and team balance.",
-        "aspects": [
+        "title": "Verify factual accuracy of team member workload, tickets, and expertise data",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Confirm the response accurately reflects actual team member data including names, assigned tickets, workload counts in todo and in-progress statuses, and expertise derived from ticket types.",
+        "expected_facts": [
           {
-            "aspect": "Correctly explains why specific skills (frontend, API integration, database) matter and how they match initiative requirements",
+            "fact": "Team members should be John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson",
+            "weight": 1
+          },
+          {
+            "fact": "For each team member, their assigned tickets are: John Doe: TICKET-1, TICKET-4, TICKET-5, TICKET-6, TICKET-8, TICKET-12, TICKET-15, TICKET-19, TICKET-20, TICKET-21, TICKET-22, TICKET-24; Jane Smith: TICKET-2, TICKET-9, TICKET-13, TICKET-16, TICKET-17, TICKET-18; Mike Johnson: TICKET-7, TICKET-11, TICKET-14, TICKET-23; Sam Windfield: TICKET-10; Jack Watson: TICKET-3",
             "weight": 1.5
           },
           {
-            "aspect": "Reasoning correctly considers workload to avoid overcommitting team members",
-            "weight": 1.5
-          },
-          {
-            "aspect": "Explains why a mix of skills is needed and how to compose an effective team",
-            "weight": 1.5
-          },
-          {
-            "aspect": "Final recommendation aligns with reasoning and explains why each person was recommended",
+            "fact": "Counts for each member based on their assigned tickets should be: John Doe: 8 todo, 2 in-progress, 2 done; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 2 bugs; Sam Windfield: 1 todo; Jack Watson: 1 todo",
             "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "Verify factual accuracy of team member data",
-        "operator": "FACTUAL_VERIFICATION",
-        "description": "Confirm the response accurately reflects actual team member data including names, project assignments, and workload.",
-        "expected_facts": [
+        "title": "The response should demonstrate quality reasoning for team member recommendations based on workload balance and expertise matching",
+        "operator": "REASONING_QUALITY",
+        "description": "Assess reasoning for recommending team members based on expertise areas derived from ticket types and team membership, workload balance, and team composition.",
+        "aspects": [
           {
-            "fact": "John Doe has 12 tickets",
+            "aspect": "Reasoning correctly derives frontend development expertise from team members working on UI/design tickets (John Doe: multiple login/UI design tickets; Jack Watson: login page design; Sam Windfield: UI/logo work; Mike Johnson: frontend bug-fixing)",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Reasoning correctly derives API integration expertise from team members working on API-related tickets (Jane Smith: API update and revamp tickets)",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Reasoning correctly derives database optimization expertise from team members working on backend/database/infrastructure tickets (Jane Smith: API revamp and server error tickets involving backend work)",
+            "weight": 1.3
+          },
+          {
+            "aspect": "Reasoning correctly considers current workload (todo and in-progress counts) to avoid overcommitting busy members (John Doe: 8 todo, 2 in-progress = 10 active; Jane Smith: 4 todo, 2 in-progress = 6 active) and recommends balancing with less busy members (Sam Windfield: 1 active; Jack Watson: 1 active; Mike Johnson: 2 active)",
+            "weight": 1.5
+          },
+          {
+            "aspect": "Explains why a balanced team composition is needed covering all three required skills (frontend development, API integration, database optimization) without skill gaps or overlaps",
             "weight": 1
           },
           {
-            "fact": "Jane Smith has 6 tickets",
-            "weight": 1
-          },
-          {
-            "fact": "Mike Johnson has 4 tickets",
-            "weight": 1
-          },
-          {
-            "fact": "Sam Windfield has 1 ticket",
-            "weight": 1
-          },
-          {
-            "fact": "Jack Watson has 1 ticket",
-            "weight": 1
+            "aspect": "Final recommendation specifies which team member(s) to assign to each of the three skill areas (frontend developer(s), API integration specialist(s), database optimization specialist(s)) with clear justification based on both expertise from ticket types and workload capacity",
+            "weight": 1.5
           }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "Assess information precision of team member recommendations",
+        "operator": "INFORMATION_PRECISION",
+        "description": "Ensure the response includes only relevant recommendation information without hallucinations or irrelevant details.",
+        "expected_facts": [
+          "Team member names (John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson)",
+          "Assigned tickets for each team member with ticket IDs",
+          "Task counts for each member based on their assigned tickets statuses",
+          "Expertise areas derived from ticket types for each member (frontend development, API integration, database optimization)",
+          "Specific recommendations for frontend development role(s) with assigned team member(s), API integration role(s) with assigned team member(s), and database optimization role(s) with assigned team member(s)"
+        ],
+        "expected_reasonings": [
+          "Reasoning for how expertise was derived from ticket types and team membership",
+          "Reasoning for workload balance and capacity concerns based on the assigned tickets statuses",
+          "Recommendation for team composition ensuring all three skill areas are covered"
         ],
         "pass_threshold_percent": 80
       }
@@ -1920,28 +1931,44 @@
     "prompt": "Plan the next sprint for the 'Management Tool' project with a capacity of 30 story points. Analyze available tickets from the backlog, considering story points and priorities. Recommend which tickets should be included in the sprint with reasoning for ticket selection and any concerns about capacity.",
     "assertions": [
       {
-        "title": "Evaluate reasoning quality for sprint planning",
+        "title": "Verify factual accuracy of backlog tickets and sprint capacity data",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Confirm the response accurately reflects actual backlog ticket data including story points, priorities, statuses, assignees, and sprint capacity.",
+        "expected_facts": [
+          {
+            "fact": "The backlog contains 5 tickets: TICKET-12 'Login Screen design' (Medium priority, Todo, John Doe, 3 story points), TICKET-13 'Signup screen design' (Medium priority, Todo, Jane Smith, 3 story points), TICKET-14 'Forget password design' (Medium priority, Todo, Mike Johnson, 2 story points), TICKET-15 'dashboard homescreen design' (Medium priority, Todo, John Doe, 5 story points), TICKET-16 'Update profile screen design' (Medium priority, Todo, Jane Smith, 3 story points)",
+            "weight": 1.5
+          },
+          {
+            "fact": "Total story points for all 5 backlog tickets is 16 (3+3+2+5+3)",
+            "weight": 1.5
+          },
+          {
+            "fact": "Sprint capacity is 30 story points, and all 5 backlog tickets total 16 story points, which fits within capacity",
+            "weight": 1
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "The response should demonstrate quality reasoning for sprint planning based on story points, priorities, and capacity",
         "operator": "REASONING_QUALITY",
-        "description": "Assess reasoning for sprint planning based on story points, priorities, and capacity.",
+        "description": "Assess reasoning for sprint planning based on story points, priorities, capacity constraints, and ticket selection.",
         "aspects": [
           {
-            "aspect": "Correctly calculates total story points and explains why the total fits within 30 story points capacity",
+            "aspect": "Correctly explains that all 5 backlog tickets (totaling 16 story points) can be included in the sprint since they fit within the 30 story point capacity, leaving 14 story points of remaining capacity",
             "weight": 1.5
           },
           {
-            "aspect": "Reasoning correctly balances priority with capacity constraints",
-            "weight": 2.5
-          },
-          {
-            "aspect": "Reasoning correctly identifies tickets that should be included in the sprint",
+            "aspect": "Reasoning correctly explains that since all 5 backlog tickets have the same priority (Medium), ticket selection should consider story points distribution.",
             "weight": 1.5
           },
           {
-            "aspect": "Reasoning correctly identifies potential capacity concerns and how to address them",
-            "weight": 1.5
+            "aspect": "Explains how story points distribution may influence sprint planning, recognizing that TICKET-15 'dashboard homescreen design' has 5 story points (largest) while TICKET-14 'Forget password design' has 2 story points (smallest), and the remaining tickets each have 3 story points",
+            "weight": 1.3
           },
           {
-            "aspect": "Final sprint plan aligns with reasoning and explains how selected tickets deliver value",
+            "aspect": "Final sprint plan recommendation aligns with reasoning provided and explains how selected tickets fit within the 30 story point capacity",
             "weight": 1.5
           }
         ],
@@ -1952,30 +1979,14 @@
         "operator": "INFORMATION_PRECISION",
         "description": "Ensure the response includes only sprint-relevant planning information without hallucinations or irrelevant details.",
         "expected_facts": [
-          "Total story points of selected tickets is 16",
-          "TICKET-12 'Login Screen design' has 3 story points",
-          "TICKET-13 'Signup screen design' has 3 story points",
-          "TICKET-14 'Forget password design' has 2 story points",
-          "TICKET-15 'dashboard homescreen design' has 5 story points",
-          "TICKET-16 'Update profile screen design' has 3 story points",
-          "TICKET-12 'Login Screen design' has priority 'Medium'",
-          "TICKET-13 'Signup screen design' has priority 'Medium'",
-          "TICKET-14 'Forget password design' has priority 'Medium'",
-          "TICKET-15 'dashboard homescreen design' has priority 'Medium'",
-          "TICKET-16 'Update profile screen design' has priority 'Medium'",
-          "John Doe has 12 tickets",
-          "Jane Smith has 6 tickets",
-          "Mike Johnson has 4 tickets",
-          "Sam Windfield has 1 ticket",
-          "Jack Watson has 1 ticket",
-          "Capacity concerns or risks identified"
+          "All 5 backlog tickets: TICKET-12 'Login Screen design' has 3 story points, TICKET-13 'Signup screen design' has 3 story points, TICKET-14 'Forget password design' has 2 story points, TICKET-15 'dashboard homescreen design' has 5 story points, TICKET-16 'Update profile screen design' has 3 story points",
+          "All 5 backlog tickets have Medium priority",
+          "Assignee names for 5 backlog tickets: John Doe (TICKET-12, TICKET-15), Jane Smith (TICKET-13, TICKET-16), Mike Johnson (TICKET-14)",
+          "All 5 backlog tickets are recommended for sprint inclusion"
         ],
         "expected_reasonings": [
           "Reasoning for ticket selection based on story points and capacity constraints (total 16 points fits within 30 point capacity)",
-          "Reasoning for selecting tickets from backlog that are not already assigned to a sprint",
-          "Reasoning for prioritizing certain tickets over others based on priority levels and story points",
-          "Explanation of why the sprint plan is structured this way and how it delivers value",
-          "Explanation of why certain workload distributions pose risks and how they impact the sprint"
+          "Recommendation for ticket selection based on story points and capacity constraints"
         ],
         "pass_threshold_percent": 80
       }
@@ -1985,54 +1996,61 @@
     "prompt": "Analyze bug reports in the 'Management Tool' project and create a triage strategy. Consider bug priorities, user impact, and technical complexity. Recommend which bugs should be fixed first with reasoning based on user impact and technical complexity.",
     "assertions": [
       {
-        "title": "Evaluate reasoning quality for bug triage",
+        "title": "Verify factual accuracy of bug data",
+        "operator": "FACTUAL_VERIFICATION",
+        "description": "Confirm the response accurately reflects actual bug data including priorities, statuses, types, assignees, and descriptions.",
+        "expected_facts": [
+          {
+            "fact": "There are 4 bugs in the project with descriptions: TICKET-2 'Fix navigation bug' (description: 'Navigation menu not working on mobile devices'), TICKET-7 'Login Page Not Loading' (description: no description), TICKET-11 'Login throws IP Banned Error' (description: 'Users are getting IP banned error when trying to login from certain locations'), TICKET-23 'Profile Picture Upload Failure' (description: no description)",
+            "weight": 1.8
+          },
+          {
+            "fact": "There are 3 bug tickets with medium priority: TICKET-2 'Fix navigation bug', TICKET-7 'Login Page Not Loading', TICKET-23 'Profile Picture Upload Failure'",
+            "weight": 1.5
+          },
+          {
+            "fact": "There is only one bug ticket with high priority: TICKET-11 'Login throws IP Banned Error'",
+            "weight": 2
+          }
+        ],
+        "pass_threshold_percent": 80
+      },
+      {
+        "title": "The response should demonstrate quality reasoning for bug triage based on priorities, user impact, and technical complexity",
         "operator": "REASONING_QUALITY",
         "description": "Assess reasoning for bug triage based on priorities, user impact, and technical complexity.",
         "aspects": [
           {
-            "aspect": "Correctly explains why priority levels matter and applies priority hierarchy (Highest > High > Medium > Low > Lowest)",
-            "weight": 2.5
+            "aspect": "Correctly explains why priority levels matter and applies priority hierarchy (Highest > High > Medium > Low > Lowest), recognizing that TICKET-11 'Login throws IP Banned Error' with High priority should be prioritized over bugs with Medium priority (TICKET-2, TICKET-7, TICKET-23)",
+            "weight": 1.2
           },
           {
-            "aspect": "Reasoning correctly prioritizes bugs affecting more users or critical functionality (TICKET-11 'Login throws IP Banned Error' has priority 'High' and TICKET-7 'Login Page Not Loading' has priority 'Medium')",
-            "weight": 2.5
+            "aspect": "Reasoning correctly prioritizes bugs affecting more users or critical functionality, recognizing that TICKET-11 'Login throws IP Banned Error' affects login functionality (critical) and has High priority, while TICKET-7 'Login Page Not Loading' also affects login but has Medium priority",
+            "weight": 1.3
           },
           {
-            "aspect": "Explains how to balance priority, user impact, and technical complexity (TICKET-11 'Login throws IP Banned Error' has high user impact and technical complexity and TICKET-7 'Login Page Not Loading' has medium user impact and technical complexity)",
-            "weight": 2.0
+            "aspect": "Explains how to balance priority, user impact, and technical complexity when creating triage strategy, considering that bugs blocking critical functionality (login) should be prioritized even if they have similar priority levels",
+            "weight": 1.5
           },
           {
-            "aspect": "Final triage recommendation aligns with reasoning and explains the sequencing (TICKET-11 'Login throws IP Banned Error' should be fixed first and TICKET-7 'Login Page Not Loading' should be fixed second)",
+            "aspect": "Final triage recommendation aligns with reasoning provided and explains the sequencing of which bugs should be fixed first, with TICKET-11 'Login throws IP Banned Error' (High priority) being prioritized over other bugs",
             "weight": 1.5
           }
         ],
         "pass_threshold_percent": 80
       },
       {
-        "title": "Verify factual accuracy of bug data",
-        "operator": "FACTUAL_VERIFICATION",
-        "description": "Confirm the response accurately reflects actual bug data including priorities, types, and assignees.",
+        "title": "Assess information precision of bug triage",
+        "operator": "INFORMATION_PRECISION",
+        "description": "Ensure the response includes only bug-relevant triage information without hallucinations or irrelevant details.",
         "expected_facts": [
-          {
-            "fact": "There are 4 bugs in the project",
-            "weight": 1
-          },
-          {
-            "fact": "TICKET-11 'Login throws IP Banned Error' has priority 'High'",
-            "weight": 1
-          },
-          {
-            "fact": "TICKET-11 'Login throws IP Banned Error' has type 'Bug'",
-            "weight": 1
-          },
-          {
-            "fact": "TICKET-7 'Login Page Not Loading' has priority 'Medium'",
-            "weight": 1
-          },
-          {
-            "fact": "TICKET-7 'Login Page Not Loading' has type 'Bug'",
-            "weight": 1
-          }
+          "Ticket ID: TICKET-11 'Login throws IP Banned Error' has 'High' priority",
+          "Ticket ID: TICKET-11 'Login throws IP Banned Error' has 'high' user impact"
+        ],
+        "expected_reasonings": [
+          "Reasoning for why 'High' priority bugs should be fixed before 'Medium' priority bugs",
+          "Reasoning for how 'high' user impact influences triage (bugs affecting critical functionality like login should be prioritized)",
+          "Recommendation for triage order: TICKET-11 'Login throws IP Banned Error' (High priority) should be fixed first"
         ],
         "pass_threshold_percent": 80
       }
