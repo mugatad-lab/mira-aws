@@ -1722,19 +1722,11 @@
         "description": "Confirm the response accurately reflects actual team member data including names, assigned tickets, and task counts in todo and in-progress statuses.",
         "expected_facts": [
           {
-            "fact": "Team members should be John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson",
-            "weight": 1.5
-          },
-          {
-            "fact": "For each team member, their assigned tickets are: John Doe: TICKET-1, TICKET-4, TICKET-5, TICKET-6, TICKET-8, TICKET-12, TICKET-15, TICKET-19, TICKET-20, TICKET-21, TICKET-24; Jane Smith: TICKET-2, TICKET-9, TICKET-13, TICKET-16, TICKET-17, TICKET-18; Mike Johnson: TICKET-7, TICKET-11, TICKET-14, TICKET-23; Sam Windfield: TICKET-10; Jack Watson: TICKET-3",
-            "weight": 1.5
+            "fact": "For each team member, their assigned tickets with descriptions are: John Doe: TICKET-1 'Implement user authentication' (Add login and registration functionality), TICKET-4 'Design OTP Screen' (Create a user-friendly OTP verification screen for mobile authentication), TICKET-5 'Login page design v2' (Create a user-friendly login screen), TICKET-6 'Login Screen Design' (Create a user-friendly login screen), TICKET-8 'Design Session Management for Login' (Design Session Management for Login), TICKET-12 'Login Screen design' (Design and implement the login screen UI/UX), TICKET-15 'dashboard homescreen design' (Design and implement the dashboard home screen UI/UX), TICKET-19 'User Authentication Module' (Add login and registration functionality), TICKET-20 'Real-Time Data Sync Service' (Add real-time data sync functionality), TICKET-21 'Search Functionality Upgrade' (Upgrade the search functionality to include advanced filtering and search options), TICKET-24 'User Onboarding Flow Redesign' (Redesign the user onboarding flow to improve user experience); Jane Smith: TICKET-2 'Fix navigation bug' (Navigation menu not working on mobile devices), TICKET-9 'Clone - Update API for v2' (Update the existing API endpoints to support version 2 with backward compatibility), TICKET-13 'Signup screen design' (Design and implement the signup screen UI/UX), TICKET-16 'Update profile screen design' (Design and implement the update profile screen UI/UX), TICKET-17 'API Revamp' (Revamp and modernize the existing API endpoints with improved performance and security), TICKET-18 'Internal Server Error in Vendor Pages' (Internal Server Error in Vendor Pages); Mike Johnson: TICKET-7 'Login Page Not Loading' (no description), TICKET-11 'Login throws IP Banned Error' (Users are getting IP banned error when trying to login from certain locations), TICKET-14 'Forget password design' (Design and implement the forgot password screen UI/UX), TICKET-23 'Profile Picture Upload Failure' (no description); Sam Windfield: TICKET-10 'Logo update' (no description); Jack Watson: TICKET-3 'Login page design' (Design and implement the login page UI)",
+            "weight": 1.2
           },
           {
             "fact": "Counts for each member in todo and in-progress status should be: John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress; Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress",
-            "weight": 1.5
-          },
-          {
-            "fact": "Five new tasks to allocate are mentioned: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', 'Set up monitoring dashboards'",
             "weight": 1.5
           }
         ],
