@@ -1105,28 +1105,29 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
               </div>
             </div>
 
-            {/* Table */}
-            <div className="border border-gray-200 rounded-md">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">Work</th>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">Priority</th>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">Assignee</th>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3">Status</th>
-                    <th className="w-10"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
+            {/* Table - Scrollable Container */}
+            <div className="border border-gray-200 rounded-md overflow-hidden">
+              <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
+                <table className="w-full min-w-full">
+                  <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
+                    <tr>
+                      <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 min-w-[200px]">Work</th>
+                      <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 min-w-[120px]">Priority</th>
+                      <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 min-w-[150px]">Assignee</th>
+                      <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-4 py-3 min-w-[120px]">Status</th>
+                      <th className="w-10 px-4 py-3"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 bg-white">
                   {subtasks.map((subtask) => (
                     <tr key={subtask.id} className="hover:bg-gray-50">
                       {/* Work */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 min-w-[200px]">
                         {editingSubtaskId === subtask.id && editingSubtaskField === 'title' ? (
                           <Input
                             value={subtaskEditValue}
                             onChange={(e) => setSubtaskEditValue(e.target.value)}
-                            className="text-sm"
+                            className="text-sm w-full"
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
                                 handleSaveSubtaskEdit();
@@ -1134,13 +1135,16 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                                 handleCancelSubtaskEdit();
                               }
                             }}
-                            onBlur={handleSaveSubtaskEdit}
+                            onBlur={() => {
+                              // Delay to allow clicking on other elements
+                              setTimeout(handleSaveSubtaskEdit, 100);
+                            }}
                             autoFocus
                           />
                         ) : (
                           <button
                             onClick={() => handleEditSubtask(subtask, 'title')}
-                            className="text-sm text-gray-900 hover:text-blue-600 text-left"
+                            className="text-sm text-gray-900 hover:text-blue-600 text-left w-full block"
                           >
                             {subtask.id} {subtask.title}
                           </button>
@@ -1148,7 +1152,7 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                       </td>
 
                       {/* Priority */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 min-w-[120px]">
                         {editingSubtaskId === subtask.id && editingSubtaskField === 'priority' ? (
                           <Select 
                             value={subtaskEditValue} 
@@ -1215,7 +1219,7 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                       </td>
 
                       {/* Assignee */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 min-w-[150px]">
                         {editingSubtaskId === subtask.id && editingSubtaskField === 'assignee' ? (
                           <Select 
                             value={subtaskEditValue} 
@@ -1273,7 +1277,7 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                       </td>
 
                       {/* Status */}
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 min-w-[120px]">
                         {editingSubtaskId === subtask.id && editingSubtaskField === 'status' ? (
                           <Select 
                             value={subtaskEditValue} 
@@ -1356,8 +1360,9 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {/* Add subtask input or button */}
@@ -1535,7 +1540,8 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                     size="sm"
                     className="h-7 text-xs bg-blue-600 hover:bg-blue-700 text-white"
                     onClick={() => {
-                      if (linkTargetId) {
+                      // Prevent linking to self
+                      if (linkTargetId && linkTargetId !== ticket.id) {
                         const newLink = {
                           id: `LINK-${Date.now()}`,
                           sourceTicketId: ticket.id,
@@ -1545,15 +1551,13 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                           createdAt: new Date().toISOString(),
                           updatedAt: new Date().toISOString(),
                         };
-                        const updatedLinks = [...(ticket.linkedWorkItems || []), newLink];
-                        onUpdate({ id: ticket.id, linkedWorkItems: updatedLinks });
-                        dispatch({ type: 'ADD_LINKED_WORK_ITEM', payload: { ticketId: ticket.id, linkedWorkItem: newLink } });
+                        dispatch({ type: 'ADD_MULTIPLE_LINKED_WORK_ITEMS', payload: { ticketId: ticket.id, linkedWorkItems: [newLink] } });
                         setLinkTargetId('');
                         setLinkSearchValue('');
                         setShowAddLinkDialog(false);
                       }
                     }}
-                    disabled={!linkTargetId}
+                    disabled={!linkTargetId || linkTargetId === ticket.id}
                   >
                     Link
                   </Button>
@@ -1579,11 +1583,12 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
             <div className="space-y-2">
               {freshTicket.linkedWorkItems.map((link, index) => {
                 const linkedTicket = state.jiraState.tickets.find(t => 
-                  t.id === link.targetTicketId || t.id === link.sourceTicketId
+                  t.id === link.targetTicketId
                 );
                 const displayText = link.comment || link.type || 'relates to';
                 
-                if (!linkedTicket) return null;
+                // Skip if no target ticket found or if target is the current ticket (self-link)
+                if (!linkedTicket || linkedTicket.id === freshTicket.id) return null;
                 
                 return (
                   <div key={index} className="border border-gray-200 rounded-md p-3 hover:bg-gray-50 group">
@@ -1611,8 +1616,13 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                           size="sm"
                           className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100"
                           onClick={() => {
-                            const updatedLinks = freshTicket.linkedWorkItems?.filter((_, i) => i !== index);
-                            updateTicket({ linkedWorkItems: updatedLinks });
+                            dispatch({
+                              type: 'REMOVE_LINKED_WORK_ITEM',
+                              payload: {
+                                ticketId: freshTicket.id,
+                                linkedWorkItemId: link.id
+                              }
+                            });
                           }}
                         >
                           <X className="w-3 h-3" />
