@@ -1468,19 +1468,7 @@ const handleDeleteSprint = () => {
                   onClick={(e) => e.stopPropagation()}
                   className="mr-3"
                 />
-                <AccordionTrigger 
-                  className="flex items-center gap-2 flex-1 p-0 text-sm font-medium text-text-secondary hover:no-underline justify-start"
-                >
-                  <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${sprint.tickets.length === 0 ? 'opacity-50' : ''}`} />
-                  <span>{sprint.title}</span>
-                  {(() => {
-                    const range = getSprintDateRangeText(sprint.id, sprint.title);
-                    return range ? (
-                      <span className="text-text-tertiary">{` ${range} `}</span>
-                    ) : null;
-                  })()}
-                  <span className="text-text-tertiary">({sprint.tickets.length} work item{sprint.tickets.length !== 1 ? 's' : ''})</span>
-                </AccordionTrigger>
+              
                 <div className="ml-auto flex items-center gap-2">
                   <Button
                     variant="outline"
