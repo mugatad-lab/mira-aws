@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import { type Ticket, type Sprint, SprintStatus, TicketType, HistoryAction, type User } from '@/hooks/types';
 import { X, Plus, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -110,11 +110,13 @@ export default function BacklogPage() {
   // Get project ID from URL params using client-side hook
   const routeParams = useParams<{ id: string }>();
   const projectId = routeParams?.id as string;
+  const pathname = usePathname();
 
   const { state, dispatch } = useAppState();
   const project = state.jiraState.projects.find(p => p.id === projectId) || null;
   const isLoading = state.uiState.loading.tickets;
   const showEpicPanel = !!state.uiState.epicPanelVisible;
+
   // Build epic names from state.jiraState.epics scoped to current project
   const epicLabelSet = useMemo(() => {
     const set = new Set<string>();
@@ -657,7 +659,7 @@ export default function BacklogPage() {
       {/* Details Pane */}
       {selectedTicket && (
         <TicketDetailsPane 
-          key={selectedTicket?.id || 'no-ticket'}
+          key={pathname}
           ticket={selectedTicket}
           onClose={() => {
             dispatch({ type: 'SET_SELECTED_TICKET', payload: null });
