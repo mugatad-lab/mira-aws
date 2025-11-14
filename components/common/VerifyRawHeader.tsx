@@ -117,6 +117,10 @@ interface VerifyRawHeaderProps {
   onDownloadState?: () => void
   /** Base URL for the API (defaults to current origin) */
   apiBaseUrl?: string
+  /** Header positioning level - primary: replaces main header (top-0), secondary: under main header */
+  headerLevel?: 'primary' | 'secondary'
+  /** Whether to account for sidebar layout (adjusts left margin on desktop) */
+  withSidebar?: boolean
 }
 
 export function VerifyRawHeader({
@@ -127,7 +131,9 @@ export function VerifyRawHeader({
   onClearResults,
   withDownload = false,
   onDownloadState,
-  apiBaseUrl
+  apiBaseUrl,
+  headerLevel = 'primary',
+  withSidebar = false
 }: VerifyRawHeaderProps) {
   const handleClearResults = () => {
     if (onClearResults) {
@@ -156,14 +162,29 @@ export function VerifyRawHeader({
     }
   }
 
+  // Determine positioning classes based on headerLevel and sidebar
+  const getPositionClasses = () => {
+    if (headerLevel === 'primary') {
+      return withSidebar 
+        ? "fixed top-0 left-0 md:left-[220px] right-0 z-50"
+        : "fixed top-0 left-0 right-0 z-50";
+    } else {
+      return withSidebar
+        ? "fixed top-16 left-0 md:left-[220px] right-0 z-40"
+        : "fixed top-16 left-0 right-0 z-40";
+    }
+  };
+  
+  const positionClasses = getPositionClasses();
+
   return (
-    <div className="fixed top-0 left-0 right-0 bg-gradient-to-r from-white via-gray-50 to-white border-b border-gray-200/80 shadow-sm backdrop-blur-sm z-50">
-      <div className="max-w-7xl mx-auto px-6 py-4">
-        <div className="flex justify-between items-center gap-8">
+    <div className={`${positionClasses} bg-gradient-to-r from-white via-gray-50 to-white border-b border-gray-200/80 shadow-sm backdrop-blur-sm`}>
+      <div className="max-w-7xl mx-auto px-4 xl:px-6 py-2 xl:py-4">
+        <div className="flex justify-between items-center gap-4 xl:gap-8">
           {/* Left Side - Title and Description */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-3 mb-1.5">
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+            <div className="flex items-center gap-3 mb-0 xl:mb-1.5">
+              <h1 className="text-xl xl:text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
                 {title}
               </h1>
               {!loading && taskCount !== undefined && (
@@ -172,7 +193,7 @@ export function VerifyRawHeader({
                 </span>
               )}
             </div>
-            <p className="text-sm text-gray-600 leading-relaxed">
+            <p className="text-sm text-gray-600 leading-relaxed hidden xl:block">
               Test and debug individual and full assertions with comprehensive verification tools
               {!loading && isFiltered && (
                 <span className="inline-flex items-center ml-2 px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
@@ -187,8 +208,8 @@ export function VerifyRawHeader({
 
             {/* Action Buttons */}
             <div className="flex items-center gap-1">
-               {/* Reset State Description Text */}
-            <div className="flex items-end gap-1.5 max-w-[320px]">
+               {/* Reset State Description Text - Hidden on smaller screens */}
+            <div className="flex items-end gap-1.5 max-w-[320px] hidden xl:block">
               <p className="text-xs text-gray-600 leading-tight">
                 Reset states using <span className="font-bold text-gray-900">Reset State</span> button before starting new task.
                 {withDownload && " The download button will download the localStorage."}
@@ -224,4 +245,3 @@ export function VerifyRawHeader({
     </div>
   )
 }
-
