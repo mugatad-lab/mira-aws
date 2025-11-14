@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Textarea } from "@/components/ui/textarea"
 import { useAppState } from "@/hooks/use-app-state"
@@ -13,6 +14,23 @@ interface MentionTextareaProps {
   onMentionInsert?: (name: string, type: 'user' | 'team') => void
 }
 
+// Helper function to get all scrollable parents
+function getScrollableParents(element: HTMLElement): HTMLElement[] {
+  const parents: HTMLElement[] = []
+  let parent = element.parentElement
+  
+  while (parent) {
+    const style = window.getComputedStyle(parent)
+    if (style.overflow === 'auto' || style.overflow === 'scroll' || 
+        style.overflowY === 'auto' || style.overflowY === 'scroll') {
+      parents.push(parent)
+    }
+    parent = parent.parentElement
+  }
+  
+  return parents
+}
+
 export default function MentionTextarea({
   value,
   onChange,
@@ -22,9 +40,87 @@ export default function MentionTextarea({
 }: MentionTextareaProps) {
   const [showMentions, setShowMentions] = useState(false)
   const [mentionQuery, setMentionQuery] = useState("")
-  const [mentionPosition, setMentionPosition] = useState({ top: 0, left: 0 })
+  const [mentionPosition, setMentionPosition] = useState({ 
+    top: 0, 
+    left: 0,
+    placement: 'bottom' as 'top' | 'bottom'
+  })
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const dropdownRef = useRef<HTMLDivElement>(null)
   const { state } = useAppState()
+
+  // Calculate dropdown position with smart placement
+  const calculateDropdownPosition = (
+    textarea: HTMLTextAreaElement,
+    textBeforeCursor: string,
+    cursorPosition: number
+  ) => {
+    const rect = textarea.getBoundingClientRect()
+    const viewportHeight = window.innerHeight
+    const viewportWidth = window.innerWidth
+    
+    // Calculate approximate position of @ symbol
+    const lines = textBeforeCursor.split('\n')
+    const currentLineIndex = lines.length - 1
+    const currentLineText = lines[currentLineIndex]
+    
+    // Get computed styles for more accurate line height
+    const computedStyle = window.getComputedStyle(textarea)
+    const lineHeight = parseFloat(computedStyle.lineHeight) || 20
+    const paddingTop = parseFloat(computedStyle.paddingTop) || 0
+    const paddingLeft = parseFloat(computedStyle.paddingLeft) || 0
+    
+    // Estimate character width (monospace approximation)
+    const fontSize = parseFloat(computedStyle.fontSize) || 14
+    const charWidth = fontSize * 0.6 // Approximate character width
+    
+    // Calculate cursor position in textarea
+    const cursorTop = rect.top + paddingTop + (currentLineIndex * lineHeight)
+    const cursorLeft = rect.left + paddingLeft + (currentLineText.length * charWidth)
+    
+    // Dropdown dimensions (approximate)
+    const dropdownHeight = 240 // max-h-60 = 240px
+    const dropdownWidth = 256 // w-64 = 256px
+    
+    // Check available space below
+    const spaceBelow = viewportHeight - cursorTop - lineHeight
+    const spaceAbove = cursorTop - lineHeight
+    
+    // Determine placement: prefer bottom, but use top if not enough space
+    const placement: 'top' | 'bottom' = spaceBelow >= dropdownHeight || spaceBelow >= spaceAbove 
+      ? 'bottom' 
+      : 'top'
+    
+    // Calculate top position
+    let top: number
+    if (placement === 'bottom') {
+      top = cursorTop + lineHeight + 5
+      // Ensure dropdown doesn't go below viewport
+      if (top + dropdownHeight > viewportHeight) {
+        top = Math.max(8, viewportHeight - dropdownHeight - 8)
+      }
+    } else {
+      // When placing above, position dropdown so its bottom aligns near cursor
+      top = cursorTop - dropdownHeight - 5
+      // Ensure dropdown doesn't go above viewport
+      if (top < 8) {
+        top = 8
+      }
+    }
+    
+    // Calculate left position, ensuring it stays within viewport
+    let left = cursorLeft
+    const minLeft = 8 // Minimum margin from viewport edge
+    const maxLeft = viewportWidth - dropdownWidth - 8
+    
+    if (left < minLeft) {
+      left = minLeft
+    } else if (left + dropdownWidth > viewportWidth - 8) {
+      left = Math.max(minLeft, viewportWidth - dropdownWidth - 8)
+    }
+    
+    setMentionPosition({ top, left, placement })
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newContent = e.target.value
@@ -42,21 +138,9 @@ export default function MentionTextarea({
         setMentionQuery(textAfterAt)
         setShowMentions(true)
         
-        // Calculate position right below the @ symbol
+        // Calculate smart position relative to textarea with available space detection
         if (textareaRef.current) {
-          const textarea = textareaRef.current
-          const rect = textarea.getBoundingClientRect()
-          
-          // Calculate approximate position of @ symbol
-          const lines = textBeforeCursor.split('\n')
-          const currentLineIndex = lines.length - 1
-          const currentLineText = lines[currentLineIndex]
-          const lineHeight = 20 // Approximate line height
-          
-          setMentionPosition({
-            top: rect.top + (currentLineIndex * lineHeight) + lineHeight + 5,
-            left: rect.left + (currentLineText.length * 8) + 16  // Approximate character width
-          })
+          calculateDropdownPosition(textareaRef.current, textBeforeCursor, cursorPosition)
         }
       } else {
         setShowMentions(false)
@@ -119,6 +203,45 @@ export default function MentionTextarea({
 
 
 
+  // Update position on scroll/resize to keep dropdown aligned with textarea
+  useEffect(() => {
+    if (!showMentions || !textareaRef.current) return
+
+    const updatePosition = () => {
+      if (textareaRef.current && value) {
+        const textarea = textareaRef.current
+        const cursorPosition = textarea.selectionStart
+        const textBeforeCursor = value.slice(0, cursorPosition)
+        const lastAtIndex = textBeforeCursor.lastIndexOf('@')
+        
+        if (lastAtIndex !== -1) {
+          calculateDropdownPosition(textarea, textBeforeCursor, cursorPosition)
+        }
+      }
+    }
+
+    // Update position on scroll, resize, and input changes
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+    
+    // Also listen to scroll on parent containers
+    const scrollableParents = textareaRef.current ? getScrollableParents(textareaRef.current) : []
+    scrollableParents.forEach(parent => {
+      parent.addEventListener('scroll', updatePosition, true)
+    })
+
+    // Initial position update
+    updatePosition()
+
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+      scrollableParents.forEach(parent => {
+        parent.removeEventListener('scroll', updatePosition, true)
+      })
+    }
+  }, [showMentions, value])
+
   // Handle click outside to close mentions
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -136,26 +259,20 @@ export default function MentionTextarea({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showMentions])
 
-  return (
-    <div className="relative">
-      <Textarea
-        ref={textareaRef}
-        value={value}
-        onChange={handleChange}
-        placeholder={placeholder}
-        className={className}
-      />
-      
-      {/* Mention Dropdown */}
-      {showMentions && (filteredUsers.length > 0 || filteredTeams.length > 0) && (
-        <div 
-          className="mention-dropdown absolute z-50 bg-white border border-gray-200 rounded-lg shadow-lg max-w-xs w-64 max-h-60 overflow-y-auto"
-          
-          onMouseDown={(e) => {
-            console.log("Dropdown mouse down")
-            e.preventDefault()
-          }}
-        >
+  // Render dropdown content
+  const dropdownContent = showMentions && (filteredUsers.length > 0 || filteredTeams.length > 0) ? (
+    <div 
+      ref={dropdownRef}
+      className="mention-dropdown fixed z-[100] bg-white border border-gray-200 rounded-lg shadow-lg max-w-xs w-64 max-h-60 overflow-y-auto"
+      style={{ 
+        top: `${mentionPosition.top}px`, 
+        left: `${mentionPosition.left}px`
+      }}
+      onMouseDown={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+      }}
+    >
           {filteredUsers.map((user) => (
             <div
               key={user.id}
@@ -200,7 +317,23 @@ export default function MentionTextarea({
               </div>
             </div>
           ))}
-        </div>
+    </div>
+  ) : null
+
+  return (
+    <div className="relative">
+      <Textarea
+        ref={textareaRef}
+        value={value}
+        onChange={handleChange}
+        placeholder={placeholder}
+        className={className}
+      />
+      
+      {/* Render dropdown using portal to avoid overflow clipping */}
+      {typeof window !== 'undefined' && dropdownContent && createPortal(
+        dropdownContent,
+        document.body
       )}
     </div>
   )
