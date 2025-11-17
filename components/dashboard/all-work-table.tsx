@@ -52,6 +52,11 @@ export default function AllWorkTable({ tickets, defaultStatus }: AllWorkTablePro
   const cols = useMemo(() => allColumns.filter(c => visible[c.key]), [visible]);
   const filteredColumnOptions = useMemo(() => allColumns.filter(c => c.label.toLowerCase().includes(columnSearch.toLowerCase())), [columnSearch]);
 
+  // Handle ticket click to open details pane
+  const handleTicketClick = (ticket: Ticket) => {
+    dispatch({ type: 'SET_SELECTED_TICKET', payload: ticket });
+  };
+
   // Column widths for responsive layout; scrolls horizontally if total exceeds viewport
   const colWidth: Record<ColumnKey, number> = {
     work: 480,
@@ -312,10 +317,16 @@ export default function AllWorkTable({ tickets, defaultStatus }: AllWorkTablePro
               switch (key) {
                 case 'work':
                   return (
-                    <div className="px-3 py-2 min-w-0 bg-inherit">
+                    <div 
+                      className="px-3 py-2 min-w-0 bg-inherit cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTicketClick(t);
+                      }}
+                    >
                       <div className="flex flex-col min-w-0">
-                        <span className="text-blue-700 underline cursor-pointer whitespace-nowrap leading-5">{t.id}</span>
-                        <span className="truncate min-w-0 leading-5" title={t.title}>{t.title}</span>
+                        <span className="text-blue-700 underline whitespace-nowrap leading-5 hover:text-blue-800 transition-colors">{t.id}</span>
+                        <span className="truncate min-w-0 leading-5 text-text-primary" title={t.title}>{t.title}</span>
                       </div>
                     </div>
                   );

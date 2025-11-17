@@ -264,18 +264,18 @@ export default function TicketHistory({ history }: TicketHistoryProps) {
   }
 
   return (
-    <div className="space-y-0">
+    <div className="space-y-0 max-w-full">
       {history.map((item, index) => (
-        <div key={item.id} className="flex items-start space-x-3 py-4 border-b border-gray-100 last:border-b-0">
+        <div key={item.id} className="flex items-start space-x-3 py-4 border-b border-gray-100 last:border-b-0 max-w-full">
           <Avatar className="w-8 h-8 flex-shrink-0">
             <AvatarImage src={item.author.avatar || '/placeholder.svg'} />
             <AvatarFallback className="bg-orange-400 text-white text-sm font-medium">
               {item.author.initials}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 max-w-full overflow-hidden">
             {/* Main action text */}
-            <div className="text-sm text-gray-900 mb-1">
+            <div className="text-sm text-gray-900 mb-1 break-words">
               <span className="font-medium">{item.author.name}</span>{' '}
               {getSimpleActionText(item)}
             </div>
@@ -302,8 +302,8 @@ export default function TicketHistory({ history }: TicketHistoryProps) {
               }
               
               return (
-                <div className="text-sm text-gray-600">
-                  {formatFieldValue(fieldKey, effectiveOldValue || 'None')} → {formatFieldValue(fieldKey, item.newValue || 'None')}
+                <div className="text-sm text-gray-600 break-words whitespace-pre-wrap overflow-hidden">
+                  <span className="break-all">{formatFieldValue(fieldKey, effectiveOldValue || 'None')}</span> → <span className="break-all">{formatFieldValue(fieldKey, item.newValue || 'None')}</span>
                 </div>
               );
             })()}
