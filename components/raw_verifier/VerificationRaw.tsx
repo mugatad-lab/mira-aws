@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Download } from "lucide-react"
 import { VerificationRawModal } from "@/components/raw_verifier/VerificationRawModal"
 import { useAppState } from "@/hooks/use-app-state"
-import ClearResultsButton from "@/components/common/ClearResultsButton"
+import { VerifyRawHeader } from "@/components/common/VerifyRawHeader"
 
 interface SelectedPrompt {
   promptId: string
@@ -136,33 +135,20 @@ export function VerificationRaw() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <ClearResultsButton onClick={clearResults} />
-      <div className="max-w-5xl mx-auto px-5 py-7">
-        {/* Header Section */}
-        <div className="flex justify-between items-center mb-7">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              Declarative Raw Verifier {!loading && `(${promptIds.length} tasks)`}
-            </h1>
-            <p className="text-gray-600 text-base">
-              Test and debug individual and full assertions with comprehensive verification tools
-              {!loading && promptIds.length < 9 && (
-                <span className="text-blue-600 font-medium"> • Filtered by TASK_IDS</span>
-              )}
-            </p>
-          </div>
+      {/* Header Component */}
+      <VerifyRawHeader 
+        title="Declarative Raw Verifier"
+        taskCount={promptIds.length}
+        loading={loading}
+        isFiltered={!loading && promptIds.length < 9}
+        onClearResults={clearResults}
+        withDownload={true}
+        onDownloadState={downloadLocalStorage}
+      />
 
-          <div className="flex gap-3">
-            <Button
-              onClick={downloadLocalStorage}
-              variant="outline"
-              className="bg-white border-gray-300 hover:bg-gray-50 text-gray-700"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Download State
-            </Button>
-          </div>
-        </div>
+      {/* Content Area with padding to account for fixed header */}
+      <div className="pt-24 pb-8">
+        <div className="max-w-5xl mx-auto px-5">
 
         {/* Task List */}
         <div className="space-y-4">
@@ -207,6 +193,7 @@ export function VerificationRaw() {
             </div>
             ))
           )}
+        </div>
         </div>
       </div>
 
