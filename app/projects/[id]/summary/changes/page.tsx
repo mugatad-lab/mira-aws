@@ -1,11 +1,12 @@
 'use client';
 
-import { use, useMemo } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { use, useMemo, useEffect } from 'react';
+import { useSearchParams, usePathname } from 'next/navigation';
 import { useAppState } from '@/hooks/use-app-state';
 import ProjectHeader from '@/components/dashboard/project-header';
 import AllWorkTable from '@/components/dashboard/all-work-table';
-import { TicketType, TicketPriority } from '@/hooks/types';
+import TicketDetailsPane from '@/components/dashboard/ticket-details-pane';
+import { TicketType, TicketPriority, type Ticket } from '@/hooks/types';
 
 interface PageProps { params: { id: string } }
 
@@ -88,9 +89,16 @@ export default function SummaryChangesPage({ params }: PageProps) {
   const projectId = resolved.id;
   const searchParams = useSearchParams();
   const filter = (searchParams.get('filter') || '').toLowerCase();
+  const pathname = usePathname();
 
-  const { state } = useAppState();
+  const { state, dispatch } = useAppState();
   const project = state.jiraState.projects.find(p => p.id === projectId) || state.uiState.currentProject;
+  const selectedTicket = state.uiState.selectedTicket;
+
+  // Clear selected ticket when navigating to this page
+  useEffect(() => {
+    dispatch({ type: 'SET_SELECTED_TICKET', payload: null });
+  }, [pathname, dispatch]);
 
   // Get board columns for dynamic status normalization
   const currentBoard = state.jiraState.boards[0]; // or get the current project's board
@@ -306,15 +314,46 @@ export default function SummaryChangesPage({ params }: PageProps) {
   };
   const title = titleMap[filter] || 'All changes';
 
+  // Handle ticket updates from details pane
+  const handleTicketUpdate = (updates: Partial<Ticket>) => {
+    if (!selectedTicket) return;
+    
+    const updatedTicket = {
+      ...selectedTicket,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    
+    dispatch({
+      type: 'UPDATE_TICKET',
+      payload: updatedTicket,
+    });
+  };
+
   return (
     <div className="flex flex-col h-full">
       <ProjectHeader activeTab="summary" projectName={project?.name} />
-      <div className="flex-1 overflow-auto p-6">
-        <div className="mb-4">
-          <div className="text-xl font-semibold">{title}</div>
-          <div className="text-sm text-gray-600">{filteredTickets.length} item{filteredTickets.length !== 1 ? 's' : ''}</div>
+      <div className="flex flex-1 overflow-hidden">
+        {/* Table Section */}
+        <div className="flex-1 overflow-auto p-6">
+          <div className="mb-4">
+            <div className="text-xl font-semibold">{title}</div>
+            <div className="text-sm text-gray-600">{filteredTickets.length} item{filteredTickets.length !== 1 ? 's' : ''}</div>
+          </div>
+          <AllWorkTable tickets={filteredTickets} defaultStatus={filter === 'status' && status ? (status as any) : undefined} />
         </div>
-        <AllWorkTable tickets={filteredTickets} defaultStatus={filter === 'status' && status ? (status as any) : undefined} />
+        
+        {/* Details Pane */}
+        {selectedTicket && (
+          <TicketDetailsPane
+            key={pathname}
+            ticket={selectedTicket}
+            onClose={() => {
+              dispatch({ type: 'SET_SELECTED_TICKET', payload: null });
+            }}
+            onUpdate={handleTicketUpdate}
+          />
+        )}
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { VerificationRaw } from "@/components/raw_verifier/VerificationRaw"
 
 export default function VerifyRawPage() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="h-screen overflow-y-auto bg-gray-50">
       <VerificationRaw />
     </div>
   )
