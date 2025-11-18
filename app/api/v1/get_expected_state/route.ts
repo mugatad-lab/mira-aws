@@ -101,13 +101,19 @@ export async function POST(request: NextRequest) {
 
     const assertion = assertions[taskId] as TaskAssertion;
 
-    // Transform assertions to match the expected format - ENSURE ALL HAVE OPTIONS FIELD
+    // Transform assertions - include all fields for RDT operators
     const transformedAssertions = assertion.assertions.map(_assertion => ({
       title: _assertion.title,
       operator: _assertion.operator,
       path: _assertion.path,
       expected: _assertion.expected,
       options: _assertion.options || {}, // Always provide options field
+      // Include RDT-specific fields
+      description: (_assertion as any).description,
+      aspects: (_assertion as any).aspects,
+      expected_facts: (_assertion as any).expected_facts,
+      expected_reasonings: (_assertion as any).expected_reasonings,
+      pass_threshold_percent: (_assertion as any).pass_threshold_percent,
     }));
 
     const response: SingleTaskResponse = {
@@ -139,13 +145,19 @@ export async function GET(request: NextRequest) {
 
     const assertion = assertions[prompt_id] as TaskAssertion;
 
-    // Transform assertions to ensure all have options field
+    // Transform assertions - include all fields for RDT operators
     const transformedAssertions = assertion.assertions.map(_assertion => ({
       title: _assertion.title,
       operator: _assertion.operator,
       path: _assertion.path,
       expected: _assertion.expected,
       options: _assertion.options || {}, // Always provide options field
+      // Include RDT-specific fields
+      description: (_assertion as any).description,
+      aspects: (_assertion as any).aspects,
+      expected_facts: (_assertion as any).expected_facts,
+      expected_reasonings: (_assertion as any).expected_reasonings,
+      pass_threshold_percent: (_assertion as any).pass_threshold_percent,
     }));
 
     return NextResponse.json({

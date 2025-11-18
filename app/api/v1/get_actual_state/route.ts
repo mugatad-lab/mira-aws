@@ -100,6 +100,7 @@ async function processAssertion(assertion: any, data: any, modelResponse?: strin
 
   // Handle LLM-based assertions
   if (RDT_OPERATORS.includes(operator)) {
+    const startTime = performance.now();
     const maxRetries = 3;
     let lastError = null;
     
@@ -117,14 +118,16 @@ async function processAssertion(assertion: any, data: any, modelResponse?: strin
           const engineResult = await engine.execute(assertion, data, modelResponse);
           
           if (engineResult) {
+            const executionTime = performance.now() - startTime;
             return {
               operator: operator,
               actual: engineResult.actual,
               expected: (assertion as any).expected_facts || (assertion as any).aspects || (assertion as any).expected_reasonings || {},
-              result: engineResult.result,
+              result: engineResult.result === 'match' ? 'pass' : 'fail',
               score: engineResult.score,
               details: engineResult.details,
-              error: engineResult.error || null
+              error: engineResult.error || null,
+              executionTime: Math.round(executionTime * 100) / 100
             };
           }
         }
@@ -150,9 +153,11 @@ async function processAssertion(assertion: any, data: any, modelResponse?: strin
     }
     
     // If all retries failed
+    const executionTime = performance.now() - startTime;
     console.error(`LLM assertion failed after ${maxRetries} attempts`);
     result.error = `Failed to parse judge model's response after ${maxRetries} attempts: ${(lastError as Error)?.message || 'Unknown error'}`;
     result.result = "fail";
+    result.executionTime = Math.round(executionTime * 100) / 100;
     return result;
   }
 
