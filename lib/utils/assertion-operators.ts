@@ -255,7 +255,7 @@ const handleRDTAssertion = async (judgeTemplate: string, assertion: any, modelRe
   if (!response.ok) {
     throw new Error(`LLM API call failed: ${response.status} ${response.statusText}`);
   }
-
+  
   const data = await response.json();
 
   // Extract the content from the LLM response
@@ -266,7 +266,20 @@ const handleRDTAssertion = async (judgeTemplate: string, assertion: any, modelRe
 
   try {
     // Parse the JSON response from the LLM
-    const parsedResponse = JSON.parse(content);
+    console.log("LLM response:", content);
+    const match = content.match(/\{[\s\S]*\}/);
+    if (!match) {
+      throw new Error('No JSON object found in LLM response');
+    }
+    let parsedResponse: any;
+    if (match) {
+      const jsonText = match[0];
+      try {
+        parsedResponse = JSON.parse(jsonText);
+      } catch (e) {
+        throw new Error('Failed to parse LLM generated JSON');
+      }
+    }
 
     // Validate the response structure
     if (!parsedResponse.operator) {
