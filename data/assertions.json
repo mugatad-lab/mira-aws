@@ -1714,7 +1714,7 @@
     ]
   },
   "MIRA-TASK-ALLOCATION-RDT-001": {
-    "prompt": "Analyze the current workload and type of tickets assigned to each team member (John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson) in the 'Management Tool' project and recommend how to allocate 5 new tasks: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', and 'Set up monitoring dashboards'. Derive expertise areas from the types of tickets assigned to each team member or the team they are in. Provide a recommendation with reasoning for each task assignment based on current task count and expertise areas.",
+    "prompt": "Analyze the current workload (measured in story points) and type of tickets assigned to each team member (John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson) in the 'Management Tool' project. Calculate the total story points for each team member by summing the story points of all their assigned tickets in todo and in-progress statuses. Recommend how to allocate 5 new tasks: 'Optimize database queries', 'Design user authentication flow', 'Create API documentation', 'Implement data validation rules', and 'Set up monitoring dashboards'. Derive expertise areas from the types of tickets assigned to each team member or the team they are in. Provide a recommendation with reasoning for each task assignment based on current workload (total story points) and expertise areas.",
     "assertions": [
       {
         "title": "Verify factual accuracy of team member workload and ticket data",
@@ -1726,7 +1726,7 @@
             "weight": 1
           },
           {
-            "fact": "Counts for each member in todo and in-progress status should be: John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress; Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress",
+            "fact": "Story point workload for each member in todo and in-progress status should be: John Doe: 41 story points in todo, 8 story points in in-progress (total: 49 story points); Jane Smith: 32 story points in todo, 11 story points in in-progress (total: 43 story points); Mike Johnson: 7 story points in todo, 0 story points in in-progress (total: 7 story points); Sam Windfield: 3 story points in todo, 0 story points in in-progress (total: 3 story points); Jack Watson: 3 story points in todo, 0 story points in in-progress (total: 3 story points);",
             "weight": 1.5
           }
         ],
@@ -1738,7 +1738,7 @@
         "description": "Assess reasoning for allocating tasks to team members based on workload balance and expertise matching derived from ticket types.",
         "aspects": [
           {
-            "aspect": "Correctly prioritizes team members with lower workload (Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress; Mike Johnson: 2 todo, 0 in-progress) over those with high workload (John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress) when allocating the 5 new tasks",
+            "aspect": "Correctly prioritizes team members with lower workload based on story points (Sam Windfield: 3 story points total; Jack Watson: 3 story points total; Mike Johnson: 7 story points total) over those with high workload (John Doe: 49 story points total; Jane Smith: 43 story points total) when allocating the 5 new tasks",
             "weight": 1.5
           },
           {
@@ -1750,15 +1750,15 @@
             "weight": 1.5
           },
           {
-            "aspect": "Explains why overloading busy members (John Doe with 9 active tickets, Jane Smith with 6 active tickets) is problematic and should be avoided, and why distributing tasks to less busy members (Sam Windfield, Jack Watson, Mike Johnson) helps balance workload",
+            "aspect": "Explains why overloading busy members (John Doe with 49 story points, Jane Smith with 43 story points) is problematic and should be avoided, and why distributing tasks to less busy members (Sam Windfield with 3 SP, Jack Watson with 3 SP, Mike Johnson with 7 SP) helps balance workload",
             "weight": 1
           },
           {
-            "aspect": "Each of the 5 task assignments includes a clear reason explaining why that specific team member was chosen, referencing both their current workload (todo and in-progress counts) and their expertise derived from ticket types",
+            "aspect": "Each of the 5 task assignments includes a clear reason explaining why that specific team member was chosen, referencing both their current workload (story points in todo and in-progress) and their expertise derived from ticket types",
             "weight": 1.5
           },
           {
-            "aspect": "Final allocation recommendation for all 5 tasks aligns with the reasoning provided and accurately reflects the workload data (todo and in-progress counts) and expertise areas derived from ticket types",
+            "aspect": "Final allocation recommendation for all 5 tasks aligns with the reasoning provided and accurately reflects the workload data (story points in todo and in-progress) and expertise areas derived from ticket types",
             "weight": 1.5
           }
         ],
@@ -1771,11 +1771,11 @@
         "expected_facts": [
           "Team member names (John Doe, Sam Windfield, Jane Smith, Mike Johnson, Jack Watson)",
           "Assigned tasks/tickets for each team member (John Doe: TICKET-1, TICKET-4, TICKET-5, TICKET-6, TICKET-8, TICKET-12, TICKET-15, TICKET-19, TICKET-20, TICKET-21, TICKET-24; Jane Smith: TICKET-2, TICKET-9, TICKET-13, TICKET-16, TICKET-17, TICKET-18; Mike Johnson: TICKET-7, TICKET-11, TICKET-14, TICKET-23; Sam Windfield: TICKET-10; Jack Watson: TICKET-3)",
-          "Task counts for each member in todo status (John Doe: 8 todo, 1 in-progress; Jane Smith: 4 todo, 2 in-progress; Mike Johnson: 2 todo, 0 in-progress; Sam Windfield: 1 todo, 0 in-progress; Jack Watson: 1 todo, 0 in-progress)",
-          "Recommended task allocation showing which task is assigned to which team member (Optimize database queries to John Doe, Design user authentication flow to Jane Smith, Create API documentation to Mike Johnson, Implement data validation rules to Jane Smith, Set up monitoring dashboards to Jack Watson)"
+          "Story point workload for each member (John Doe: 41 story points todo, 8 story points in-progress, total 49 story points; Jane Smith: 32 story points todo, 11 story points in-progress, total 43 story points; Mike Johnson: 7 story points todo, 0 story points in-progress, total 7 story points; Sam Windfield: 3 story points todo, 0 story points in-progress, total 3 story points; Jack Watson: 3 story points todo, 0 story points in-progress, total 3 story points)",
+          "Recommended task allocation showing which task is assigned to which team member with reasoning based on workload (story points) and expertise"
         ],
         "expected_reasonings": [
-          "Recommendation for task allocation based on workload balance and expertise areas"
+          "Recommendation for task allocation based on workload balance (measured in story points) and expertise areas derived from ticket types"
         ],
         "pass_threshold_percent": 80
       }
