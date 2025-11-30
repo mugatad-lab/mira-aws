@@ -79,7 +79,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
 
       {/* Navigation Tabs */}
       <div className="flex items-center space-x-6 mt-4 border-b border-border-primary">
-        {/* <Link href={`/projects/${projectId}/summary`}>
+        <Link href={`/projects/${projectId}/summary`}>
           <Button
             variant="ghost"
             className={`${
@@ -90,7 +90,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
           >
             Summary
           </Button>
-        </Link> */}
+        </Link>
         <Link href={`/projects/${projectId}/backlog`}>
           <Button
             variant="ghost" 
