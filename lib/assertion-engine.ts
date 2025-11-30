@@ -18,11 +18,60 @@ interface Assertion {
     error?: string
     score?: number
     details?: {
-      criteria: Record<string, number>
+      criteria: Record<string, number> | Array<{
+        id: string
+        score: string
+        max_score: string
+        reason: string
+        weight: number
+      }>
       overall: number
+      overall_display?: string
+      individualFactDetails?: Array<{
+        id: string
+        score: string
+        max_score: string
+        reason: string
+        weight: number
+      }>
+      individualAspectDetails?: Array<{
+        id: string
+        score: string
+        max_score: string
+        reason: string
+        weight: number
+      }>
+      precisionDetails?: {
+        score: string
+        max_score: string
+        reason: string
+      }
       hard_rules_triggered: string[]
       rationale: string
+      reason?: string
     }
+  }
+
+  interface RDTOperatorResult {
+    operator: string
+    overall_score?: string
+    fact_scores?: Array<{
+      id: string
+      score: string
+      max_score: string
+      reason: string
+    }> | Record<string, number>
+    aspect_scores?: Array<{
+      id: string
+      score: string
+      max_score: string
+      reason: string
+    }> | Record<string, number>
+    score?: string
+    max_score?: string
+    reason?: string
+    precision_scores?: Record<string, number>
+    error?: string
   }
   
   export class AssertionEngine {
@@ -633,39 +682,64 @@ interface Assertion {
         const result = await assertionOperators.FACTUAL_VERIFICATION(actual, {
           description: assertionAny.description,
           expected_facts: assertionAny.expected_facts
-        })
+        }) as RDTOperatorResult
         
-        // Calculate weighted average based on fact weights and threshold
+        // Handle new response format with individual fact scoring
         let totalScore = 0
         let totalWeight = 0
-        const factScores = result.fact_scores || {}
+        const factScores = result.fact_scores || []
+        const individualFactDetails: Array<{
+          id: string
+          score: string
+          max_score: string
+          reason: string
+          weight: number
+        }> = []
         
-        assertionAny.expected_facts.forEach((expectedFact: any) => {
-          // Find matching fact score by partial string matching
-          const factKey = Object.keys(factScores).find(key => 
-            key.toLowerCase().includes(expectedFact.fact.toLowerCase().substring(0, 15))
-          )
-          if (factKey && factScores[factKey]) {
-            totalScore += factScores[factKey] * expectedFact.weight
-            totalWeight += expectedFact.weight
-          }
-        })
+        // Extract scores from new array format: {id, score, max_score, reason}
+        if (Array.isArray(factScores)) {
+          factScores.forEach((factResult: any, index: number) => {
+            const expectedFact = assertionAny.expected_facts[index]
+            if (expectedFact && factResult.score) {
+              // Parse score from "X/5" format to number
+              const scoreValue = typeof factResult.score === 'string' 
+                ? parseFloat(factResult.score.split('/')[0]) 
+                : factResult.score
+              const weight = expectedFact.weight || 1
+              totalScore += scoreValue * weight
+              totalWeight += weight
+              
+              individualFactDetails.push({
+                id: factResult.id,
+                score: factResult.score,
+                max_score: factResult.max_score,
+                reason: factResult.reason,
+                weight: weight
+              })
+            }
+          })
+        }
         
         const weightedAverage = totalWeight > 0 ? totalScore / totalWeight : 0
-        const passThreshold = (assertionAny.pass_threshold_percent || 80) / 100 * 5 // Convert percentage to 1-5 scale
+        const passThreshold = (assertionAny.pass_threshold_percent || 80) / 100 * 5
+        
+        // Extract overall score from new format
+        const overallScore = result.overall_score || `${Math.round(weightedAverage)}/5`
         
         return {
           actual: {
             modelResponse: actual,
-            fact_scores: result.fact_scores || {}
+            fact_scores: individualFactDetails,
+            overall_score: overallScore
           },
           result: weightedAverage >= passThreshold ? 'match' : 'mismatch',
           score: weightedAverage,
           details: {
-            criteria: result.fact_scores || {},
+            criteria: individualFactDetails,
             overall: weightedAverage,
+            overall_display: overallScore,
             hard_rules_triggered: [],
-            rationale: `Factual verification with weighted average score ${weightedAverage.toFixed(2)}/5`
+            rationale: `Factual verification with weighted average score ${Math.round(weightedAverage)}/5`
           },
           error: result.error
         }
@@ -719,39 +793,64 @@ interface Assertion {
         const result = await assertionOperators.REASONING_QUALITY(actual, {
           description: assertionAny.description,
           aspects: assertionAny.aspects
-        })
+        }) as RDTOperatorResult
         
-        // Calculate weighted average based on aspect weights
-        const aspectScores = result.aspect_scores || {}
-        const aspects = assertionAny.aspects || []
+        // Handle new response format with individual aspect scoring
         let totalScore = 0
         let totalWeight = 0
+        const aspectScores = result.aspect_scores || []
+        const individualAspectDetails: Array<{
+          id: string
+          score: string
+          max_score: string
+          reason: string
+          weight: number
+        }> = []
         
-        aspects.forEach((aspect: any) => {
-          const aspectKey = Object.keys(aspectScores).find(key => 
-            key.toLowerCase().includes(aspect.aspect.toLowerCase().substring(0, 10))
-          )
-          if (aspectKey && aspectScores[aspectKey]) {
-            totalScore += aspectScores[aspectKey] * aspect.weight
-            totalWeight += aspect.weight
-          }
-        })
+        // Extract scores from new array format: {id, score, max_score, reason}
+        if (Array.isArray(aspectScores)) {
+          aspectScores.forEach((aspectResult: any, index: number) => {
+            const expectedAspect = assertionAny.aspects[index]
+            if (expectedAspect && aspectResult.score) {
+              // Parse score from "X/5" format to number
+              const scoreValue = typeof aspectResult.score === 'string' 
+                ? parseFloat(aspectResult.score.split('/')[0]) 
+                : aspectResult.score
+              const weight = expectedAspect.weight || 1
+              totalScore += scoreValue * weight
+              totalWeight += weight
+              
+              individualAspectDetails.push({
+                id: aspectResult.id,
+                score: aspectResult.score,
+                max_score: aspectResult.max_score,
+                reason: aspectResult.reason,
+                weight: weight
+              })
+            }
+          })
+        }
         
         const weightedAverage = totalWeight > 0 ? totalScore / totalWeight : 0
-        const passThreshold = (assertionAny.pass_threshold_percent || 80) / 100 * 5 // Convert percentage to 1-5 scale
+        const passThreshold = (assertionAny.pass_threshold_percent || 80) / 100 * 5
+        
+        // Extract overall score from new format
+        const overallScore = result.overall_score || `${Math.round(weightedAverage)}/5`
         
         return {
           actual: {
             modelResponse: actual,
-            aspect_scores: result.aspect_scores || {}
+            aspect_scores: individualAspectDetails,
+            overall_score: overallScore
           },
           result: weightedAverage >= passThreshold ? 'match' : 'mismatch',
           score: weightedAverage,
           details: {
-            criteria: result.aspect_scores || {},
+            criteria: individualAspectDetails,
             overall: weightedAverage,
+            overall_display: overallScore,
             hard_rules_triggered: [],
-            rationale: `Reasoning quality with weighted average score ${weightedAverage.toFixed(2)}/5`
+            rationale: `Reasoning quality with weighted average score ${Math.round(weightedAverage)}/5`
           },
           error: result.error
         }
@@ -806,25 +905,36 @@ interface Assertion {
           description: assertionAny.description,
           expected_facts: assertionAny.expected_facts,
           expected_reasonings: assertionAny.expected_reasonings
-        })
+        }) as RDTOperatorResult
         
-        // Calculate overall average from precision scores
-        const scores = Object.values(result.precision_scores || {}) as number[]
-        const averageScore = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0
-        const passThreshold = (assertionAny.pass_threshold_percent || 75) / 100 * 5 // Convert percentage to 1-5 scale
+        // Handle new response format with overall score and reason
+        const overallScore = result.overall_score || result.score || '0/5'
+        const scoreReason = result.reason || 'No detailed reasoning provided'
+        
+        // Parse score from "X/5" format to number for threshold comparison
+        const scoreValue = typeof overallScore === 'string' 
+          ? parseFloat(overallScore.split('/')[0]) 
+          : overallScore
+        
+        const passThreshold = (assertionAny.pass_threshold_percent || 75) / 100 * 5
         
         return {
           actual: {
             modelResponse: actual,
-            precision_scores: result.precision_scores || {}
+            overall_score: overallScore,
+            score: overallScore,
+            max_score: result.max_score || '5',
+            reason: scoreReason
           },
-          result: averageScore >= passThreshold ? 'match' : 'mismatch',
-          score: averageScore,
+          result: scoreValue >= passThreshold ? 'match' : 'mismatch',
+          score: scoreValue,
           details: {
-            criteria: result.precision_scores || {},
-            overall: averageScore,
+            criteria: { precision: scoreValue },
+            overall: scoreValue,
+            overall_display: overallScore,
+            reason: scoreReason,
             hard_rules_triggered: [],
-            rationale: `Information precision with average score ${averageScore.toFixed(2)}/5`
+            rationale: `Information precision score ${overallScore} - ${scoreReason}`
           },
           error: result.error
         }
