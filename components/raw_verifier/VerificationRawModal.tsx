@@ -40,8 +40,28 @@ interface SingleAssertion {
   executionTime?: number
   score?: number
   details?: {
-    criteria: Record<string, number>
+    criteria: Record<string, number> | any[]
     overall: number
+    overall_display?: string
+    individualFactDetails?: Array<{
+      id: string
+      score: string
+      max_score: string
+      reason: string
+      weight: number
+    }>
+    individualAspectDetails?: Array<{
+      id: string
+      score: string
+      max_score: string
+      reason: string
+      weight: number
+    }>
+    precisionDetails?: {
+      score: string
+      max_score: string
+      reason: string
+    }
     hard_rules_triggered: string[]
     rationale: string
   }
@@ -697,51 +717,6 @@ export function VerificationRawModal({
                                           : 'N/A'}
                                       </div>
                                     </div>
-                                    <div>
-                                      <span className="font-medium">Expected:</span>
-                                      <div className="mt-1 space-y-2">
-                                        {assertion.operator === 'FACTUAL_VERIFICATION' && (
-                                          <div>
-                                            <span className="text-xs text-gray-600">Facts to Verify:</span>
-                                            <div className="p-2 bg-gray-100 rounded text-xs font-mono overflow-y-auto">
-                                              {assertion.expected_facts
-                                                ? JSON.stringify(assertion.expected_facts, null, 2)
-                                                : 'N/A'}
-                                            </div>
-                                          </div>
-                                        )}
-                                        {assertion.operator === 'REASONING_QUALITY' && (
-                                          <div>
-                                            <span className="text-xs text-gray-600">Reasoning Aspects:</span>
-                                            <div className="p-2 bg-gray-100 rounded text-xs font-mono overflow-y-auto">
-                                              {assertion.aspects
-                                                ? JSON.stringify(assertion.aspects, null, 2)
-                                                : 'N/A'}
-                                            </div>
-                                          </div>
-                                        )}
-                                        {assertion.operator === 'INFORMATION_PRECISION' && (
-                                          <div className="space-y-2">
-                                            <div>
-                                              <span className="text-xs text-gray-600">Expected Facts:</span>
-                                              <div className="p-2 bg-gray-100 rounded text-xs font-mono overflow-y-auto">
-                                                {assertion.expected_facts
-                                                  ? JSON.stringify(assertion.expected_facts, null, 2)
-                                                  : 'N/A'}
-                                              </div>
-                                            </div>
-                                            <div>
-                                              <span className="text-xs text-gray-600">Expected Reasoning:</span>
-                                              <div className="p-2 bg-gray-100 rounded text-xs font-mono overflow-y-auto">
-                                                {assertion.expected_reasonings
-                                                  ? JSON.stringify(assertion.expected_reasonings, null, 2)
-                                                  : 'N/A'}
-                                              </div>
-                                            </div>
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
                                     {assertion.details && (
                                       <div className="space-y-2">
                                         <div>
@@ -751,31 +726,64 @@ export function VerificationRawModal({
                                           </div>
                                         </div>
                                         <div>
-                                          <span className="font-medium">Score:</span>
-                                          <div className="mt-1 p-2 bg-gray-100 rounded text-xs font-mono overflow-y-auto">
-                                            {assertion.score}
-                                          </div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-2">
-                                          <div>
-                                            <span className="text-xs text-gray-600">Overall Score:</span>
-                                            <div className="p-2 bg-gray-100 rounded text-xs font-mono overflow-y-auto">
-                                              {assertion.details.overall}
-                                            </div>
-                                          </div>
-                                          <div>
-                                            <span className="text-xs text-gray-600">Hard Rules Triggered:</span>
-                                            <div className="p-2 bg-gray-100 rounded text-xs font-mono overflow-y-auto">
-                                              {assertion.details.hard_rules_triggered.length > 0
-                                                ? assertion.details.hard_rules_triggered.join(', ')
-                                                : 'None'}
-                                            </div>
+                                          <span className="font-medium">Overall Score:</span>
+                                          <div className="mt-1 p-2 bg-blue-50 rounded text-xs font-mono overflow-y-auto">
+                                            {assertion.details.overall_display || 
+                                             (assertion.actual && assertion.actual.overall_score) || 
+                                             `${Math.round(assertion.score || 0)}/5`}
                                           </div>
                                         </div>
                                         <div>
-                                          <span className="text-xs text-gray-600">Criteria:</span>
-                                          <div className="space-y-1">
-                                            {assertion.details.criteria &&
+                                          <span className="text-xs text-gray-600">
+                                            {assertion.operator === 'FACTUAL_VERIFICATION' && 'Individual Fact Scores:'}
+                                            {assertion.operator === 'REASONING_QUALITY' && 'Individual Aspect Scores:'}
+                                            {assertion.operator === 'INFORMATION_PRECISION' && 'Precision Details:'}
+                                          </span>
+                                          <div className="space-y-2 mt-1">
+                                            {/* Display individual fact/aspect scores for new format */}
+                                            {(assertion.operator === 'FACTUAL_VERIFICATION' || assertion.operator === 'REASONING_QUALITY') && 
+                                             assertion.actual && Array.isArray(assertion.actual.fact_scores || assertion.actual.aspect_scores) ? (
+                                              (assertion.actual.fact_scores || assertion.actual.aspect_scores).map((item: any, index: number) => (
+                                                <div key={index} className="p-3 bg-gray-50 rounded border text-xs">
+                                                  <div className="flex justify-between items-start mb-2">
+                                                    <span className="font-medium text-blue-700">{item.id || `Item ${index + 1}`}</span>
+                                                    <span className="bg-blue-100 px-2 py-1 rounded font-mono text-xs">
+                                                      {typeof item.score === 'string' && item.score.includes('/') 
+                                                        ? item.score 
+                                                        : `${item.score}/${item.max_score || '5'}`}
+                                                    </span>
+                                                  </div>
+                                                  <div className="text-gray-700">
+                                                    <span className="font-medium">Reasoning:</span> {item.reason}
+                                                  </div>
+                                                  {item.weight && (
+                                                    <div className="text-gray-500 text-xs mt-1">
+                                                      Weight: {item.weight}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              ))
+                                            ) : assertion.operator === 'INFORMATION_PRECISION' && assertion.actual && assertion.actual.reason ? (
+                                              /* Display INFORMATION_PRECISION details */
+                                              <div className="p-3 bg-gray-50 rounded border text-xs">
+                                                <div className="flex justify-between items-start mb-2">
+                                                  <span className="font-medium text-blue-700">Precision Score</span>
+                                                  <span className="bg-blue-100 px-2 py-1 rounded font-mono text-xs">
+                                                    {(() => {
+                                                      const score = assertion.actual.score || assertion.actual.overall_score;
+                                                      return typeof score === 'string' && score.includes('/') 
+                                                        ? score 
+                                                        : `${score}/${assertion.actual.max_score || '5'}`;
+                                                    })()}
+                                                  </span>
+                                                </div>
+                                                <div className="text-gray-700">
+                                                  <span className="font-medium">Reasoning:</span> {assertion.actual.reason}
+                                                </div>
+                                              </div>
+                                            ) : (
+                                              /* Fallback to legacy format */
+                                              assertion.details.criteria &&
                                               Object.entries(assertion.details.criteria).map(([key, value]) => (
                                                 <div
                                                   key={key}
@@ -784,7 +792,8 @@ export function VerificationRawModal({
                                                   <span className="font-medium capitalize">{key}:</span>{' '}
                                                   {String(value)}
                                                 </div>
-                                              ))}
+                                              ))
+                                            )}
                                           </div>
                                         </div>
                                       </div>

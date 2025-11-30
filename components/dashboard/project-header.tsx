@@ -115,7 +115,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
             Board
           </Button>
         </Link>
-        <Link href={`/projects/${projectId}/pages`}>
+        {/* <Link href={`/projects/${projectId}/pages`}>
         <Button
           variant="ghost"
           className={`${
@@ -126,7 +126,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
         >
           Pages
         </Button>
-        </Link>
+        </Link> */}
         <Link href={`/projects/${projectId}/calendar`}>
           <Button
             variant="ghost"
@@ -162,7 +162,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
           </Link>
         )}
         
-        {/* Pages button commented out for now */}
+        {/* Pages button commented out for now because it's not used in the prompts */}
         {/* <Button
           variant="ghost"
           className="text-text-secondary hover:text-primary-400 hover:bg-neutral-50 rounded-sm pb-3 px-2 text-sm font-medium"
@@ -181,14 +181,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
             Forms
           </Button>
         </Link>
-        {/* <Button
-          variant="ghost"
-          className="text-text-secondary hover:text-primary-400 hover:bg-neutral-50 rounded-sm pb-3 px-2 text-sm font-medium"
-          >
-          List
-          </Button> */}
-
-        {/* Dynamically added tabs */}
+   
         {customTabs.includes('Archived work items') && (
           <Link href={`/projects/${projectId}/archived`}>
             <Button
