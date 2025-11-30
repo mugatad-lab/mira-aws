@@ -104,7 +104,12 @@ export enum HistoryAction {
   REMOVE_EPIC = 'remove_epic',
   EDIT_COMMENT = 'edit_comment',
   DELETE_COMMENT = 'delete_comment',
-  LOG_WORK = 'log_work'
+  LOG_WORK = 'log_work',
+  CREATE_FORM = 'create_form',
+  DELETE_FORM = 'delete_form',
+  ACTIVATE_FORM = 'activate_form',
+  DEACTIVATE_FORM = 'deactivate_form',
+  UPDATE_FORM = 'update_form'
 }
 
 // Base interface for entities with common fields
@@ -433,6 +438,7 @@ export interface HistoryItem extends BaseEntity {
   oldValue?: string;
   newValue?: string;
   ticket?: Ticket | Epic;
+  form?: Form;
   project?: Project;
 }
 

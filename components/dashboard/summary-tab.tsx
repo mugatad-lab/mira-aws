@@ -466,6 +466,21 @@ export default function SummaryTab() {
           return `created epic: ${newV}`.trim();
         }
         return `created ${h.ticket?.id || 'a work item'}`;
+      case 'create_form':
+      case 'CREATE_FORM':
+        return `created form "${h.form?.name || h.newValue || 'Unknown'}"`;
+      case 'delete_form':
+      case 'DELETE_FORM':
+        return `deleted form "${h.form?.name || h.oldValue || 'Unknown'}"`;
+      case 'activate_form':
+      case 'ACTIVATE_FORM':
+        return `activated form "${h.form?.name || 'Unknown'}"`;
+      case 'deactivate_form':
+      case 'DEACTIVATE_FORM':
+        return `deactivated form "${h.form?.name || 'Unknown'}"`;
+      case 'update_form':
+      case 'UPDATE_FORM':
+        return `updated form "${h.form?.name || h.newValue || 'Unknown'}"`;
       case 'update':
       case 'UPDATE':
         return `updated field "${field}"`;
@@ -510,24 +525,30 @@ export default function SummaryTab() {
     const visibleIds = new Set<string>((projectTickets || []).map(t => t.id));
 
     const historyEvents = (projectHistory || []).map((h) => {
-      const id = h.ticket?.id;
-      const latest = id ? ticketById.get(id) : undefined;
+      const id = h.ticket?.id || h.form?.id;
+      const latest = (h.ticket?.id && ticketById.get(h.ticket.id)) || undefined;
       const when = new Date(h.createdAt || h.updatedAt || new Date()).toISOString();
       // Normalize create text to include id and title for consistent dedupe
       const isCreate = String(h.action).toLowerCase() === 'create';
+      const formattedText = formatHistoryLine(h);
+
       const normalizedText = isCreate
-        ? formatHistoryLine(h) || `created ${id || ''}${latest?.title ? `: ${latest.title}` : (h.ticket as Ticket)?.title ? `: ${(h.ticket as Ticket).title}` : (h.ticket as Epic)?.name ? `: ${(h.ticket as Epic).name}` : ''}`.trim()
-        : formatHistoryLine(h);
+        ? formattedText || `created ${id || ''}${latest?.title ? `: ${latest.title}` : (h.ticket as Ticket)?.title ? `: ${(h.ticket as Ticket).title}` : (h.ticket as Epic)?.name ? `: ${(h.ticket as Epic).name}` : ''}`.trim()
+        : formattedText;
       return {
         id: `hist-${h.id}`,
         actor: h.author?.name || currentUser?.name || '',
         text: normalizedText,
         when,
         ticketId: id,
-        ticketTitle: latest?.title || (h.ticket as Ticket)?.title || (h.ticket as Epic)?.name,
-        status: latest?.status || (h.ticket as Ticket)?.status
+        ticketTitle: latest?.title || (h.ticket as Ticket)?.title || (h.ticket as Epic)?.name || h.form?.name,
+        status: latest?.status || (h.ticket as Ticket)?.status || (h.form ? (h.form.isActive ? 'Active' : 'Inactive') : undefined)
       };
-    }).filter(e => e.ticketId && visibleIds.has(e.ticketId));
+    }).filter(e => {
+      if (!e.ticketId) return false;
+      if (e.ticketId.startsWith('FORM-')) return true;
+      return visibleIds.has(e.ticketId);
+    });
 
     // Track which tickets have explicit CREATE history so we can drop duplicate derived "created" entries
     const createdFromHistory = new Set(

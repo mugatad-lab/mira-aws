@@ -2475,21 +2475,72 @@ function updateTicketWithAttachments(ticket: Ticket, updates: Partial<Ticket>): 
       }
   
       // Jira Actions - Forms
+      case 'UPDATE_FORM': {
+        console.log('🔧 Reducer - UPDATE_FORM action received:', action.payload);
+        
+        const existingForm = state.jiraState.forms.find(f => f.id === action.payload.id);
+        const newHistoryItem: HistoryItem | undefined = existingForm ? {
+          id: `hist-${Date.now()}`,
+          author: state.jiraState.currentUser,
+          action: HistoryAction.UPDATE_FORM,
+          form: action.payload,
+          project: action.payload.project,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        } : undefined;
+
+        const updatedForms = state.jiraState.forms.map(form =>
+          form.id === action.payload.id ? { ...action.payload, updatedAt: new Date().toISOString() } : form
+        );
+
+        return {
+          ...state,
+          jiraState: {
+            ...state.jiraState,
+            forms: updatedForms,
+            history: newHistoryItem ? [newHistoryItem, ...state.jiraState.history] : state.jiraState.history,
+          },
+        };
+      }
+
       case 'DELETE_FORM': {
         console.log('🔧 Reducer - DELETE_FORM action received:', action.payload);
-  
+
+        const formToDelete = state.jiraState.forms.find(f => f.id === action.payload);
+        const newHistoryItem: HistoryItem | undefined = formToDelete ? {
+          id: `hist-${Date.now()}`,
+          author: state.jiraState.currentUser,
+          action: HistoryAction.DELETE_FORM,
+          form: formToDelete,
+          project: formToDelete.project,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        } : undefined;
+
         return {
           ...state,
           jiraState: {
             ...state.jiraState,
             forms: state.jiraState.forms.filter(form => form.id !== action.payload),
+            history: newHistoryItem ? [newHistoryItem, ...state.jiraState.history] : state.jiraState.history,
           },
         };
       }
   
       case 'DEACTIVATE_FORM': {
         console.log('🔧 Reducer - DEACTIVATE_FORM action received:', action.payload);
-  
+
+        const formToDeactivate = state.jiraState.forms.find(f => f.id === action.payload);
+        const newHistoryItem: HistoryItem | undefined = formToDeactivate ? {
+          id: `hist-${Date.now()}`,
+          author: state.jiraState.currentUser,
+          action: HistoryAction.DEACTIVATE_FORM,
+          form: formToDeactivate,
+          project: formToDeactivate.project,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        } : undefined;
+
         return {
           ...state,
           jiraState: {
@@ -2499,13 +2550,25 @@ function updateTicketWithAttachments(ticket: Ticket, updates: Partial<Ticket>): 
                 ? { ...form, isActive: false, updatedAt: new Date().toISOString() }
                 : form
             ),
+            history: newHistoryItem ? [newHistoryItem, ...state.jiraState.history] : state.jiraState.history,
           },
         };
       }
   
       case 'ACTIVATE_FORM': {
         console.log('🔧 Reducer - ACTIVATE_FORM action received:', action.payload);
-  
+
+        const formToActivate = state.jiraState.forms.find(f => f.id === action.payload);
+        const newHistoryItem: HistoryItem | undefined = formToActivate ? {
+          id: `hist-${Date.now()}`,
+          author: state.jiraState.currentUser,
+          action: HistoryAction.ACTIVATE_FORM,
+          form: formToActivate,
+          project: formToActivate.project,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        } : undefined;
+
         return {
           ...state,
           jiraState: {
@@ -2515,6 +2578,7 @@ function updateTicketWithAttachments(ticket: Ticket, updates: Partial<Ticket>): 
                 ? { ...form, isActive: true, updatedAt: new Date().toISOString() }
                 : form
             ),
+            history: newHistoryItem ? [newHistoryItem, ...state.jiraState.history] : state.jiraState.history,
           },
         };
       }
@@ -2556,12 +2620,23 @@ function updateTicketWithAttachments(ticket: Ticket, updates: Partial<Ticket>): 
             state.uiState.formBuilder.currentForm?.id === updatedForm.id;
   
           console.log('🔧 Reducer - CREATE_FORM: Should update current form:', shouldUpdateCurrent);
+
+          const updateHistoryItem: HistoryItem = {
+            id: `hist-${Date.now()}`,
+            author: state.jiraState.currentUser,
+            action: HistoryAction.UPDATE_FORM,
+            form: updatedForm,
+            project: updatedForm.project,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
   
           return {
             ...state,
             jiraState: {
               ...state.jiraState,
               forms: updatedForms,
+              history: [updateHistoryItem, ...state.jiraState.history],
             },
             uiState: {
               ...state.uiState,
@@ -2599,12 +2674,23 @@ function updateTicketWithAttachments(ticket: Ticket, updates: Partial<Ticket>): 
             state.uiState.currentProject?.id === action.payload.project.id;
   
           console.log('🔧 Reducer - CREATE_FORM: Should set as current form:', shouldSetAsCurrent);
+
+          const newHistoryItem: HistoryItem = {
+            id: `hist-${Date.now()}`,
+            author: state.jiraState.currentUser,
+            action: HistoryAction.CREATE_FORM,
+            form: newForm,
+            project: newForm.project,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          };
   
           return {
             ...state,
             jiraState: {
               ...state.jiraState,
               forms: [...state.jiraState.forms, newForm],
+              history: [newHistoryItem, ...state.jiraState.history],
             },
             uiState: {
               ...state.uiState,

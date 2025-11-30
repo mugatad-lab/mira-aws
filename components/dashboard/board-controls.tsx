@@ -211,7 +211,7 @@ export default function BoardControls({
           <div className="flex items-center gap-2">
             
             {/* Insights Trigger */}
-            {showInsights && (
+            {/* {showInsights && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -225,7 +225,7 @@ export default function BoardControls({
               >
                 <BarChart2 className="w-4 h-4" />
               </Button>
-            )}
+            )} */}
           </div>
         </div>
       </div>
