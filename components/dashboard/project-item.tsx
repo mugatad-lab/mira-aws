@@ -126,14 +126,14 @@ export default function ProjectItem({ project, selectedProjectId }: ProjectItemP
           className="absolute right-0 mt-1 py-1 bg-white rounded-md shadow-lg border border-border-primary z-50 w-40"
           onMouseLeave={() => setShowDropdown(false)}
         >
-          {canAccessSettings && (
+          {/* {canAccessSettings && (
             <Link href={`/projects/${project.id}/settings`}>
               <div className="flex items-center px-3 py-1.5 hover:bg-neutral-50 cursor-pointer">
                 <Settings className="w-3 h-3 mr-2" />
                 <span className="text-xs">Project Settings</span>
               </div>
             </Link>
-          )}
+          )} */}
           {canManageMembers && (
             <div 
               className="flex items-center px-3 py-1.5 hover:bg-neutral-50 cursor-pointer"

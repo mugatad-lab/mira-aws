@@ -79,7 +79,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
 
       {/* Navigation Tabs */}
       <div className="flex items-center space-x-6 mt-4 border-b border-border-primary">
-        <Link href={`/projects/${projectId}/summary`}>
+        {/* <Link href={`/projects/${projectId}/summary`}>
           <Button
             variant="ghost"
             className={`${
@@ -90,7 +90,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
           >
             Summary
           </Button>
-        </Link>
+        </Link> */}
         <Link href={`/projects/${projectId}/backlog`}>
           <Button
             variant="ghost" 
@@ -115,7 +115,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
             Board
           </Button>
         </Link>
-        <Link href={`/projects/${projectId}/pages`}>
+        {/* <Link href={`/projects/${projectId}/pages`}>
         <Button
           variant="ghost"
           className={`${
@@ -126,7 +126,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
         >
           Pages
         </Button>
-        </Link>
+        </Link> */}
         <Link href={`/projects/${projectId}/calendar`}>
           <Button
             variant="ghost"
@@ -169,7 +169,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
         >
           Pages
         </Button> */}
-        <Link href={`/projects/${projectId}/forms`}>
+        {/* <Link href={`/projects/${projectId}/forms`}>
           <Button
             variant="ghost"
             className={`${
@@ -180,15 +180,8 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
           >
             Forms
           </Button>
-        </Link>
-        {/* <Button
-          variant="ghost"
-          className="text-text-secondary hover:text-primary-400 hover:bg-neutral-50 rounded-sm pb-3 px-2 text-sm font-medium"
-          >
-          List
-          </Button> */}
-
-        {/* Dynamically added tabs */}
+        </Link> */}
+   
         {customTabs.includes('Archived work items') && (
           <Link href={`/projects/${projectId}/archived`}>
             <Button
@@ -203,7 +196,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
             </Button>
           </Link>
         )}
-          <Link href={`/projects/${projectId}/all-work`}>
+          {/* <Link href={`/projects/${projectId}/all-work`}>
             <Button
               variant="ghost"
               className={`${
@@ -214,7 +207,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
             >
               All work
             </Button>
-          </Link>
+          </Link> */}
 
         {/* Plus dropdown: only show when Archived work items tab is not present */}
         {showArchivedOption && (
