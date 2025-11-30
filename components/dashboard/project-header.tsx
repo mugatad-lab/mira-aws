@@ -162,14 +162,14 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
           </Link>
         )}
         
-        {/* Pages button commented out for now */}
+        {/* Pages button commented out for now because it's not used in the prompts */}
         {/* <Button
           variant="ghost"
           className="text-text-secondary hover:text-primary-400 hover:bg-neutral-50 rounded-sm pb-3 px-2 text-sm font-medium"
         >
           Pages
         </Button> */}
-        {/* <Link href={`/projects/${projectId}/forms`}>
+        <Link href={`/projects/${projectId}/forms`}>
           <Button
             variant="ghost"
             className={`${
@@ -180,7 +180,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
           >
             Forms
           </Button>
-        </Link> */}
+        </Link>
    
         {customTabs.includes('Archived work items') && (
           <Link href={`/projects/${projectId}/archived`}>
@@ -196,7 +196,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
             </Button>
           </Link>
         )}
-          {/* <Link href={`/projects/${projectId}/all-work`}>
+          <Link href={`/projects/${projectId}/all-work`}>
             <Button
               variant="ghost"
               className={`${
@@ -207,7 +207,7 @@ export default function ProjectHeader({ activeTab = 'board', projectName = 'TLC-
             >
               All work
             </Button>
-          </Link> */}
+          </Link>
 
         {/* Plus dropdown: only show when Archived work items tab is not present */}
         {showArchivedOption && (
