@@ -38,7 +38,7 @@ import {
 import { initialJiraState } from "./ini-jira-state";
 import { initialUIState } from "./ini-ui-state";
 
-import { appReducer } from "./appReducer";
+import { appReducer, useAppReducer } from "./appReducer";
 import {
   AutoSyncMiddleware,
   getOrCreateRunId,
@@ -110,17 +110,8 @@ export function loadAppState(): AppState | null {
 const STORAGE_KEY = "appState";
 
 // Persistent reducer wrapper that saves to localStorage
-const persistentReducer = (reducer: typeof appReducer) => {
-  return (state: AppState, action: AppAction): AppState => {
-    const newState = reducer(state, action);
-    try {
-      saveAppState(newState);
-    } catch (error) {
-      console.warn("Failed to save state to localStorage:", error);
-    }
-    return newState;
-  };
-};
+// Persistent reducer wrapper removed in favor of useEffect in provider
+// because we are now using a custom hook useAppReducer which manages the reducer internally
 
 // Context
 const AppStateContext = createContext<{
@@ -131,13 +122,21 @@ const AppStateContext = createContext<{
 // Provider
 export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   const savedState = loadAppState();
-  const [state, originalDispatch] = useReducer(
-    persistentReducer(appReducer),
+  const { state, dispatch: originalDispatch } = useAppReducer(
     savedState || initialState
   );
 
+  // Persistence effect
+  useEffect(() => {
+    try {
+      saveAppState(state);
+    } catch (error) {
+      console.warn("Failed to save state to localStorage:", error);
+    }
+  }, [state]);
+
   // API Hooks Hijack
-  const { data: apiTickets } = useGetTicketsQuery();
+  const { data: apiTickets = { tickets: [], total: 0 } } = useGetTicketsQuery();
 
   // Derived state merging API data
   const derivedState: AppState = {
@@ -145,7 +144,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     jiraState: {
       ...state.jiraState,
       // If API returns data, use it. Otherwise fallback to local state (which might be initial or saved)
-      tickets: apiTickets || state.jiraState.tickets,
+      tickets: apiTickets?.tickets,
     },
   };
 
@@ -181,35 +180,36 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     [originalDispatch]
   );
 
-  // Initialize auto-sync middleware
-  useEffect(() => {
-    const existingState = loadAppState();
-    if (!existingState) {
-      saveAppState(initialState);
-    }
+  // // Initialize auto-sync middleware
+  // useEffect(() => {
+  //   // const existingState = loadAppState();
+  //   // if (!existingState) {
+  //   //   saveAppState(initialState);
+  //   // }
 
-    const runId = getOrCreateRunId();
-    if (runId) {
-      console.log("Initializing auto-sync middleware for run:", runId);
+  //   const runId = getOrCreateRunId();
+  //   if (runId) {
+  //     console.log("Initializing auto-sync middleware for run:", runId);
 
-      const autoSync = new AutoSyncMiddleware({
-        runId,
-        syncDebounceMs: 1000,
-        enableLogging: true,
-      });
+  //     const autoSync = new AutoSyncMiddleware({
+  //       runId,
+  //       syncDebounceMs: 1000,
+  //       enableLogging: true,
+  //     });
 
-      autoSyncRef.current = autoSync;
+  //     autoSyncRef.current = autoSync;
 
-      // Initial sync with current state (not initial state)
-      setTimeout(() => {
-        if (autoSync) {
-          autoSync.initialSync(stateRef.current);
-        }
-      }, 1000);
-    } else {
-      console.log("No run ID found, auto-sync disabled");
-    }
-  }, []);
+  //     // Initial sync with current state (not initial state)
+  //     setTimeout(() => {
+  //       if (autoSync) {
+  //         autoSync.initialSync(stateRef.current);
+  //       }
+  //     }, 1000);
+  //   } else {
+  //     console.log("No run ID found, auto-sync disabled");
+  //   }
+  // }, []);
+
 
   return (
     <AppStateContext.Provider

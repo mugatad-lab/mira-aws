@@ -19,14 +19,16 @@ import {
   StatusCategory,
   UserRole,
   type Epic,
-  type TicketPriority,
+  TicketPriority,
   TicketType,
   PageStatus,
   type Vote,
 } from "./types";
 import { initialJiraState } from "./ini-jira-state";
 import { initialUIState } from "./ini-ui-state";
+import * as React from "react";
 import { useCreateTicketMutation } from "./apis/tickets/mutations";
+// import { createTicket } from "./apis/tickets/ticket";
 
 // Initial states are imported from separate files
 
@@ -70,7 +72,7 @@ function updateTicketWithAttachments(
 }
 
 // Unified App Reducer
-const appReducer = (state: AppState, action: AppAction): AppState => {
+const reducer = (state: AppState, action: AppAction): AppState => {
   switch (action.type) {
     // UI Actions - Sidebar
     case "TOGGLE_SIDEBAR":
@@ -860,22 +862,40 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     }
     case "CREATE_TICKET": {
       const finalStatus = action.payload.status || StatusCategory.Todo;
-      const { mutateAsync: createTicket } = useCreateTicketMutation();
+      // Mutation handled in useAppReducer hook
 
       // Generate project-specific ticket ID
       const projectTickets = state.jiraState.tickets.filter(
         (t) => t.projectId === action.payload.projectId
       );
 
+      const {
+        title,
+        description,
+        type,
+        priority,
+        assignee,
+        reporter,
+        projectId,
+        boardId,
+        sprintId,
+        status,
+        storyPoints,
+        dueDate,
+        startDate,
+        labels,
+        parentId,
+      } = action.payload;
+
       const newTicket: Ticket = {
         id: `TICKET-${projectTickets.length + 1}`,
-        title: action.payload.title,
-        description: action.payload.description || "", // Default to empty string if not provided
-        type: action.payload.type,
-        status: finalStatus,
-        priority: action.payload.priority,
-        assignee: action.payload.assignee,
-        reporter: action.payload.reporter ||
+        title,
+        description: description || "", // Default to empty string if not provided
+        type,
+        status: status || StatusCategory.Todo,
+        priority,
+        assignee,
+        reporter: reporter ||
           state.jiraState.users[0] || {
             id: "USER-1",
             name: "Default User",
@@ -887,16 +907,16 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           },
-        labels: action.payload.labels || [],
-        parentId: action.payload.parentId,
+        labels,
+        parentId,
         subtasks: [],
         teams: [],
-        storyPoints: action.payload.storyPoints,
-        dueDate: action.payload.dueDate,
-        startDate: action.payload.startDate,
-        boardId: action.payload.boardId,
-        sprintId: action.payload.sprintId,
-        projectId: action.payload.projectId,
+        storyPoints,
+        dueDate,
+        startDate,
+        boardId,
+        sprintId,
+        projectId,
         timeSpent: 0,
         timeEstimate: 0,
         isArchived: false,
@@ -922,7 +942,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      
 
       // Update parent ticket's subtasks array if this is a subtask
       let updatedTickets = [...state.jiraState.tickets, newTicket];
@@ -3548,4 +3567,61 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
   }
 };
 
-export { appReducer };
+export const useAppReducer = (initialState: AppState) => {
+  const [state, baseDispatch] = React.useReducer(reducer, initialState);
+  const { mutateAsync: createTicket } = useCreateTicketMutation();
+
+  const dispatch = async (action: AppAction) => {
+    if (action.type === "CREATE_TICKET") {
+      const {
+        title,
+        description,
+        type,
+        priority,
+        assignee,
+        reporter,
+        projectId,
+        boardId,
+        sprintId,
+        status,
+        storyPoints,
+        dueDate,
+        startDate,
+        labels,
+        parentId,
+      } = action.payload;
+
+      const apiPayload = {
+        title,
+        description,
+        type,
+        priority: priority ?? TicketPriority.Medium,
+        assignee_id: 1,
+        reporter_id: 2,
+        project_id: 1,
+        board_id: 1,
+        sprint_id: 1,
+        parent_id: parentId,
+        story_points: storyPoints,
+        due_date: dueDate,
+        start_date: startDate,
+        labelIds: labels?.map((l) => l.id),
+        summary: "",
+        status: status ?? StatusCategory.InProgress,
+      };
+
+      await createTicket(apiPayload);
+      /**
+       * TODO
+       * - Update parent ticket's subtasks array if this is a subtask through API
+       
+       */
+    }
+
+    baseDispatch(action);
+  };
+
+  return { state, dispatch };
+};
+
+export { reducer as appReducer };

@@ -8,7 +8,7 @@ export const ticketKeys = {
 
   // 2. Lists are children of 'all'
   lists: (filters?: Record<string, string>) =>
-    [...ticketKeys.all, "list", "deleted", { filters }] as const,
+    [...ticketKeys.all, "list", { filters }] as const,
 
   // 3. Details are children of 'all'
   get: (id: number | string | null) =>
