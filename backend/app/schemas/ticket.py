@@ -68,3 +68,11 @@ class TicketListResponse(BaseModel):
     tickets: List[TicketRead]
     total: int
 
+
+class TicketMoveRequest(BaseModel):
+    """Schema for moving a ticket."""
+    ticket_id: int
+    board_id: Optional[int] = None
+    sprint_id: Optional[int] = None
+    rank: Optional[str] = None
+

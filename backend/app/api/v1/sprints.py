@@ -13,15 +13,19 @@ from app.schemas.sprint import SprintCreate, SprintUpdate, SprintRead, SprintLis
 router = APIRouter()
 
 
-@router.get("/boards/{board_id}/sprints", response_model=SprintListResponse)
-def list_sprints_for_board(
-    board_id: int,
+@router.get("/sprints", response_model=SprintListResponse)
+def list_sprints(
+    board_id: Optional[int] = Query(None, alias="boardId", description="Filter by board ID"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
-    """List sprints for a specific board."""
-    query = db.query(Sprint).filter(Sprint.board_id == board_id)
+    """List sprints with optional filters."""
+    query = db.query(Sprint)
+    
+    if board_id:
+        query = query.filter(Sprint.board_id == board_id)
+    
     total = query.count()
     sprints = query.offset(skip).limit(limit).all()
     
@@ -37,12 +41,10 @@ def get_sprint(sprint_id: int, db: Session = Depends(get_db)):
     return sprint
 
 
-@router.post("/boards/{board_id}/sprints", response_model=SprintRead, status_code=201)
-def create_sprint(board_id: int, sprint_data: SprintCreate, db: Session = Depends(get_db)):
-    """Create a new sprint for a board."""
-    # Override board_id from path
+@router.post("/sprints", response_model=SprintRead, status_code=201)
+def create_sprint(sprint_data: SprintCreate, db: Session = Depends(get_db)):
+    """Create a new sprint."""
     sprint_dict = sprint_data.model_dump()
-    sprint_dict["board_id"] = board_id
     
     sprint = Sprint(**sprint_dict)
     db.add(sprint)
@@ -67,8 +69,8 @@ def update_sprint(sprint_id: int, sprint_data: SprintUpdate, db: Session = Depen
     return sprint
 
 
-@router.post("/sprints/{sprint_id}/start", response_model=SprintRead)
-def start_sprint(sprint_id: int, db: Session = Depends(get_db)):
+@router.post("/sprints/start", response_model=SprintRead)
+def start_sprint(sprint_id: int = Query(..., description="Sprint ID to start"), db: Session = Depends(get_db)):
     """Start a sprint."""
     sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
     if not sprint:
@@ -85,8 +87,8 @@ def start_sprint(sprint_id: int, db: Session = Depends(get_db)):
     return sprint
 
 
-@router.post("/sprints/{sprint_id}/complete", response_model=SprintRead)
-def complete_sprint(sprint_id: int, db: Session = Depends(get_db)):
+@router.post("/sprints/complete", response_model=SprintRead)
+def complete_sprint(sprint_id: int = Query(..., description="Sprint ID to complete"), db: Session = Depends(get_db)):
     """Complete a sprint."""
     sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
     if not sprint:
