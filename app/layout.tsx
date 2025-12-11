@@ -2,18 +2,19 @@ import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
-import { AppStateProvider } from '@/hooks/use-app-state';
-import { ClientOnly } from '@/components/ui/client-only';
-import { Toaster } from '@/components/ui/toaster';
-import PointerEventsGuard from '@/components/ui/pointer-events-guard';
+import { AppStateProvider } from "@/hooks/use-app-state";
+import { ClientOnly } from "@/components/ui/client-only";
+import { Toaster } from "@/components/ui/toaster";
+import PointerEventsGuard from "@/components/ui/pointer-events-guard";
+import { QueryProvider } from "@/providers/query-provider";
 
 export const metadata: Metadata = {
   title: "Mira",
   description: "Mira",
   icons: {
-    icon: '/favicon.svg',
-    shortcut: '/favicon.svg',
-    apple: '/favicon.svg',
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
   },
 };
 
@@ -106,12 +107,20 @@ html {
         />
       </head>
       <body suppressHydrationWarning>
-        <ClientOnly fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
-          <AppStateProvider>
-            {children}
-            <Toaster />
-            <PointerEventsGuard />
-          </AppStateProvider>
+        <ClientOnly
+          fallback={
+            <div className="flex h-screen items-center justify-center">
+              Loading...
+            </div>
+          }
+        >
+          <QueryProvider>
+            <AppStateProvider>
+              {children}
+              <Toaster />
+              <PointerEventsGuard />
+            </AppStateProvider>
+          </QueryProvider>
         </ClientOnly>
       </body>
     </html>
