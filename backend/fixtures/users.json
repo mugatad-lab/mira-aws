@@ -1,0 +1,33 @@
+[
+  {
+    "id": 1,
+    "email": "john.doe@example.com",
+    "display_name": "John Doe",
+    "avatar_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png?20150327203541",
+    "role": "admin",
+    "time_zone": "America/New_York",
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": 2,
+    "email": "jane.smith@example.com",
+    "display_name": "Jane Smith",
+    "avatar_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png?20150327203541",
+    "role": "member",
+    "time_zone": "America/Los_Angeles",
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": 3,
+    "email": "mike.johnson@example.com",
+    "display_name": "Mike Johnson",
+    "avatar_url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png?20150327203541",
+    "role": "member",
+    "time_zone": "America/Chicago",
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  }
+]
+

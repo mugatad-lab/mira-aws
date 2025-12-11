@@ -1,0 +1,32 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mira-backend:latest
+    container_name: mira-backend
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Mount databases directory for persistence
+      - ../databases:/app/databases
+      # Mount logs directory
+      - ./logs:/app/logs
+      # Mount fixtures as read-only for seeding
+      - ./fixtures:/app/fixtures:ro
+      # Mount source code for hot reload (development)
+      - ./app:/app/app
+    ports:
+      - "8880:8880"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8880/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+volumes:
+  databases:
+  logs:
+

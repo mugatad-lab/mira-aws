@@ -1,0 +1,50 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mira-backend
+    ports:
+      - "8880:8880"
+    volumes:
+      # Mount databases directory to persist data
+      - ./databases:/app/databases
+      # Mount logs directory
+      - ./backend/logs:/app/logs
+      # Mount source code for hot reload (development)
+      - ./backend/app:/app/app
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8880/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks:
+      - mira-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mira-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8880
+      - NODE_ENV=production
+      - PORT=5173
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - mira-network
+
+networks:
+  mira-network:
+    driver: bridge
+
+volumes:
+  databases:
+  logs:

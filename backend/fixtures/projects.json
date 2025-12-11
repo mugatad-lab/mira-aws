@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1,
+    "organization_id": 1,
+    "team_id": 1,
+    "key": "MIRA",
+    "name": "Mira Project Management",
+    "description": "Main project management tool",
+    "status": "active",
+    "lead_id": 1,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": 2,
+    "organization_id": 1,
+    "team_id": 2,
+    "key": "API",
+    "name": "API Development",
+    "description": "Backend API development",
+    "status": "active",
+    "lead_id": 3,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  }
+]
+
