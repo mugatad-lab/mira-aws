@@ -262,9 +262,9 @@ export default function CreateTicketModal({
   const filteredTicketsForLinking = availableTicketsForLinking.filter(
     (t) =>
       t.title
-        .toLowerCase()
+        ?.toLowerCase()
         .includes(linkedWorkItemsSearchValue.toLowerCase()) ||
-      t.id.toLowerCase().includes(linkedWorkItemsSearchValue.toLowerCase())
+      t.id == linkedWorkItemsSearchValue.toLowerCase()
   );
 
   // Helper function to generate user color
@@ -2125,7 +2125,9 @@ export default function CreateTicketModal({
                                   <div className="flex items-center justify-between">
                                     <span className="text-xs text-gray-600">
                                       {linkedWorkItems.length} item
-                                      {linkedWorkItems.length !== 1 ? "s" : ""}{" "}
+                                      {linkedWorkItems.length !== 1
+                                        ? "s"
+                                        : ""}{" "}
                                       selected
                                     </span>
                                   </div>

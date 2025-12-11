@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { type DragEvent } from 'react';
-import { type Ticket, TicketType } from '@/hooks/types';
-import KanbanColumn from './kanban-column';
-import AddColumnButton from './add-column-button';
+import { type DragEvent } from "react";
+import { type Ticket, TicketType } from "@/hooks/types";
+import KanbanColumn from "./kanban-column";
+import AddColumnButton from "./add-column-button";
 
 interface KanbanBoardProps {
   columns: Array<{
@@ -53,10 +53,7 @@ export default function KanbanBoard({
   canDragDrop = true,
 }: KanbanBoardProps) {
   return (
-    <div 
-      className="flex-1 bg-white overflow-auto"
-      onDragOver={onDragOver}
-    >
+    <div className="flex-1 bg-white overflow-auto" onDragOver={onDragOver}>
       <div className="flex gap-6 p-6">
         {columns.map((column) => (
           <KanbanColumn
@@ -85,4 +82,4 @@ export default function KanbanBoard({
       </div>
     </div>
   );
-} 
+}
