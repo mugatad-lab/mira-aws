@@ -6,6 +6,8 @@ from typing import Optional
 
 from app.database import get_db
 from app.models.team import Team, TeamMember
+from app.models.project import Project
+from app.models.user import User
 from app.schemas.team import (
     TeamCreate,
     TeamUpdate,
@@ -13,6 +15,10 @@ from app.schemas.team import (
     TeamListResponse,
     TeamMemberCreate,
     TeamMemberRead,
+    TeamDetailRead,
+    TeamMemberSummary,
+    TeamProjectSummary,
+    TeamProjectAddRequest,
 )
 
 router = APIRouter()
@@ -41,13 +47,47 @@ def list_teams(
     return TeamListResponse(teams=teams, total=total)
 
 
-@router.get("/teams/{team_id}", response_model=TeamRead)
+@router.get("/teams/{team_id}", response_model=TeamDetailRead)
 def get_team(team_id: int, db: Session = Depends(get_db)):
-    """Get a single team by ID."""
+    """Get a single team by ID with members, projects, and tickets."""
     team = db.query(Team).filter(Team.id == team_id).first()
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
-    return team
+    
+    # Get team members with user details
+    members = []
+    for member in team.members:
+        user = db.query(User).filter(User.id == member.user_id).first()
+        if user:
+            members.append(TeamMemberSummary(
+                id=user.id,
+                name=user.display_name,
+                email=user.email
+            ))
+    
+    # Get team projects
+    projects = []
+    for project in team.projects:
+        projects.append(TeamProjectSummary(
+            id=project.id,
+            name=project.name
+        ))
+    
+    # Build response
+    team_dict = {
+        "id": team.id,
+        "name": team.name,
+        "description": team.description,
+        "organization_id": team.organization_id,
+        "default_project_id": team.default_project_id,
+        "created_at": team.created_at,
+        "updated_at": team.updated_at,
+        "members": members,
+        "projects": projects,
+        "tickets": []  # Empty for now, can be enhanced later
+    }
+    
+    return TeamDetailRead(**team_dict)
 
 
 @router.post("/teams", response_model=TeamRead, status_code=201)
@@ -128,6 +168,58 @@ def remove_team_member(
         raise HTTPException(status_code=404, detail="Team member not found")
     
     db.delete(member)
+    db.commit()
+    return None
+
+
+@router.post("/teams/{team_id}/projects", response_model=TeamProjectSummary, status_code=201)
+def add_project_to_team(
+    team_id: int,
+    project_data: TeamProjectAddRequest,
+    db: Session = Depends(get_db),
+):
+    """Add a project to a team."""
+    # Verify team exists
+    team = db.query(Team).filter(Team.id == team_id).first()
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Verify project exists
+    project = db.query(Project).filter(Project.id == project_data.project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Check if project already belongs to this team
+    if project.team_id == team_id:
+        raise HTTPException(status_code=400, detail="Project already belongs to this team")
+    
+    # Assign project to team
+    project.team_id = team_id
+    db.commit()
+    db.refresh(project)
+    
+    return TeamProjectSummary(id=project.id, name=project.name)
+
+
+@router.delete("/teams/{team_id}/projects/{project_id}", status_code=204)
+def remove_project_from_team(
+    team_id: int,
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    """Remove a project from a team."""
+    # Verify team exists
+    team = db.query(Team).filter(Team.id == team_id).first()
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Verify project exists and belongs to this team
+    project = db.query(Project).filter(Project.id == project_id, Project.team_id == team_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found or does not belong to this team")
+    
+    # Remove project from team
+    project.team_id = None
     db.commit()
     return None
 

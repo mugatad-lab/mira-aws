@@ -1,6 +1,6 @@
 """Ticket schemas."""
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 from typing import Optional, List
 from datetime import datetime
 from app.models.enums import TicketStatus, TicketType, Priority
@@ -58,8 +58,16 @@ class TicketRead(TicketBase):
     rank: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+    title: Optional[str] = None  # Alias for summary to match frontend expectations
     
     model_config = ConfigDict(from_attributes=True)
+    
+    @model_validator(mode='after')
+    def set_title_from_summary(self):
+        """Set title from summary if not provided."""
+        if self.title is None:
+            self.title = self.summary
+        return self
 
 
 class TicketListResponse(BaseModel):

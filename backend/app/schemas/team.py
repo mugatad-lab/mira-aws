@@ -66,3 +66,38 @@ class TeamMemberRead(BaseModel):
     
     model_config = ConfigDict(from_attributes=True)
 
+
+class TeamMemberSummary(BaseModel):
+    """Simplified team member schema for team details."""
+    
+    id: int
+    name: str
+    email: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TeamProjectSummary(BaseModel):
+    """Simplified project schema for team details."""
+    
+    id: int
+    name: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TeamDetailRead(TeamRead):
+    """Enhanced team schema with members, projects, and tickets."""
+    
+    members: List[TeamMemberSummary] = []
+    projects: List[TeamProjectSummary] = []
+    tickets: List = []  # Will be empty for now, can be enhanced later
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TeamProjectAddRequest(BaseModel):
+    """Schema for adding a project to a team."""
+    
+    project_id: int
+
