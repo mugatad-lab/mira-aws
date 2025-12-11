@@ -3,21 +3,18 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import Optional
-from pydantic import BaseModel
 
 from app.database import get_db
 from app.models.ticket import Ticket
 from app.models.project import Project
 from app.models.enums import TicketStatus
-from app.schemas.ticket import TicketCreate, TicketUpdate, TicketRead, TicketListResponse
-
-
-class TicketMoveRequest(BaseModel):
-    """Schema for moving a ticket."""
-    ticket_id: int
-    board_id: Optional[int] = None
-    sprint_id: Optional[int] = None
-    rank: Optional[str] = None
+from app.schemas.ticket import (
+    TicketCreate,
+    TicketUpdate,
+    TicketRead,
+    TicketListResponse,
+    TicketMoveRequest,
+)
 
 router = APIRouter()
 
