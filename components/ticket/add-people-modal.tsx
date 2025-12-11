@@ -101,6 +101,7 @@ export default function AddPeopleModal({ isOpen, onClose, project }: AddPeopleMo
           const newUser: User = {
             id: nextUserId,
             name: selectedUser.name,
+            display_name: selectedUser.name,
             email: selectedUser.email,
             avatar: selectedUser.avatar || '/placeholder-user.jpg',
             initials: selectedUser.initials || makeInitials(selectedUser.name),

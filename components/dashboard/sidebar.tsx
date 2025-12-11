@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
   Star,
   FileText,
@@ -24,12 +24,12 @@ import {
   Settings,
   Users,
   ExternalLink,
-} from 'lucide-react';
-import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
-import { useAppState } from '@/hooks/use-app-state';
-import ProjectItem from './project-item';
-import StarredProject from './starred-project';
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter, usePathname } from "next/navigation";
+import { useAppState } from "@/hooks/use-app-state";
+import ProjectItem from "./project-item";
+import StarredProject from "./starred-project";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -39,40 +39,51 @@ export default function Sidebar({ collapsed }: SidebarProps) {
   const [projectsExpanded, setProjectsExpanded] = useState(true); // Default expanded
   const [projectsHovered, setProjectsHovered] = useState(false);
   const { state, dispatch } = useAppState();
-  const selectedProjectId = state.uiState.currentProject?.id || 'PRJ-1';
-  const project = state.uiState.currentProject || state.jiraState.projects.find(p => p.id === selectedProjectId) || null;
+  const selectedProjectId = state.uiState.currentProject?.id || "PRJ-1";
+  const project =
+    state.uiState.currentProject ||
+    state.jiraState.projects.find((p) => p.id === selectedProjectId) ||
+    null;
   const projects = state.jiraState.projects;
   const isProjectsLoading = state.uiState.loading.projects;
   const router = useRouter();
   const pathname = usePathname();
-  
+
   // Extract current project ID from path if available
-  const pathSegments = pathname.split('/');
-  const projectPathIndex = pathSegments.findIndex(segment => segment === 'projects');
-  const pathProjectId = projectPathIndex >= 0 && pathSegments.length > projectPathIndex + 1 ? 
-    pathSegments[projectPathIndex + 1] : 
-    null;
-    
+  const pathSegments = pathname.split("/");
+  const projectPathIndex = pathSegments.findIndex(
+    (segment) => segment === "projects"
+  );
+  const pathProjectId =
+    projectPathIndex >= 0 && pathSegments.length > projectPathIndex + 1
+      ? pathSegments[projectPathIndex + 1]
+      : null;
+
   // Sync the AppState current project with the URL when the path changes
   useEffect(() => {
     if (pathProjectId && pathProjectId !== selectedProjectId) {
-      const proj = projects.find(p => p.id === pathProjectId) || null;
-      dispatch({ type: 'SET_CURRENT_PROJECT', payload: proj });
+      const proj = projects.find((p) => p.id === pathProjectId) || null;
+      dispatch({ type: "SET_CURRENT_PROJECT", payload: proj });
     }
   }, [pathname, dispatch, pathProjectId, selectedProjectId, projects]);
 
   // If on home page and no current project, default to the most recently created project
   useEffect(() => {
-    if (!pathProjectId && !state.uiState.currentProject && projects.length > 0) {
+    if (
+      !pathProjectId &&
+      !state.uiState.currentProject &&
+      projects.length > 0
+    ) {
       const lastProject = projects[projects.length - 1];
-      dispatch({ type: 'SET_CURRENT_PROJECT', payload: lastProject });
+      dispatch({ type: "SET_CURRENT_PROJECT", payload: lastProject });
     }
   }, [pathProjectId, state.uiState.currentProject, projects, dispatch]);
 
   return (
     <div
-      className={`${collapsed ? 'w-0' : 'w-64'
-        } border-r border-border-primary bg-white transition-all duration-300 overflow-hidden flex-shrink-0`}
+      className={`${
+        collapsed ? "w-0" : "w-64"
+      } border-r border-border-primary bg-white transition-all duration-300 overflow-hidden flex-shrink-0`}
     >
       <div className="p-4 flex flex-col h-full overflow-y-auto">
         {/* Global Navigation */}
@@ -132,9 +143,25 @@ export default function Sidebar({ collapsed }: SidebarProps) {
                 onMouseLeave={() => setProjectsHovered(false)}
               >
                 <div className="flex items-center w-full">
-                  <Folder className={`w-4 h-4 mr-2 ${(projectsHovered || projectsExpanded) ? 'opacity-0 absolute' : 'opacity-100'}`} />
-                  <div className={`w-4 h-4 mr-2 ${(projectsHovered || projectsExpanded) ? 'opacity-100' : 'opacity-0 absolute'}`}>
-                    {projectsExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  <Folder
+                    className={`w-4 h-4 mr-2 ${
+                      projectsHovered || projectsExpanded
+                        ? "opacity-0 absolute"
+                        : "opacity-100"
+                    }`}
+                  />
+                  <div
+                    className={`w-4 h-4 mr-2 ${
+                      projectsHovered || projectsExpanded
+                        ? "opacity-100"
+                        : "opacity-0 absolute"
+                    }`}
+                  >
+                    {projectsExpanded ? (
+                      <ChevronDown className="w-4 h-4" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4" />
+                    )}
                   </div>
                   <span>Projects</span>
                 </div>
@@ -158,7 +185,11 @@ export default function Sidebar({ collapsed }: SidebarProps) {
                     <MoreHorizontal className="w-4 h-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="right" align="start" className="w-56">
+                <DropdownMenuContent
+                  side="right"
+                  align="start"
+                  className="w-56"
+                >
                   <Link href="/projects/manage">
                     <DropdownMenuItem className="cursor-pointer">
                       <Settings className="w-4 h-4 mr-2" />
@@ -168,24 +199,28 @@ export default function Sidebar({ collapsed }: SidebarProps) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-            
+
             {projectsExpanded && (
               <div className="ml-6 mt-1">
                 <div className="text-xs text-text-tertiary tracking-wide mb-2 ml-2">
                   Recent
                 </div>
                 {isProjectsLoading ? (
-                  <div className="text-xs text-text-tertiary py-1 px-2">Loading projects...</div>
+                  <div className="text-xs text-text-tertiary py-1 px-2">
+                    Loading projects...
+                  </div>
                 ) : projects && projects.length > 0 ? (
                   projects.map((project) => (
-                    <ProjectItem 
-                      key={project.id} 
-                      project={project} 
-                      selectedProjectId={selectedProjectId} 
+                    <ProjectItem
+                      key={project.id}
+                      project={project}
+                      selectedProjectId={selectedProjectId}
                     />
                   ))
                 ) : (
-                  <div className="text-xs text-text-tertiary py-1 px-2">No projects found</div>
+                  <div className="text-xs text-text-tertiary py-1 px-2">
+                    No projects found
+                  </div>
                 )}
               </div>
             )}
@@ -205,7 +240,7 @@ export default function Sidebar({ collapsed }: SidebarProps) {
             Starred
           </Button> */}
 
-                    {/* Show selected project in the starred section */}
+          {/* Show selected project in the starred section */}
           {/* {!isProjectsLoading && project && (
             <StarredProject project={project} projectId={selectedProjectId} />
           )} */}
@@ -224,6 +259,15 @@ export default function Sidebar({ collapsed }: SidebarProps) {
             >
               <Users className="w-4 h-4 mr-2" />
               Teams
+            </Button>
+          </Link>
+          <Link href={"/users"}>
+            <Button
+              variant="ghost"
+              className="w-full justify-start text-text-secondary hover:bg-neutral-50 hover:text-primary-400 px-2 py-1.5 h-8 rounded-sm"
+            >
+              <User className="w-4 h-4 mr-2" />
+              Users
             </Button>
           </Link>
           {/* <Button
@@ -268,4 +312,4 @@ export default function Sidebar({ collapsed }: SidebarProps) {
       </div>
     </div>
   );
-} 
+}

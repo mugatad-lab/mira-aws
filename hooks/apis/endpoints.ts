@@ -17,4 +17,23 @@ export const ENDPOINTS = {
     weblinks: (id: string) => `/tickets/${id}/weblinks`,
     votes: (id: string) => `/tickets/${id}/votes`,
   },
+  teams: {
+    all: "/teams",
+    create: "/teams",
+    get: (id: string) => `/teams/${id}`,
+    update: (id: string) => `/teams/${id}`,
+    delete: (id: string) => `/teams/${id}`,
+    members: (id: string) => `/teams/${id}/members`,
+    member: (id: string, userId: string) => `/teams/${id}/members/${userId}`,
+    projects: (id: string) => `/teams/${id}/projects`,
+    project: (id: string, projectId: string) =>
+      `/teams/${id}/projects/${projectId}`,
+  },
+  users: {
+    all: "/users",
+    create: "/users",
+    get: (id: string) => `/users/${id}`,
+    update: (id: string) => `/users/${id}`,
+    delete: (id: string) => `/users/${id}`,
+  },
 };

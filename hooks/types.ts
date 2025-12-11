@@ -129,6 +129,7 @@ export interface BaseEntity {
 // Users
 export interface User extends BaseEntity {
   name: string;
+  display_name: string;
   email: string;
   avatar: string;
   initials: string;
@@ -491,6 +492,32 @@ export interface CreateTicketRequest {
   attachments?: File[]; // Support for file attachments
   customFieldValues?: Record<string, any>; // Store values for custom form fields
   summary?: string;
+}
+
+export interface CreateTeamRequest {
+  name: string;
+  description?: string;
+  memberIds?: string[];
+  projectIds?: string[];
+}
+
+export interface UpdateTeamRequest {
+  name?: string;
+  description?: string;
+}
+
+export interface CreateUserRequest {
+  name: string;
+  display_name: string;
+  email: string;
+  role?: string;
+  avatar?: string;
+}
+
+export interface UpdateUserRequest {
+  name?: string;
+  role?: string;
+  isActive?: boolean;
 }
 
 // App State Types
@@ -1166,6 +1193,21 @@ export type AppAction =
   | { type: "DELETE_CUSTOM_FIELD"; payload: string }
   | { type: "GET_PROJECT_CUSTOM_FIELDS"; payload: string }
   | { type: "ADD_AVAILABLE_FIELD_TYPE"; payload: Omit<FieldTypeOption, "icon"> }
+
+  // Jira Actions - Users
+  | { type: "SET_USERS"; payload: User[] }
+  | { type: "ADD_USER"; payload: User }
+  | { type: "UPDATE_USER"; payload: User }
+  | { type: "DELETE_USER"; payload: string }
+  | {
+      type: "CREATE_USER";
+      payload: {
+        name: string;
+        email: string;
+        role?: string;
+        avatar?: string;
+      };
+    }
 
   // Jira Actions - Epics
   | { type: "SET_EPICS"; payload: Epic[] }

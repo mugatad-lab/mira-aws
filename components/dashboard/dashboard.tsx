@@ -17,6 +17,7 @@ interface JiraReplicaProps {
 
 export default function JiraReplica({ projectId }: JiraReplicaProps) {
   const { dispatch, state } = useAppState();
+  console.log({ state });
   const pathname = usePathname();
 
   // Check if this is the root/home page

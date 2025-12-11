@@ -1,214 +1,242 @@
-import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { X, MoreHorizontal } from 'lucide-react'
-import { useAppState } from "@/hooks/use-app-state"
-import { UserRole } from "@/hooks/types"
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { X, MoreHorizontal } from "lucide-react";
+import { useAppState } from "@/hooks/use-app-state";
+import { UserRole } from "@/hooks/types";
 
 interface AddPeopleModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onAddPeople: (peopleData: {
-    emails: string[]
-    project: string
-    source?: 'manual' | 'google' | 'slack' | 'microsoft'
-  }) => void
-  teamId?: string
+    emails: string[];
+    project: string;
+    source?: "manual" | "google" | "slack" | "microsoft";
+  }) => void;
+  teamId?: string;
 }
 
-export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }: AddPeopleModalProps) {
-  const { state, dispatch } = useAppState()
-  const { users, teams } = state.jiraState
-  
-  const [selectedUsers, setSelectedUsers] = useState<any[]>([])
-  const [currentInput, setCurrentInput] = useState("")
-  const [selectedTeam, setSelectedTeam] = useState("")
-  const [showUserDropdown, setShowUserDropdown] = useState(false)
-  const [filteredUsers, setFilteredUsers] = useState(users)
+export function AddPeopleModal({
+  open,
+  onOpenChange,
+  onAddPeople,
+  teamId = "",
+}: AddPeopleModalProps) {
+  const { state, dispatch } = useAppState();
+  const { users, teams } = state.jiraState;
 
-
+  const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
+  const [currentInput, setCurrentInput] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState("");
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [filteredUsers, setFilteredUsers] = useState(users);
 
   // Set selected team when teamId prop is provided
   useEffect(() => {
     if (teamId) {
-      setSelectedTeam(teamId)
+      setSelectedTeam(teamId);
     }
-  }, [teamId])
+  }, [teamId]);
 
   // Reset form state when modal opens/closes
   useEffect(() => {
     if (!open) {
       // Reset all form state when modal closes
-      setSelectedUsers([])
-      setCurrentInput("")
-      setShowUserDropdown(false)
+      setSelectedUsers([]);
+      setCurrentInput("");
+      setShowUserDropdown(false);
       if (!teamId) {
-        setSelectedTeam("")
+        setSelectedTeam("");
       }
     }
-  }, [open, teamId])
+  }, [open, teamId]);
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     if ((selectedUsers.length > 0 || currentInput.trim()) && selectedTeam) {
       // Get current team to check existing members
-      const currentTeam = teams.find(team => team.id === selectedTeam)
-      const existingMemberEmails = currentTeam?.members?.map(member => member.email.toLowerCase()) || []
-      
+      const currentTeam = teams.find((team) => team.id === selectedTeam);
+      const existingMemberEmails =
+        currentTeam?.members?.map((member) => member.email.toLowerCase()) || [];
+
       // Combine selected users and current input
-      const allUsersToAdd = [...selectedUsers]
+      const allUsersToAdd = [...selectedUsers];
       if (currentInput.trim()) {
         // Add current input as a new user
         allUsersToAdd.push({
           email: currentInput.trim(),
-          name: currentInput.split('@')[0] || currentInput,
-          isNewUser: true
-        })
+          name: currentInput.split("@")[0] || currentInput,
+          isNewUser: true,
+        });
       }
-      
+
       // Process each user
-      allUsersToAdd.forEach(userToAdd => {
-        const email = userToAdd.email
-        
+      allUsersToAdd.forEach((userToAdd) => {
+        const email = userToAdd.email;
+
         // Skip if user is already a team member
         if (existingMemberEmails.includes(email.toLowerCase())) {
-          console.log(`User with email ${email} is already a member of this team`)
-          return
+          console.log(
+            `User with email ${email} is already a member of this team`
+          );
+          return;
         }
-        
+
         if (userToAdd.isNewUser) {
           // Create new user and add to team
           const newUser = {
             id: `USR-${users.length + 1}`,
             name: userToAdd.name,
             email: email,
-            avatar: '',
+            display_name: userToAdd.name,
+            avatar: "",
             initials: userToAdd.name.substring(0, 2).toUpperCase(),
             role: UserRole.Member,
             isActive: true,
             createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          }
-         
+            updatedAt: new Date().toISOString(),
+          };
+
           // First add the user to the system
           dispatch({
-            type: 'ADD_USER',
-            payload: newUser
-          })
-          
+            type: "ADD_USER",
+            payload: newUser,
+          });
+
           // Then add them to the team
           dispatch({
-            type: 'ADD_MEMBER_TO_TEAM',
+            type: "ADD_MEMBER_TO_TEAM",
             payload: {
               teamId: selectedTeam,
-              member: newUser
-            }
-          })
+              member: newUser,
+            },
+          });
         } else {
           // Add existing user to team
           dispatch({
-            type: 'ADD_MEMBER_TO_TEAM',
+            type: "ADD_MEMBER_TO_TEAM",
             payload: {
               teamId: selectedTeam,
-              member: userToAdd
-            }
-          })
+              member: userToAdd,
+            },
+          });
         }
-      })
-      
+      });
+
       // Still call the callback for backward compatibility
-      const emailList = allUsersToAdd.map(user => user.email)
+      const emailList = allUsersToAdd.map((user) => user.email);
       onAddPeople({
         emails: emailList,
         project: selectedTeam,
-        source: 'manual'
-      })
-      
-      // Reset form
-      setSelectedUsers([])
-      setCurrentInput("")
-      setSelectedTeam("")
-      onOpenChange(false)
-    }
-  }
+        source: "manual",
+      });
 
-  
+      // Reset form
+      setSelectedUsers([]);
+      setCurrentInput("");
+      setSelectedTeam("");
+      onOpenChange(false);
+    }
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value
-    setCurrentInput(value)
-    
+    const value = e.target.value;
+    setCurrentInput(value);
+
     // Filter users based on current input for auto-completion
     if (value.trim()) {
-      const filtered = users.filter(user => 
-        (user.name.toLowerCase().includes(value.toLowerCase()) ||
-        user.email.toLowerCase().includes(value.toLowerCase())) &&
-        !selectedUsers.some(selected => selected.id === user.id)
-      )
-      setFilteredUsers(filtered)
-      setShowUserDropdown(filtered.length > 0)
+      const filtered = users.filter(
+        (user) =>
+          (user.name.toLowerCase().includes(value.toLowerCase()) ||
+            user.email.toLowerCase().includes(value.toLowerCase())) &&
+          !selectedUsers.some((selected) => selected.id === user.id)
+      );
+      setFilteredUsers(filtered);
+      setShowUserDropdown(filtered.length > 0);
     } else {
-      setFilteredUsers(users)
-      setShowUserDropdown(false)
+      setFilteredUsers(users);
+      setShowUserDropdown(false);
     }
-  }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault()
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
       if (currentInput.trim()) {
         // Add as new user if not already selected
-        if (!selectedUsers.some(user => user.email === currentInput.trim())) {
-          setSelectedUsers([...selectedUsers, {
-            email: currentInput.trim(),
-            name: currentInput.split('@')[0] || currentInput.trim(),
-            isNewUser: true
-          }])
+        if (!selectedUsers.some((user) => user.email === currentInput.trim())) {
+          setSelectedUsers([
+            ...selectedUsers,
+            {
+              email: currentInput.trim(),
+              name: currentInput.split("@")[0] || currentInput.trim(),
+              isNewUser: true,
+            },
+          ]);
         }
-        setCurrentInput("")
-        setShowUserDropdown(false)
+        setCurrentInput("");
+        setShowUserDropdown(false);
       }
-    } else if (e.key === 'Backspace' && !currentInput && selectedUsers.length > 0) {
+    } else if (
+      e.key === "Backspace" &&
+      !currentInput &&
+      selectedUsers.length > 0
+    ) {
       // Remove last selected user if backspace is pressed on empty input
-      setSelectedUsers(selectedUsers.slice(0, -1))
+      setSelectedUsers(selectedUsers.slice(0, -1));
     }
-  }
+  };
 
   const handleUserSelect = (user: any) => {
     // Add user to selected users if not already selected
-    if (!selectedUsers.some(selected => selected.id === user.id)) {
-      setSelectedUsers([...selectedUsers, { ...user, isNewUser: false }])
+    if (!selectedUsers.some((selected) => selected.id === user.id)) {
+      setSelectedUsers([...selectedUsers, { ...user, isNewUser: false }]);
     }
-    setCurrentInput("")
-    setShowUserDropdown(false)
-  }
+    setCurrentInput("");
+    setShowUserDropdown(false);
+  };
 
   const removeSelectedUser = (userToRemove: any) => {
-    setSelectedUsers(selectedUsers.filter(user => 
-      user.isNewUser ? user.email !== userToRemove.email : user.id !== userToRemove.id
-    ))
-  }
-
+    setSelectedUsers(
+      selectedUsers.filter((user) =>
+        user.isNewUser
+          ? user.email !== userToRemove.email
+          : user.id !== userToRemove.id
+      )
+    );
+  };
+  console.log({ selectedTeam, teams });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md bg-white">
         <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <DialogTitle className="text-lg font-medium">
-            Add people
-          </DialogTitle>
-          
+          <DialogTitle className="text-lg font-medium">Add people</DialogTitle>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Names or emails */}
           <div className="space-y-2 relative">
-            <Label htmlFor="emails" className="text-sm font-medium text-gray-700">
+            <Label
+              htmlFor="emails"
+              className="text-sm font-medium text-gray-700"
+            >
               Names or emails <span className="text-red-500">*</span>
             </Label>
-            
+
             {/* Bubble container */}
             <div className="min-h-[40px] border border-gray-300 rounded-md p-2 bg-white flex flex-wrap gap-2 items-center focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500">
               {/* Selected user bubbles */}
@@ -234,20 +262,27 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
                   </button>
                 </div>
               ))}
-              
+
               {/* Input field */}
               <input
                 type="text"
                 value={currentInput}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                onFocus={() => currentInput.trim() && setShowUserDropdown(filteredUsers.length > 0)}
+                onFocus={() =>
+                  currentInput.trim() &&
+                  setShowUserDropdown(filteredUsers.length > 0)
+                }
                 onBlur={() => setTimeout(() => setShowUserDropdown(false), 150)}
-                placeholder={selectedUsers.length === 0 ? "e.g., Maria, maria@company.com" : "Add more..."}
+                placeholder={
+                  selectedUsers.length === 0
+                    ? "e.g., Maria, maria@company.com"
+                    : "Add more..."
+                }
                 className="flex-1 min-w-[120px] border-none outline-none bg-transparent"
               />
             </div>
-            
+
             {/* User dropdown for auto-completion */}
             {showUserDropdown && (
               <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-40 overflow-y-auto">
@@ -270,7 +305,6 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
               </div>
             )}
           </div>
-
           {/* Integration options 
           <div className="space-y-3">
             <Label className="text-sm text-gray-600">
@@ -326,8 +360,6 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
               </Button>
             </div>
           </div>*/}
-
-          {/* Team selection */}
           {!teamId && (
             <div className="space-y-2">
               <Label className="text-sm font-medium text-gray-700">
@@ -335,7 +367,11 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
               </Label>
               <Select value={selectedTeam} onValueChange={setSelectedTeam}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select a team" />
+                  {selectedTeam ? (
+                    teams.find((team) => +team.id === +selectedTeam)?.name
+                  ) : (
+                    <SelectValue placeholder="Select a team" />
+                  )}
                 </SelectTrigger>
                 <SelectContent>
                   {teams.map((team) => (
@@ -347,7 +383,6 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
               </Select>
             </div>
           )}
-
           {/* reCAPTCHA notice */}
           <div className="text-xs text-gray-500">
             This site is protected by reCAPTCHA and the Google{" "}
@@ -360,7 +395,6 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
             </a>{" "}
             apply.
           </div>
-
           {/* Footer Buttons */}
           <div className="flex justify-end gap-3 pt-4">
             <Button
@@ -373,7 +407,10 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
             <Button
               type="submit"
               className="bg-blue-600 hover:bg-blue-700"
-              disabled={(selectedUsers.length === 0 && !currentInput.trim()) || !selectedTeam}
+              disabled={
+                (selectedUsers.length === 0 && !currentInput.trim()) ||
+                !selectedTeam
+              }
             >
               Add
             </Button>
@@ -381,5 +418,5 @@ export function AddPeopleModal({ open, onOpenChange, onAddPeople, teamId = "" }:
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

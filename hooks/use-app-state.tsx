@@ -44,6 +44,8 @@ import {
   getOrCreateRunId,
 } from "@/lib/auto-sync-middleware";
 import { useGetTicketsQuery } from "@/hooks/apis/tickets/queries";
+import { useGetUsersQuery } from "@/hooks/apis/users/queries";
+import { useGetTeamsQuery } from "@/hooks/apis/teams/queries";
 
 // Initial states are imported from separate files
 
@@ -122,7 +124,7 @@ const AppStateContext = createContext<{
 // Provider
 export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   const savedState = loadAppState();
-  const { state, dispatch: originalDispatch } = useAppReducer(
+  const { state, dispatch } = useAppReducer(
     savedState || initialState
   );
 
@@ -137,6 +139,9 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
 
   // API Hooks Hijack
   const { data: apiTickets = { tickets: [], total: 0 } } = useGetTicketsQuery();
+  const { data: apiUsers = { users: [], total: 0 } } = useGetUsersQuery();
+  const { data: apiTeams = { teams: [], total: 0 } } = useGetTeamsQuery();
+  console.log(apiTeams);
 
   // Derived state merging API data
   const derivedState: AppState = {
@@ -144,12 +149,14 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     jiraState: {
       ...state.jiraState,
       // If API returns data, use it. Otherwise fallback to local state (which might be initial or saved)
-      tickets: apiTickets?.tickets,
+      tickets: apiTickets?.tickets ?? [],
+      users: apiUsers?.users ?? [],
+      teams: apiTeams?.teams ?? [],
     },
   };
 
   // Auto-sync middleware setup
-  const autoSyncRef = useRef<AutoSyncMiddleware | null>(null);
+  // const autoSyncRef = useRef<AutoSyncMiddleware | null>(null);
   const stateRef = useRef(derivedState);
 
   // Update state ref whenever derived state changes
@@ -158,27 +165,27 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   }, [derivedState]);
 
   // Create wrapped dispatch function that properly handles state updates
-  const dispatch = useCallback(
-    (action: AppAction) => {
-      // Execute the original dispatch first
-      originalDispatch(action);
+  // const dispatch = useCallback(
+  //   (action: AppAction) => {
+  //     // Execute the original dispatch first
+  //     originalDispatch(action);
 
-      // If we have auto-sync enabled, schedule sync after state update
-      if (autoSyncRef.current) {
-        // Use setTimeout to ensure the state has been updated by the reducer
-        // Note: This might still capture the 'old' derived state if the API update hasn't propagated?
-        // Actually, dispatch updates 'state', which triggers re-render, calculating new 'derivedState'.
-        // But inside this callback, stateRef.current might be stale if we don't wait?
-        // The original code used setTimeout 0.
-        setTimeout(() => {
-          if (autoSyncRef.current) {
-            autoSyncRef.current.scheduleSync(stateRef.current);
-          }
-        }, 0);
-      }
-    },
-    [originalDispatch]
-  );
+  //     // If we have auto-sync enabled, schedule sync after state update
+  //     if (autoSyncRef.current) {
+  //       // Use setTimeout to ensure the state has been updated by the reducer
+  //       // Note: This might still capture the 'old' derived state if the API update hasn't propagated?
+  //       // Actually, dispatch updates 'state', which triggers re-render, calculating new 'derivedState'.
+  //       // But inside this callback, stateRef.current might be stale if we don't wait?
+  //       // The original code used setTimeout 0.
+  //       setTimeout(() => {
+  //         if (autoSyncRef.current) {
+  //           autoSyncRef.current.scheduleSync(stateRef.current);
+  //         }
+  //       }, 0);
+  //     }
+  //   },
+  //   [originalDispatch]
+  // );
 
   // // Initialize auto-sync middleware
   // useEffect(() => {
@@ -209,7 +216,6 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   //     console.log("No run ID found, auto-sync disabled");
   //   }
   // }, []);
-
 
   return (
     <AppStateContext.Provider

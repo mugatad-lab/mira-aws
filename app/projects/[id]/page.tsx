@@ -1,14 +1,21 @@
-import JiraReplica from '@/components/dashboard/dashboard';
-import { ClientOnly } from '@/components/ui/client-only';
+import JiraReplica from "@/components/dashboard/dashboard";
+import { ClientOnly } from "@/components/ui/client-only";
 
-interface ProjectPageProps {
+export default async function ProjectPage({
+  params,
+}: {
   params: { id: string };
-}
-
-export default function ProjectPage({ params }: ProjectPageProps) {
+}) {
+  const projectId = await params.id;
   return (
-    <ClientOnly fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
-      <JiraReplica projectId={params.id} />
+    <ClientOnly
+      fallback={
+        <div className="flex h-screen items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
+      <JiraReplica projectId={projectId} />
     </ClientOnly>
   );
 }
