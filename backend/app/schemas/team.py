@@ -50,6 +50,7 @@ class TeamListResponse(BaseModel):
 class TeamMemberCreate(BaseModel):
     """Schema for adding a member to a team."""
     
+    team_id: int
     user_id: int
     role: TeamMemberRole = TeamMemberRole.MEMBER
 

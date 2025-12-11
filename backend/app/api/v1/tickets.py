@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import Optional
+from pydantic import BaseModel
 
 from app.database import get_db
 from app.models.ticket import Ticket
@@ -10,23 +11,34 @@ from app.models.project import Project
 from app.models.enums import TicketStatus
 from app.schemas.ticket import TicketCreate, TicketUpdate, TicketRead, TicketListResponse
 
+
+class TicketMoveRequest(BaseModel):
+    """Schema for moving a ticket."""
+    ticket_id: int
+    board_id: Optional[int] = None
+    sprint_id: Optional[int] = None
+    rank: Optional[str] = None
+
 router = APIRouter()
 
 
-@router.get("/projects/{project_id}/tickets", response_model=TicketListResponse)
-def list_tickets_for_project(
-    project_id: int,
-    board_id: Optional[int] = Query(None, description="Filter by board ID"),
-    sprint_id: Optional[int] = Query(None, description="Filter by sprint ID"),
+@router.get("/tickets", response_model=TicketListResponse)
+def list_tickets(
+    project_id: Optional[int] = Query(None, alias="projectId", description="Filter by project ID"),
+    board_id: Optional[int] = Query(None, alias="boardId", description="Filter by board ID"),
+    sprint_id: Optional[int] = Query(None, alias="sprintId", description="Filter by sprint ID"),
     status: Optional[TicketStatus] = Query(None, description="Filter by status"),
-    assignee_id: Optional[int] = Query(None, description="Filter by assignee ID"),
+    assignee_id: Optional[int] = Query(None, alias="assigneeId", description="Filter by assignee ID"),
     q: Optional[str] = Query(None, description="Search query"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
-    """List tickets for a specific project with optional filters."""
-    query = db.query(Ticket).filter(Ticket.project_id == project_id)
+    """List all tickets with optional filters."""
+    query = db.query(Ticket)
+    
+    if project_id:
+        query = query.filter(Ticket.project_id == project_id)
     
     if board_id:
         query = query.filter(Ticket.board_id == board_id)
@@ -60,24 +72,20 @@ def get_ticket(ticket_id: int, db: Session = Depends(get_db)):
     return ticket
 
 
-@router.post("/projects/{project_id}/tickets", response_model=TicketRead, status_code=201)
-def create_ticket(
-    project_id: int, ticket_data: TicketCreate, db: Session = Depends(get_db)
-):
-    """Create a new ticket for a project."""
+@router.post("/tickets", response_model=TicketRead, status_code=201)
+def create_ticket(ticket_data: TicketCreate, db: Session = Depends(get_db)):
+    """Create a new ticket."""
     # Verify project exists
-    project = db.query(Project).filter(Project.id == project_id).first()
+    project = db.query(Project).filter(Project.id == ticket_data.project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    # Override project_id from path
     ticket_dict = ticket_data.model_dump()
-    ticket_dict["project_id"] = project_id
     
     # Get next sequence number for this project
     max_seq = (
         db.query(Ticket.sequence_num)
-        .filter(Ticket.project_id == project_id)
+        .filter(Ticket.project_id == ticket_data.project_id)
         .order_by(Ticket.sequence_num.desc())
         .first()
     )
@@ -107,27 +115,21 @@ def update_ticket(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depen
     return ticket
 
 
-@router.post("/tickets/{ticket_id}/move", response_model=TicketRead)
-def move_ticket(
-    ticket_id: int,
-    board_id: Optional[int] = None,
-    sprint_id: Optional[int] = None,
-    rank: Optional[str] = None,
-    db: Session = Depends(get_db),
-):
+@router.post("/tickets/move", response_model=TicketRead)
+def move_ticket(move_data: TicketMoveRequest, db: Session = Depends(get_db)):
     """Move a ticket between boards/sprints."""
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    ticket = db.query(Ticket).filter(Ticket.id == move_data.ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
     
-    if board_id is not None:
-        ticket.board_id = board_id
+    if move_data.board_id is not None:
+        ticket.board_id = move_data.board_id
     
-    if sprint_id is not None:
-        ticket.sprint_id = sprint_id
+    if move_data.sprint_id is not None:
+        ticket.sprint_id = move_data.sprint_id
     
-    if rank is not None:
-        ticket.rank = rank
+    if move_data.rank is not None:
+        ticket.rank = move_data.rank
     
     db.commit()
     db.refresh(ticket)

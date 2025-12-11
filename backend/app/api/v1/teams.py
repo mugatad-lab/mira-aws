@@ -88,34 +88,36 @@ def delete_team(team_id: int, db: Session = Depends(get_db)):
     return None
 
 
-@router.post("/teams/{team_id}/members", response_model=TeamMemberRead, status_code=201)
-def add_team_member(
-    team_id: int, member_data: TeamMemberCreate, db: Session = Depends(get_db)
-):
+@router.post("/team-members", response_model=TeamMemberRead, status_code=201)
+def add_team_member(member_data: TeamMemberCreate, db: Session = Depends(get_db)):
     """Add a member to a team."""
     # Verify team exists
-    team = db.query(Team).filter(Team.id == team_id).first()
+    team = db.query(Team).filter(Team.id == member_data.team_id).first()
     if not team:
         raise HTTPException(status_code=404, detail="Team not found")
     
     # Check if member already exists
     existing = (
         db.query(TeamMember)
-        .filter(TeamMember.team_id == team_id, TeamMember.user_id == member_data.user_id)
+        .filter(TeamMember.team_id == member_data.team_id, TeamMember.user_id == member_data.user_id)
         .first()
     )
     if existing:
         raise HTTPException(status_code=400, detail="User is already a team member")
     
-    member = TeamMember(team_id=team_id, **member_data.model_dump())
+    member = TeamMember(**member_data.model_dump())
     db.add(member)
     db.commit()
     db.refresh(member)
     return member
 
 
-@router.delete("/teams/{team_id}/members/{user_id}", status_code=204)
-def remove_team_member(team_id: int, user_id: int, db: Session = Depends(get_db)):
+@router.delete("/team-members", status_code=204)
+def remove_team_member(
+    team_id: int = Query(..., description="Team ID"),
+    user_id: int = Query(..., description="User ID"),
+    db: Session = Depends(get_db),
+):
     """Remove a member from a team."""
     member = (
         db.query(TeamMember)
