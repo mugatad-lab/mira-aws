@@ -1,0 +1,21 @@
+[
+  {
+    "id": 1,
+    "project_id": 1,
+    "name": "Development Board",
+    "type": "scrum",
+    "is_default": true,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": 2,
+    "project_id": 2,
+    "name": "API Board",
+    "type": "kanban",
+    "is_default": true,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  }
+]
+

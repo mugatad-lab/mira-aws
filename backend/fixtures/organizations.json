@@ -1,0 +1,21 @@
+[
+  {
+    "id": 1,
+    "name": "Acme Corporation",
+    "slug": "acme",
+    "domain": "acme.com",
+    "description": "Leading technology company",
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": 2,
+    "name": "TechFlow Solutions",
+    "slug": "techflow",
+    "domain": "techflow.com",
+    "description": "Software consulting firm",
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  }
+]
+

@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "organization_id": 1,
+    "name": "Frontend Team",
+    "description": "Frontend development team",
+    "members": [
+      {"user_id": 1, "role": "owner"},
+      {"user_id": 2, "role": "member"}
+    ],
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": 2,
+    "organization_id": 1,
+    "name": "Backend Team",
+    "description": "Backend development team",
+    "members": [
+      {"user_id": 3, "role": "owner"}
+    ],
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
+  }
+]
+

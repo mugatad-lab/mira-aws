@@ -20,6 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { CreateTicketRequest, Ticket, User, IssueLink, Sprint } from "@/hooks/types";
 import { TicketType, TicketPriority, IssueLinkType, SprintStatus } from "@/hooks/types";
 import { initialJiraState } from "@/hooks/ini-jira-state";
+import { api, mapProjectId, mapUserId, mapBoardId, mapSprintId } from "@/lib/api-client";
 
 const workTypeOptions: Array<{
   value: TicketType
@@ -130,6 +131,7 @@ export default function CreateTicketModal({
   const [restrictToValue, setRestrictToValue] = useState<string>("");
   const [isFlagged, setIsFlagged] = useState<boolean>(false);
   const [projectValue, setProjectValue] = useState<string>("");
+  const [isCreating, setIsCreating] = useState<boolean>(false);
 
   // Use actual users from app state instead of hardcoded sample users
   const availableUsers = state.jiraState.users.map(user => ({
@@ -430,6 +432,8 @@ export default function CreateTicketModal({
       return;
     }
 
+    setIsCreating(true);
+
     try {
       // Convert selected assignee to actual User object from state
       const selectedAssigneeUser: User | undefined = assigneeValue !== "Unassigned" && assigneeValue !== "Automatic"
@@ -450,6 +454,7 @@ export default function CreateTicketModal({
           description: "No users available. Please add users to the system.",
           variant: "destructive",
         });
+        setIsCreating(false);
         return;
       }
 
@@ -463,6 +468,7 @@ export default function CreateTicketModal({
           description: "Please select a project",
           variant: "destructive",
         });
+        setIsCreating(false);
         return;
       }
 
@@ -472,6 +478,7 @@ export default function CreateTicketModal({
           description: "No boards available for the selected project.",
           variant: "destructive",
         });
+        setIsCreating(false);
         return;
       }
 
@@ -500,7 +507,98 @@ export default function CreateTicketModal({
         selectedSprint = activeSprints[0];
       }
 
-      // Prepare ticket request data
+      // Map frontend IDs to backend integer IDs
+      const backendProjectId = await mapProjectId(selectedProject.id);
+      const backendBoardId = await mapBoardId(boardForTicket.id);
+      const backendReporterId = await mapUserId(finalReporter.id);
+      const backendAssigneeId = selectedAssigneeUser ? await mapUserId(selectedAssigneeUser.id) : null;
+      const backendSprintId = selectedSprint ? await mapSprintId(selectedSprint.id) : null;
+
+      if (!backendReporterId) {
+        toast({
+          title: "Error",
+          description: "Unable to map reporter ID to backend. Please ensure users are synced.",
+          variant: "destructive",
+        });
+        setIsCreating(false);
+        return;
+      }
+
+      // Map frontend enum values to backend enum values
+      const mapPriority = (priority: TicketPriority): string => {
+        const mapping: Record<TicketPriority, string> = {
+          [TicketPriority.Lowest]: 'low',
+          [TicketPriority.Low]: 'low',
+          [TicketPriority.Medium]: 'medium',
+          [TicketPriority.High]: 'high',
+          [TicketPriority.Highest]: 'critical',
+        };
+        return mapping[priority] || 'medium';
+      };
+
+      const mapTicketType = (type: TicketType): string => {
+        const mapping: Record<TicketType, string> = {
+          [TicketType.Task]: 'task',
+          [TicketType.Bug]: 'bug',
+          [TicketType.Story]: 'story',
+          [TicketType.Epic]: 'epic',
+          [TicketType.Subtask]: 'subtask',
+          [TicketType.Request]: 'task', // Map request to task
+          [TicketType.Feature]: 'task', // Map feature to task
+        };
+        return mapping[type] || 'task';
+      };
+
+      const mapStatus = (status: string): string => {
+        const mapping: Record<string, string> = {
+          'todo': 'backlog',
+          'in-progress': 'in-progress',
+          'done': 'done',
+          'testing': 'in-review',
+          'bugs': 'blocked',
+        };
+        return mapping[status] || 'backlog';
+      };
+
+      // Prepare backend API request
+      const backendRequest = {
+        summary: summaryValue,
+        description: descriptionValue || undefined,
+        type: mapTicketType(workTypeValue),
+        priority: mapPriority(priorityValue),
+        project_id: backendProjectId,
+        board_id: backendBoardId || undefined,
+        sprint_id: backendSprintId || undefined,
+        reporter_id: backendReporterId,
+        assignee_id: backendAssigneeId || undefined,
+        status: mapStatus(statusValue),
+        story_points: storyPointsValue ? parseFloat(storyPointsValue) : undefined,
+      };
+
+      console.log('🚀 Calling backend API to create ticket:', backendRequest);
+
+      // Call backend API
+      const backendResponse = await api.post<{
+        id: number;
+        sequence_num: number;
+        summary: string;
+        description?: string;
+        type: string;
+        priority: string;
+        status: string;
+        project_id: number;
+        board_id?: number;
+        sprint_id?: number;
+        reporter_id: number;
+        assignee_id?: number;
+        story_points?: number;
+        created_at: string;
+        updated_at: string;
+      }>(`/api/v1/projects/${backendProjectId}/tickets`, backendRequest);
+
+      console.log('✅ Backend API response:', backendResponse);
+
+      // Prepare ticket request data for local state (to maintain compatibility)
       const ticketRequest = {
         title: summaryValue,
         description: descriptionValue,
@@ -520,8 +618,8 @@ export default function CreateTicketModal({
           : undefined,
       };
 
-      // Call the appReducer to create ticket
-      console.log('🚀 About to dispatch CREATE_TICKET with:', ticketRequest);
+      // Also update local state to keep UI in sync
+      console.log('🚀 Updating local state with CREATE_TICKET');
       dispatch({
         type: "CREATE_TICKET",
         payload: ticketRequest
@@ -674,6 +772,14 @@ export default function CreateTicketModal({
       onClose();
     } catch (error) {
       console.error("Failed to create ticket:", error);
+      toast({
+        title: "Error creating ticket",
+        description: error instanceof Error ? error.message : "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreating(false);
+    }
       toast({
         title: "Error creating ticket",
         description: "There was an error creating the ticket. Please try again.",

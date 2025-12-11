@@ -1,47 +1,31 @@
-# Use a newer Node version compatible with better-sqlite3
-FROM node:20-alpine AS base
+FROM node:20-alpine
 
-# Install dependencies (build stage)
-FROM base AS deps
-RUN apk add --no-cache libc6-compat python3 make g++  
 WORKDIR /app
 
-COPY package.json yarn.lock* ./
-RUN yarn install --frozen-lockfile
+# Install build dependencies for native modules (like better-sqlite3)
+RUN apk add --no-cache python3 make g++
 
-# Build the application
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
+# Copy package files first for better Docker layer caching
+COPY package.json package-lock.json* ./
+
+# Install dependencies using npm
+# --legacy-peer-deps handles peer dependency conflicts
+# --no-audit speeds up installation
+RUN npm install --legacy-peer-deps --no-audit
+
+# Copy application code
 COPY . .
 
-# Build Next.js application
-RUN yarn build
+# Build the Next.js application
+RUN npm run build
 
-# Production runner
-FROM base AS runner
-WORKDIR /app
+# For standalone mode, copy static files to standalone directory
+RUN cp -r .next/static .next/standalone/.next/static || true
+RUN cp -r public .next/standalone/public || true
 
-ENV NODE_ENV=production
+# Expose port
+EXPOSE 5173
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-# Create and chown /app so SQLite can write there
-RUN mkdir -p /app && chown -R nextjs:nodejs /app
-
-COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-RUN mkdir .next && chown -R nextjs:nodejs .next
-
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-USER nextjs
-
-EXPOSE 3000
-ARG TASK_IDS
-ENV TASK_IDS=$TASK_IDS
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-
-CMD ["node", "server.js"]
+# Start the application on port 5173
+# Using standalone server (required when output: 'standalone' in next.config.mjs)
+CMD ["sh", "-c", "cd .next/standalone && PORT=5173 node server.js"]
