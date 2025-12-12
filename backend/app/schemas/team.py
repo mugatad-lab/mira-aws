@@ -27,6 +27,16 @@ class TeamUpdate(BaseModel):
     default_project_id: Optional[int] = None
 
 
+class TeamMemberSummary(BaseModel):
+    """Simplified team member schema for team details."""
+    
+    id: int
+    name: str
+    email: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
 class TeamRead(TeamBase):
     """Schema for reading team data."""
     
@@ -63,16 +73,6 @@ class TeamMemberRead(BaseModel):
     user_id: int
     role: TeamMemberRole
     joined_at: datetime
-    
-    model_config = ConfigDict(from_attributes=True)
-
-
-class TeamMemberSummary(BaseModel):
-    """Simplified team member schema for team details."""
-    
-    id: int
-    name: str
-    email: str
     
     model_config = ConfigDict(from_attributes=True)
 
