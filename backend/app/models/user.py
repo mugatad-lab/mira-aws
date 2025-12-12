@@ -22,8 +22,11 @@ class User(Base, TimestampMixin):
     
     # Relationships
     team_memberships = relationship("TeamMember", back_populates="user", cascade="all, delete-orphan")
+    project_memberships = relationship("ProjectMember", back_populates="user", cascade="all, delete-orphan")
     reported_tickets = relationship("Ticket", foreign_keys="Ticket.reporter_id", back_populates="reporter")
     assigned_tickets = relationship("Ticket", foreign_keys="Ticket.assignee_id", back_populates="assignee")
+    assigned_epics = relationship("Epic", foreign_keys="Epic.assignee_id", back_populates="assignee")
+    reported_epics = relationship("Epic", foreign_keys="Epic.reporter_id", back_populates="reporter")
     led_projects = relationship("Project", back_populates="lead")
     
     def __repr__(self):

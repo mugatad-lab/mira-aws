@@ -16,6 +16,7 @@ class Ticket(Base, TimestampMixin):
     project_id = Column(Integer, ForeignKey("projects.id"), nullable=False, index=True)
     board_id = Column(Integer, ForeignKey("boards.id"), nullable=True, index=True)
     sprint_id = Column(Integer, ForeignKey("sprints.id"), nullable=True, index=True)
+    epic_id = Column(Integer, ForeignKey("epics.id"), nullable=True, index=True)
     
     # Ticket key is project-specific (e.g., MIRA-123)
     # We store sequence_num and derive full key in application layer
@@ -38,6 +39,7 @@ class Ticket(Base, TimestampMixin):
     project = relationship("Project", back_populates="tickets")
     board = relationship("Board", back_populates="tickets")
     sprint = relationship("Sprint", back_populates="tickets")
+    epic = relationship("Epic", foreign_keys=[epic_id], back_populates="tickets")
     reporter = relationship("User", foreign_keys=[reporter_id], back_populates="reported_tickets")
     assignee = relationship("User", foreign_keys=[assignee_id], back_populates="assigned_tickets")
     

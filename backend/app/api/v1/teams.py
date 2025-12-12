@@ -142,15 +142,44 @@ def create_team(team_data: TeamCreate, db: Session = Depends(get_db)):
             db.commit()
             db.refresh(org)
     
+    # Validate all users exist before creating team
+    if team_data.memberIds:
+        for user_id in team_data.memberIds:
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
+    
     # Create team with organization_id
-    team_dict = team_data.model_dump()
+    team_dict = team_data.model_dump(exclude={"memberIds"})
     team_dict["organization_id"] = org.id
     team = Team(**team_dict)
     db.add(team)
     db.commit()
     db.refresh(team)
     
-    # Return team with empty members list
+    # Add members if memberIds provided
+    members = []
+    if team_data.memberIds:
+        for user_id in team_data.memberIds:
+            user = db.query(User).filter(User.id == user_id).first()
+            # User already validated above, so this should always succeed
+            member = TeamMember(
+                team_id=team.id,
+                user_id=user_id,
+                role=TeamMemberRole.MEMBER
+            )
+            db.add(member)
+            # Add to members list for response
+            members.append(TeamMemberSummary(
+                id=user.id,  # type: ignore
+                name=user.display_name,  # type: ignore
+                email=user.email  # type: ignore
+            ))
+        
+        # Commit all members at once
+        db.commit()
+    
+    # Return team with members list
     team_response = {
         "id": team.id,
         "name": team.name,
@@ -159,7 +188,7 @@ def create_team(team_data: TeamCreate, db: Session = Depends(get_db)):
         "default_project_id": team.default_project_id,
         "created_at": team.created_at,
         "updated_at": team.updated_at,
-        "members": []
+        "members": members
     }
     return TeamRead(**team_response)
 

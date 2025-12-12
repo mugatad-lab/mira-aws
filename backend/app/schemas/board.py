@@ -10,42 +10,92 @@ class BoardBase(BaseModel):
     """Base board schema with common fields."""
     
     name: str
+    description: Optional[str] = None
     type: BoardType = BoardType.SCRUM
 
 
 class BoardCreate(BoardBase):
     """Schema for creating a new board."""
     
-    project_id: int
-    is_default: bool = False
-    swimlanes_json: Optional[str] = None
+    projectId: int
 
 
 class BoardUpdate(BaseModel):
     """Schema for updating a board."""
     
     name: Optional[str] = None
-    type: Optional[BoardType] = None
-    is_default: Optional[bool] = None
-    swimlanes_json: Optional[str] = None
+    description: Optional[str] = None
+
+
+class SprintSummary(BaseModel):
+    """Simplified sprint schema for board details."""
+    
+    id: int
+    name: str
+    status: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BoardColumnSummary(BaseModel):
+    """Board column schema."""
+    
+    id: int
+    name: str
+    type: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BoardListRead(BoardBase):
+    """Schema for board in list view."""
+    
+    id: int
+    projectId: int
+    columnCount: int
+    activeSprintCount: int
+    createdAt: datetime
+    updatedAt: datetime
 
 
 class BoardRead(BoardBase):
     """Schema for reading board data."""
     
     id: int
-    project_id: int
-    is_default: bool
-    swimlanes_json: Optional[str] = None
-    created_at: datetime
-    updated_at: datetime
-    
-    model_config = ConfigDict(from_attributes=True)
+    projectId: int
+    activeSprints: List[SprintSummary] = []
+    boardColumns: List[BoardColumnSummary] = []
+    createdAt: datetime
+    updatedAt: datetime
 
 
 class BoardListResponse(BaseModel):
     """Response schema for list of boards."""
     
-    boards: List[BoardRead]
+    boards: List[BoardListRead]
     total: int
 
+
+class BoardColumnCreate(BaseModel):
+    """Schema for creating a board column."""
+    
+    name: str
+    type: str
+
+
+class BoardColumnUpdate(BaseModel):
+    """Schema for updating a board column."""
+    
+    name: Optional[str] = None
+
+
+class BoardColumnRead(BaseModel):
+    """Schema for reading board column data."""
+    
+    id: int
+    name: str
+    type: str
+    createdAt: datetime
+    updatedAt: datetime
+    
+    model_config = ConfigDict(from_attributes=True)

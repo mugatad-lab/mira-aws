@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
 from datetime import datetime
-from app.models.enums import ProjectStatus
+from app.models.enums import ProjectStatus, UserRole
 
 
 class ProjectBase(BaseModel):
@@ -17,10 +17,8 @@ class ProjectBase(BaseModel):
 class ProjectCreate(ProjectBase):
     """Schema for creating a new project."""
     
-    organization_id: int
-    team_id: Optional[int] = None
-    lead_id: Optional[int] = None
-    status: ProjectStatus = ProjectStatus.ACTIVE
+    leadId: Optional[int] = None
+    memberIds: Optional[List[int]] = None
 
 
 class ProjectUpdate(BaseModel):
@@ -28,28 +26,101 @@ class ProjectUpdate(BaseModel):
     
     name: Optional[str] = None
     description: Optional[str] = None
-    status: Optional[ProjectStatus] = None
-    team_id: Optional[int] = None
-    lead_id: Optional[int] = None
+    access: Optional[str] = None  # "open" or "private"
+
+
+class UserSummary(BaseModel):
+    """Simplified user schema."""
+    
+    id: int
+    name: str
+    email: Optional[str] = None
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ProjectMemberSummary(BaseModel):
+    """Project member schema for project details."""
+    
+    id: int
+    name: str
+    email: str
+    role: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BoardSummary(BaseModel):
+    """Simplified board schema."""
+    
+    id: int
+    name: str
+    
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ProjectListRead(ProjectBase):
+    """Schema for project in list view."""
+    
+    id: int
+    isActive: bool
+    lead: Optional[UserSummary] = None
+    memberCount: int
+    ticketCount: int
+    createdAt: datetime
+    updatedAt: datetime
 
 
 class ProjectRead(ProjectBase):
     """Schema for reading project data."""
     
     id: int
-    organization_id: int
-    team_id: Optional[int] = None
-    lead_id: Optional[int] = None
-    status: ProjectStatus
-    created_at: datetime
-    updated_at: datetime
-    
-    model_config = ConfigDict(from_attributes=True)
+    isActive: bool
+    access: Optional[str] = None
+    lead: Optional[UserSummary] = None
+    members: List[ProjectMemberSummary] = []
+    boards: List[BoardSummary] = []
+    sprints: List = []  # Will be empty for now
+    iconUrl: Optional[str] = None
+    createdAt: datetime
+    updatedAt: datetime
 
 
 class ProjectListResponse(BaseModel):
     """Response schema for list of projects."""
     
-    projects: List[ProjectRead]
+    projects: List[ProjectListRead]
     total: int
+
+
+class ProjectMemberAddRequest(BaseModel):
+    """Schema for adding a member to a project."""
+    
+    userId: int
+    role: str = "member"
+
+
+class ProjectMemberAddResponse(BaseModel):
+    """Schema for response when adding a member to a project."""
+    
+    id: int
+    name: str
+    email: str
+    role: str
+    addedAt: datetime
+
+
+class ProjectMemberUpdateRequest(BaseModel):
+    """Schema for updating a project member role."""
+    
+    role: str
+
+
+class ProjectMemberUpdateResponse(BaseModel):
+    """Schema for response when updating a project member."""
+    
+    id: int
+    name: str
+    role: str
+    updatedAt: datetime
 

@@ -2,20 +2,32 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import Optional
 
 from app.database import get_db
-from app.models.board import Board
-from app.models.enums import BoardType
-from app.schemas.board import BoardCreate, BoardUpdate, BoardRead, BoardListResponse
+from app.models.board import Board, BoardColumn
+from app.models.sprint import Sprint
+from app.models.enums import BoardType, SprintStatus
+from app.schemas.board import (
+    BoardCreate,
+    BoardUpdate,
+    BoardRead,
+    BoardListResponse,
+    BoardListRead,
+    SprintSummary,
+    BoardColumnSummary,
+    BoardColumnCreate,
+    BoardColumnUpdate,
+    BoardColumnRead,
+)
 
 router = APIRouter()
 
 
 @router.get("/boards", response_model=BoardListResponse)
 def list_boards(
-    project_id: Optional[int] = Query(None, description="Filter by project ID"),
-    type: Optional[BoardType] = Query(None, description="Filter by board type"),
+    projectId: Optional[int] = Query(None, description="Filter by project ID"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
@@ -23,16 +35,39 @@ def list_boards(
     """List boards with optional filters."""
     query = db.query(Board)
     
-    if project_id:
-        query = query.filter(Board.project_id == project_id)
-    
-    if type:
-        query = query.filter(Board.type == type)
+    if projectId:
+        query = query.filter(Board.project_id == projectId)
     
     total = query.count()
     boards = query.offset(skip).limit(limit).all()
     
-    return BoardListResponse(boards=boards, total=total)
+    # Build enriched board list
+    boards_list = []
+    for board in boards:
+        # Count columns
+        column_count = db.query(func.count(BoardColumn.id)).filter(
+            BoardColumn.board_id == board.id
+        ).scalar() or 0
+        
+        # Count active sprints
+        active_sprint_count = db.query(func.count(Sprint.id)).filter(
+            Sprint.board_id == board.id,
+            Sprint.status == SprintStatus.ACTIVE
+        ).scalar() or 0
+        
+        boards_list.append(BoardListRead(
+            id=board.id,  # type: ignore
+            name=board.name,  # type: ignore
+            description=board.description,  # type: ignore
+            type=board.type,  # type: ignore
+            projectId=board.project_id,  # type: ignore
+            columnCount=column_count,
+            activeSprintCount=active_sprint_count,
+            createdAt=board.created_at,  # type: ignore
+            updatedAt=board.updated_at  # type: ignore
+        ))
+    
+    return BoardListResponse(boards=boards_list, total=total)
 
 
 @router.get("/boards/{board_id}", response_model=BoardRead)
@@ -41,17 +76,72 @@ def get_board(board_id: int, db: Session = Depends(get_db)):
     board = db.query(Board).filter(Board.id == board_id).first()
     if not board:
         raise HTTPException(status_code=404, detail="Board not found")
-    return board
+    
+    # Get active sprints
+    active_sprints = []
+    for sprint in board.sprints:
+        if sprint.status == SprintStatus.ACTIVE:
+            # Map status enum to string
+            status_str = sprint.status.value if hasattr(sprint.status, 'value') else str(sprint.status)
+            status_map = {
+                "planned": "upcoming",
+                "active": "in-progress",
+                "completed": "completed",
+                "closed": "completed"
+            }
+            status_str = status_map.get(status_str, status_str)
+            
+            active_sprints.append(SprintSummary(
+                id=sprint.id,  # type: ignore
+                name=sprint.name,  # type: ignore
+                status=status_str
+            ))
+    
+    # Get board columns
+    columns = []
+    for column in board.columns:
+        columns.append(BoardColumnSummary(
+            id=column.id,  # type: ignore
+            name=column.name,  # type: ignore
+            type=column.type  # type: ignore
+        ))
+    
+    return BoardRead(
+        id=board.id,  # type: ignore
+        name=board.name,  # type: ignore
+        description=board.description,  # type: ignore
+        type=board.type,  # type: ignore
+        projectId=board.project_id,  # type: ignore
+        activeSprints=active_sprints,
+        boardColumns=columns,
+        createdAt=board.created_at,  # type: ignore
+        updatedAt=board.updated_at  # type: ignore
+    )
 
 
 @router.post("/boards", response_model=BoardRead, status_code=201)
 def create_board(board_data: BoardCreate, db: Session = Depends(get_db)):
     """Create a new board."""
-    board = Board(**board_data.model_dump())
+    # Verify project exists
+    from app.models.project import Project
+    project = db.query(Project).filter(Project.id == board_data.projectId).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Create board
+    board_dict = {
+        "name": board_data.name,
+        "description": board_data.description,
+        "project_id": board_data.projectId,
+        "type": board_data.type
+    }
+    board = Board(**board_dict)
     db.add(board)
     db.commit()
     db.refresh(board)
-    return board
+    
+    # Return enriched board data
+    return get_board(board.id, db)
 
 
 @router.patch("/boards/{board_id}", response_model=BoardRead)
@@ -67,7 +157,9 @@ def update_board(board_id: int, board_data: BoardUpdate, db: Session = Depends(g
     
     db.commit()
     db.refresh(board)
-    return board
+    
+    # Return enriched board data
+    return get_board(board.id, db)
 
 
 @router.delete("/boards/{board_id}", status_code=204)
@@ -81,3 +173,95 @@ def delete_board(board_id: int, db: Session = Depends(get_db)):
     db.commit()
     return None
 
+
+@router.post("/boards/{board_id}/columns", response_model=BoardColumnRead, status_code=201)
+def create_board_column(
+    board_id: int,
+    column_data: BoardColumnCreate,
+    db: Session = Depends(get_db),
+):
+    """Create a board column."""
+    # Verify board exists
+    board = db.query(Board).filter(Board.id == board_id).first()
+    if not board:
+        raise HTTPException(status_code=404, detail="Board not found")
+    
+    # Create column
+    column = BoardColumn(
+        board_id=board_id,
+        name=column_data.name,
+        type=column_data.type
+    )
+    db.add(column)
+    db.commit()
+    db.refresh(column)
+    
+    return BoardColumnRead(
+        id=column.id,  # type: ignore
+        name=column.name,  # type: ignore
+        type=column.type,  # type: ignore
+        createdAt=column.created_at,  # type: ignore
+        updatedAt=column.updated_at  # type: ignore
+    )
+
+
+@router.patch("/boards/{board_id}/columns/{column_id}", response_model=BoardColumnRead)
+def update_board_column(
+    board_id: int,
+    column_id: int,
+    column_data: BoardColumnUpdate,
+    db: Session = Depends(get_db),
+):
+    """Update a board column."""
+    # Verify board exists
+    board = db.query(Board).filter(Board.id == board_id).first()
+    if not board:
+        raise HTTPException(status_code=404, detail="Board not found")
+    
+    # Verify column exists and belongs to this board
+    column = db.query(BoardColumn).filter(
+        BoardColumn.id == column_id,
+        BoardColumn.board_id == board_id
+    ).first()
+    if not column:
+        raise HTTPException(status_code=404, detail="Board column not found")
+    
+    update_data = column_data.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(column, field, value)
+    
+    db.commit()
+    db.refresh(column)
+    
+    return BoardColumnRead(
+        id=column.id,  # type: ignore
+        name=column.name,  # type: ignore
+        type=column.type,  # type: ignore
+        createdAt=column.created_at,  # type: ignore
+        updatedAt=column.updated_at  # type: ignore
+    )
+
+
+@router.delete("/boards/{board_id}/columns/{column_id}", status_code=204)
+def delete_board_column(
+    board_id: int,
+    column_id: int,
+    db: Session = Depends(get_db),
+):
+    """Delete a board column."""
+    # Verify board exists
+    board = db.query(Board).filter(Board.id == board_id).first()
+    if not board:
+        raise HTTPException(status_code=404, detail="Board not found")
+    
+    # Verify column exists and belongs to this board
+    column = db.query(BoardColumn).filter(
+        BoardColumn.id == column_id,
+        BoardColumn.board_id == board_id
+    ).first()
+    if not column:
+        raise HTTPException(status_code=404, detail="Board column not found")
+    
+    db.delete(column)
+    db.commit()
+    return None

@@ -2,16 +2,29 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import Optional
 
 from app.database import get_db
-from app.models.project import Project
-from app.models.enums import ProjectStatus
+from app.models.project import Project, ProjectMember
+from app.models.user import User
+from app.models.organization import Organization
+from app.models.board import Board
+from app.models.ticket import Ticket
+from app.models.enums import ProjectStatus, UserRole
 from app.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
     ProjectRead,
     ProjectListResponse,
+    ProjectListRead,
+    ProjectMemberAddRequest,
+    ProjectMemberAddResponse,
+    ProjectMemberUpdateRequest,
+    ProjectMemberUpdateResponse,
+    UserSummary,
+    ProjectMemberSummary,
+    BoardSummary,
 )
 
 router = APIRouter()
@@ -19,9 +32,7 @@ router = APIRouter()
 
 @router.get("/projects", response_model=ProjectListResponse)
 def list_projects(
-    org_id: Optional[int] = Query(None, description="Filter by organization ID"),
-    team_id: Optional[int] = Query(None, description="Filter by team ID"),
-    status: Optional[ProjectStatus] = Query(None, description="Filter by status"),
+    isActive: Optional[bool] = Query(None, description="Filter by active status"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
@@ -29,19 +40,54 @@ def list_projects(
     """List projects with optional filters."""
     query = db.query(Project)
     
-    if org_id:
-        query = query.filter(Project.organization_id == org_id)
-    
-    if team_id:
-        query = query.filter(Project.team_id == team_id)
-    
-    if status:
-        query = query.filter(Project.status == status)
+    if isActive is not None:
+        # Map isActive boolean to ProjectStatus
+        if isActive:
+            query = query.filter(Project.status == ProjectStatus.ACTIVE)
+        else:
+            query = query.filter(Project.status == ProjectStatus.ARCHIVED)
     
     total = query.count()
     projects = query.offset(skip).limit(limit).all()
     
-    return ProjectListResponse(projects=projects, total=total)
+    # Build enriched project list
+    projects_list = []
+    for project in projects:
+        # Get lead
+        lead = None
+        if project.lead_id:
+            lead_user = db.query(User).filter(User.id == project.lead_id).first()
+            if lead_user:
+                lead = UserSummary(
+                    id=lead_user.id,  # type: ignore
+                    name=lead_user.display_name,  # type: ignore
+                    email=lead_user.email  # type: ignore
+                )
+        
+        # Count members
+        member_count = db.query(func.count(ProjectMember.id)).filter(
+            ProjectMember.project_id == project.id
+        ).scalar() or 0
+        
+        # Count tickets
+        ticket_count = db.query(func.count(Ticket.id)).filter(
+            Ticket.project_id == project.id
+        ).scalar() or 0
+        
+        projects_list.append(ProjectListRead(
+            id=project.id,  # type: ignore
+            key=project.key,  # type: ignore
+            name=project.name,  # type: ignore
+            description=project.description,  # type: ignore
+            isActive=(project.status == ProjectStatus.ACTIVE),
+            lead=lead,
+            memberCount=member_count,
+            ticketCount=ticket_count,
+            createdAt=project.created_at,  # type: ignore
+            updatedAt=project.updated_at  # type: ignore
+        ))
+    
+    return ProjectListResponse(projects=projects_list, total=total)
 
 
 @router.get("/projects/{project_id}", response_model=ProjectRead)
@@ -50,7 +96,53 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
     project = db.query(Project).filter(Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
-    return project
+    
+    # Get lead
+    lead = None
+    if project.lead_id:
+        lead_user = db.query(User).filter(User.id == project.lead_id).first()
+        if lead_user:
+            lead = UserSummary(
+                id=lead_user.id,  # type: ignore
+                name=lead_user.display_name,  # type: ignore
+                email=lead_user.email  # type: ignore
+            )
+    
+    # Get members
+    members = []
+    for member in project.members:
+        user = db.query(User).filter(User.id == member.user_id).first()
+        if user:
+            members.append(ProjectMemberSummary(
+                id=user.id,  # type: ignore
+                name=user.display_name,  # type: ignore
+                email=user.email,  # type: ignore
+                role=member.role.value  # type: ignore
+            ))
+    
+    # Get boards
+    boards_list = []
+    for board in project.boards:
+        boards_list.append(BoardSummary(
+            id=board.id,  # type: ignore
+            name=board.name  # type: ignore
+        ))
+    
+    return ProjectRead(
+        id=project.id,  # type: ignore
+        key=project.key,  # type: ignore
+        name=project.name,  # type: ignore
+        description=project.description,  # type: ignore
+        isActive=(project.status == ProjectStatus.ACTIVE),
+        access=None,  # Not stored in DB yet, can be added later
+        lead=lead,
+        members=members,
+        boards=boards_list,
+        sprints=[],  # Empty for now
+        iconUrl=None,  # Not stored in DB yet
+        createdAt=project.created_at,  # type: ignore
+        updatedAt=project.updated_at  # type: ignore
+    )
 
 
 @router.post("/projects", response_model=ProjectRead, status_code=201)
@@ -61,11 +153,80 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail="Project key already exists")
     
-    project = Project(**project_data.model_dump())
+    # Get the first organization as default (or create one if none exists)
+    org = db.query(Organization).first()
+    if not org:
+        existing_org = db.query(Organization).filter(Organization.slug == "default").first()
+        if existing_org:
+            org = existing_org
+        else:
+            org = Organization(
+                name="Default Organization",
+                slug="default",
+                description="Default organization for projects"
+            )
+            db.add(org)
+            db.commit()
+            db.refresh(org)
+    
+    # Validate lead exists if provided
+    if project_data.leadId:
+        lead_user = db.query(User).filter(User.id == project_data.leadId).first()
+        if not lead_user:
+            raise HTTPException(status_code=404, detail=f"User with id {project_data.leadId} not found")
+    
+    # Validate all member user IDs exist
+    if project_data.memberIds:
+        for user_id in project_data.memberIds:
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
+    
+    # Create project
+    project_dict = {
+        "key": project_data.key,
+        "name": project_data.name,
+        "description": project_data.description,
+        "organization_id": org.id,
+        "lead_id": project_data.leadId,
+        "status": ProjectStatus.ACTIVE
+    }
+    project = Project(**project_dict)
     db.add(project)
     db.commit()
     db.refresh(project)
-    return project
+    
+    # Add members if provided
+    if project_data.memberIds:
+        for user_id in project_data.memberIds:
+            # Check if already a member (shouldn't happen for new project)
+            existing_member = db.query(ProjectMember).filter(
+                ProjectMember.project_id == project.id,
+                ProjectMember.user_id == user_id
+            ).first()
+            if not existing_member:
+                member = ProjectMember(
+                    project_id=project.id,
+                    user_id=user_id,
+                    role=UserRole.MEMBER
+                )
+                db.add(member)
+        db.commit()
+    
+    # Create default board for the project
+    from app.models.enums import BoardType
+    default_board = Board(
+        name=f"{project.name} Board",
+        project_id=project.id,
+        type=BoardType.SCRUM,
+        description=f"Default board for {project.name}"
+    )
+    db.add(default_board)
+    db.commit()
+    db.refresh(default_board)
+    
+    # Return enriched project data
+    return get_project(project.id, db)
 
 
 @router.patch("/projects/{project_id}", response_model=ProjectRead)
@@ -79,11 +240,16 @@ def update_project(
     
     update_data = project_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
+        # Handle access field (not stored in DB yet, can be added later)
+        if field == "access":
+            continue  # Skip for now
         setattr(project, field, value)
     
     db.commit()
     db.refresh(project)
-    return project
+    
+    # Return enriched project data
+    return get_project(project.id, db)
 
 
 @router.delete("/projects/{project_id}", status_code=204)
@@ -97,3 +263,112 @@ def delete_project(project_id: int, db: Session = Depends(get_db)):
     db.commit()
     return None
 
+
+@router.post("/projects/{project_id}/members", response_model=ProjectMemberAddResponse, status_code=201)
+def add_member_to_project(
+    project_id: int,
+    member_data: ProjectMemberAddRequest,
+    db: Session = Depends(get_db),
+):
+    """Add a member to a project."""
+    # Verify project exists
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Verify user exists
+    user = db.query(User).filter(User.id == member_data.userId).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check if member already exists
+    existing = (
+        db.query(ProjectMember)
+        .filter(ProjectMember.project_id == project_id, ProjectMember.user_id == member_data.userId)
+        .first()
+    )
+    if existing:
+        raise HTTPException(status_code=400, detail="User is already a project member")
+    
+    # Create project member
+    try:
+        role = UserRole(member_data.role)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid role: {member_data.role}")
+    
+    member = ProjectMember(
+        project_id=project_id,
+        user_id=member_data.userId,
+        role=role
+    )
+    db.add(member)
+    db.commit()
+    db.refresh(member)
+    
+    # Return response
+    return ProjectMemberAddResponse(
+        id=user.id,  # type: ignore
+        name=user.display_name,  # type: ignore
+        email=user.email,  # type: ignore
+        role=member.role.value,  # type: ignore
+        addedAt=member.joined_at  # type: ignore
+    )
+
+
+@router.delete("/projects/{project_id}/members/{user_id}", status_code=204)
+def remove_member_from_project(
+    project_id: int,
+    user_id: int,
+    db: Session = Depends(get_db),
+):
+    """Remove a member from a project."""
+    member = (
+        db.query(ProjectMember)
+        .filter(ProjectMember.project_id == project_id, ProjectMember.user_id == user_id)
+        .first()
+    )
+    if not member:
+        raise HTTPException(status_code=404, detail="Project member not found")
+    
+    db.delete(member)
+    db.commit()
+    return None
+
+
+@router.patch("/projects/{project_id}/members/{user_id}", response_model=ProjectMemberUpdateResponse)
+def update_project_member_role(
+    project_id: int,
+    user_id: int,
+    member_data: ProjectMemberUpdateRequest,
+    db: Session = Depends(get_db),
+):
+    """Update a project member's role."""
+    member = (
+        db.query(ProjectMember)
+        .filter(ProjectMember.project_id == project_id, ProjectMember.user_id == user_id)
+        .first()
+    )
+    if not member:
+        raise HTTPException(status_code=404, detail="Project member not found")
+    
+    # Validate role
+    try:
+        role = UserRole(member_data.role)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid role: {member_data.role}")
+    
+    member.role = role
+    db.commit()
+    db.refresh(member)
+    
+    # Get user for response
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return ProjectMemberUpdateResponse(
+        id=user.id,  # type: ignore
+        name=user.display_name,  # type: ignore
+        role=member.role.value,  # type: ignore
+        updatedAt=member.joined_at  # type: ignore
+    )

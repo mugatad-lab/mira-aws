@@ -17,6 +17,7 @@ class TeamCreate(TeamBase):
     """Schema for creating a new team."""
     
     default_project_id: Optional[int] = None
+    memberIds: Optional[List[int]] = None
 
 
 class TeamUpdate(BaseModel):

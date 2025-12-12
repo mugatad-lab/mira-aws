@@ -2,20 +2,33 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import Optional
 from datetime import datetime
 
 from app.database import get_db
 from app.models.sprint import Sprint
+from app.models.ticket import Ticket
+from app.models.board import Board
 from app.models.enums import SprintStatus
-from app.schemas.sprint import SprintCreate, SprintUpdate, SprintRead, SprintListResponse
+from app.schemas.sprint import (
+    SprintCreate,
+    SprintUpdate,
+    SprintRead,
+    SprintListResponse,
+    SprintListRead,
+    TicketSummary,
+    SprintTicketAddRequest,
+    SprintTicketAddResponse,
+)
 
 router = APIRouter()
 
 
 @router.get("/sprints", response_model=SprintListResponse)
 def list_sprints(
-    board_id: Optional[int] = Query(None, alias="boardId", description="Filter by board ID"),
+    boardId: Optional[int] = Query(None, description="Filter by board ID"),
+    status: Optional[str] = Query(None, description="Filter by status"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     db: Session = Depends(get_db),
@@ -23,13 +36,52 @@ def list_sprints(
     """List sprints with optional filters."""
     query = db.query(Sprint)
     
-    if board_id:
-        query = query.filter(Sprint.board_id == board_id)
+    if boardId:
+        query = query.filter(Sprint.board_id == boardId)
+    
+    if status:
+        try:
+            status_enum = SprintStatus(status)
+            query = query.filter(Sprint.status == status_enum)
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid status: {status}")
     
     total = query.count()
     sprints = query.offset(skip).limit(limit).all()
     
-    return SprintListResponse(sprints=sprints, total=total)
+    # Build enriched sprint list
+    sprints_list = []
+    for sprint in sprints:
+        # Count tickets
+        ticket_count = db.query(func.count(Ticket.id)).filter(
+            Ticket.sprint_id == sprint.id
+        ).scalar() or 0
+        
+        # Map status enum to string
+        status_str = sprint.status.value if hasattr(sprint.status, 'value') else str(sprint.status)
+        # Map status values to contract format
+        status_map = {
+            "planned": "upcoming",
+            "active": "in-progress",
+            "completed": "completed",
+            "closed": "completed"
+        }
+        status_str = status_map.get(status_str, status_str)
+        
+        sprints_list.append(SprintListRead(
+            id=sprint.id,  # type: ignore
+            name=sprint.name,  # type: ignore
+            goal=sprint.goal,  # type: ignore
+            startDate=sprint.start_date,  # type: ignore
+            endDate=sprint.end_date,  # type: ignore
+            boardId=sprint.board_id,  # type: ignore
+            status=status_str,
+            ticketCount=ticket_count,
+            createdAt=sprint.created_at,  # type: ignore
+            updatedAt=sprint.updated_at  # type: ignore
+        ))
+    
+    return SprintListResponse(sprints=sprints_list, total=total)
 
 
 @router.get("/sprints/{sprint_id}", response_model=SprintRead)
@@ -38,19 +90,63 @@ def get_sprint(sprint_id: int, db: Session = Depends(get_db)):
     sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
     if not sprint:
         raise HTTPException(status_code=404, detail="Sprint not found")
-    return sprint
+    
+    # Get tickets
+    tickets = []
+    for ticket in sprint.tickets:
+        tickets.append(TicketSummary(
+            id=ticket.id,  # type: ignore
+            title=ticket.summary  # type: ignore
+        ))
+    
+    # Map status enum to string
+    status_str = sprint.status.value if hasattr(sprint.status, 'value') else str(sprint.status)
+    status_map = {
+        "planned": "upcoming",
+        "active": "in-progress",
+        "completed": "completed",
+        "closed": "completed"
+    }
+    status_str = status_map.get(status_str, status_str)
+    
+    return SprintRead(
+        id=sprint.id,  # type: ignore
+        name=sprint.name,  # type: ignore
+        goal=sprint.goal,  # type: ignore
+        startDate=sprint.start_date,  # type: ignore
+        endDate=sprint.end_date,  # type: ignore
+        boardId=sprint.board_id,  # type: ignore
+        status=status_str,
+        tickets=tickets,
+        createdAt=sprint.created_at,  # type: ignore
+        updatedAt=sprint.updated_at  # type: ignore
+    )
 
 
 @router.post("/sprints", response_model=SprintRead, status_code=201)
 def create_sprint(sprint_data: SprintCreate, db: Session = Depends(get_db)):
     """Create a new sprint."""
-    sprint_dict = sprint_data.model_dump()
+    # Verify board exists
+    board = db.query(Board).filter(Board.id == sprint_data.boardId).first()
+    if not board:
+        raise HTTPException(status_code=404, detail="Board not found")
     
+    # Create sprint
+    sprint_dict = {
+        "name": sprint_data.name,
+        "goal": sprint_data.goal,
+        "board_id": sprint_data.boardId,
+        "start_date": sprint_data.startDate,
+        "end_date": sprint_data.endDate,
+        "status": SprintStatus.PLANNED
+    }
     sprint = Sprint(**sprint_dict)
     db.add(sprint)
     db.commit()
     db.refresh(sprint)
-    return sprint
+    
+    # Return enriched sprint data
+    return get_sprint(sprint.id, db)
 
 
 @router.patch("/sprints/{sprint_id}", response_model=SprintRead)
@@ -61,50 +157,21 @@ def update_sprint(sprint_id: int, sprint_data: SprintUpdate, db: Session = Depen
         raise HTTPException(status_code=404, detail="Sprint not found")
     
     update_data = sprint_data.model_dump(exclude_unset=True)
+    # Map camelCase to snake_case
+    field_map = {
+        "startDate": "start_date",
+        "endDate": "end_date"
+    }
+    
     for field, value in update_data.items():
-        setattr(sprint, field, value)
+        db_field = field_map.get(field, field)
+        setattr(sprint, db_field, value)
     
     db.commit()
     db.refresh(sprint)
-    return sprint
-
-
-@router.post("/sprints/start", response_model=SprintRead)
-def start_sprint(sprint_id: int = Query(..., description="Sprint ID to start"), db: Session = Depends(get_db)):
-    """Start a sprint."""
-    sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
-    if not sprint:
-        raise HTTPException(status_code=404, detail="Sprint not found")
     
-    if sprint.status != SprintStatus.PLANNED:
-        raise HTTPException(status_code=400, detail="Sprint must be in planned status to start")
-    
-    sprint.status = SprintStatus.ACTIVE
-    sprint.start_date = datetime.utcnow()
-    
-    db.commit()
-    db.refresh(sprint)
-    return sprint
-
-
-@router.post("/sprints/complete", response_model=SprintRead)
-def complete_sprint(sprint_id: int = Query(..., description="Sprint ID to complete"), db: Session = Depends(get_db)):
-    """Complete a sprint."""
-    sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
-    if not sprint:
-        raise HTTPException(status_code=404, detail="Sprint not found")
-    
-    if sprint.status != SprintStatus.ACTIVE:
-        raise HTTPException(status_code=400, detail="Sprint must be active to complete")
-    
-    sprint.status = SprintStatus.COMPLETED
-    sprint.completed_at = datetime.utcnow()
-    
-    # TODO: Move incomplete tickets back to backlog or next sprint
-    
-    db.commit()
-    db.refresh(sprint)
-    return sprint
+    # Return enriched sprint data
+    return get_sprint(sprint.id, db)
 
 
 @router.delete("/sprints/{sprint_id}", status_code=204)
@@ -118,3 +185,102 @@ def delete_sprint(sprint_id: int, db: Session = Depends(get_db)):
     db.commit()
     return None
 
+
+@router.post("/sprints/{sprint_id}/start", response_model=SprintRead)
+def start_sprint(sprint_id: int, db: Session = Depends(get_db)):
+    """Start a sprint."""
+    sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
+    if not sprint:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    
+    if sprint.status != SprintStatus.PLANNED:
+        raise HTTPException(status_code=400, detail="Sprint must be in planned status to start")
+    
+    sprint.status = SprintStatus.ACTIVE
+    sprint.start_date = datetime.utcnow()
+    
+    db.commit()
+    db.refresh(sprint)
+    
+    # Return enriched sprint data
+    return get_sprint(sprint.id, db)
+
+
+@router.post("/sprints/{sprint_id}/complete", response_model=SprintRead)
+def complete_sprint(sprint_id: int, db: Session = Depends(get_db)):
+    """Complete a sprint."""
+    sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
+    if not sprint:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    
+    if sprint.status != SprintStatus.ACTIVE:
+        raise HTTPException(status_code=400, detail="Sprint must be active to complete")
+    
+    sprint.status = SprintStatus.COMPLETED
+    sprint.completed_at = datetime.utcnow()
+    if not sprint.end_date:
+        sprint.end_date = datetime.utcnow()
+    
+    db.commit()
+    db.refresh(sprint)
+    
+    # Return enriched sprint data
+    return get_sprint(sprint.id, db)
+
+
+@router.post("/sprints/{sprint_id}/tickets", response_model=SprintTicketAddResponse, status_code=201)
+def add_ticket_to_sprint(
+    sprint_id: int,
+    ticket_data: SprintTicketAddRequest,
+    db: Session = Depends(get_db),
+):
+    """Add a ticket to a sprint."""
+    # Verify sprint exists
+    sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
+    if not sprint:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    
+    # Verify ticket exists
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_data.ticketId).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    
+    # Add ticket to sprint
+    ticket.sprint_id = sprint_id  # type: ignore
+    db.commit()
+    db.refresh(ticket)
+    
+    return SprintTicketAddResponse(
+        sprintId=sprint_id,
+        ticket=TicketSummary(
+            id=ticket.id,  # type: ignore
+            title=ticket.summary  # type: ignore
+        ),
+        addedAt=datetime.utcnow()
+    )
+
+
+@router.delete("/sprints/{sprint_id}/tickets/{ticket_id}", status_code=204)
+def remove_ticket_from_sprint(
+    sprint_id: int,
+    ticket_id: int,
+    db: Session = Depends(get_db),
+):
+    """Remove a ticket from a sprint."""
+    # Verify sprint exists
+    sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
+    if not sprint:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    
+    # Verify ticket exists and belongs to this sprint
+    ticket = db.query(Ticket).filter(
+        Ticket.id == ticket_id,
+        Ticket.sprint_id == sprint_id
+    ).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found or does not belong to this sprint")
+    
+    # Remove ticket from sprint
+    ticket.sprint_id = None  # type: ignore
+    db.commit()
+    return None
