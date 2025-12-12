@@ -16,7 +16,6 @@ class TeamBase(BaseModel):
 class TeamCreate(TeamBase):
     """Schema for creating a new team."""
     
-    organization_id: int
     default_project_id: Optional[int] = None
 
 
@@ -34,6 +33,7 @@ class TeamRead(TeamBase):
     id: int
     organization_id: int
     default_project_id: Optional[int] = None
+    members: List[TeamMemberSummary] = []
     created_at: datetime
     updated_at: datetime
     
@@ -100,4 +100,19 @@ class TeamProjectAddRequest(BaseModel):
     """Schema for adding a project to a team."""
     
     project_id: int
+
+
+class TeamMemberAddRequest(BaseModel):
+    """Schema for adding a member to a team (request body)."""
+    
+    userId: int
+
+
+class TeamMemberAddResponse(BaseModel):
+    """Schema for response when adding a member to a team."""
+    
+    id: int
+    name: str
+    email: str
+    addedAt: datetime
 

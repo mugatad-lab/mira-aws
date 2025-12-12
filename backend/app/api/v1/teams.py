@@ -8,6 +8,8 @@ from app.database import get_db
 from app.models.team import Team, TeamMember
 from app.models.project import Project
 from app.models.user import User
+from app.models.organization import Organization
+from app.models.enums import TeamMemberRole
 from app.schemas.team import (
     TeamCreate,
     TeamUpdate,
@@ -19,6 +21,8 @@ from app.schemas.team import (
     TeamMemberSummary,
     TeamProjectSummary,
     TeamProjectAddRequest,
+    TeamMemberAddRequest,
+    TeamMemberAddResponse,
 )
 
 router = APIRouter()
@@ -44,7 +48,34 @@ def list_teams(
     total = query.count()
     teams = query.offset(skip).limit(limit).all()
     
-    return TeamListResponse(teams=teams, total=total)
+    # Build teams with members list
+    teams_with_members = []
+    for team in teams:
+        # Get team members with user details
+        members = []
+        for member in team.members:
+            user = db.query(User).filter(User.id == member.user_id).first()
+            if user:
+                members.append(TeamMemberSummary(
+                    id=user.id,
+                    name=user.display_name,
+                    email=user.email
+                ))
+        
+        # Build team dict with members
+        team_dict = {
+            "id": team.id,
+            "name": team.name,
+            "description": team.description,
+            "organization_id": team.organization_id,
+            "default_project_id": team.default_project_id,
+            "created_at": team.created_at,
+            "updated_at": team.updated_at,
+            "members": members
+        }
+        teams_with_members.append(TeamRead(**team_dict))
+    
+    return TeamListResponse(teams=teams_with_members, total=total)
 
 
 @router.get("/teams/{team_id}", response_model=TeamDetailRead)
@@ -93,11 +124,39 @@ def get_team(team_id: int, db: Session = Depends(get_db)):
 @router.post("/teams", response_model=TeamRead, status_code=201)
 def create_team(team_data: TeamCreate, db: Session = Depends(get_db)):
     """Create a new team."""
-    team = Team(**team_data.model_dump())
+    # Get the first organization as default (or create one if none exists)
+    org = db.query(Organization).first()
+    if not org:
+        # Create a default organization if none exists
+        org = Organization(
+            name="Default Organization",
+            slug="default",
+            description="Default organization for teams"
+        )
+        db.add(org)
+        db.commit()
+        db.refresh(org)
+    
+    # Create team with organization_id
+    team_dict = team_data.model_dump()
+    team_dict["organization_id"] = org.id
+    team = Team(**team_dict)
     db.add(team)
     db.commit()
     db.refresh(team)
-    return team
+    
+    # Return team with empty members list
+    team_response = {
+        "id": team.id,
+        "name": team.name,
+        "description": team.description,
+        "organization_id": team.organization_id,
+        "default_project_id": team.default_project_id,
+        "created_at": team.created_at,
+        "updated_at": team.updated_at,
+        "members": []
+    }
+    return TeamRead(**team_response)
 
 
 @router.patch("/teams/{team_id}", response_model=TeamRead)
@@ -113,7 +172,30 @@ def update_team(team_id: int, team_data: TeamUpdate, db: Session = Depends(get_d
     
     db.commit()
     db.refresh(team)
-    return team
+    
+    # Get team members with user details
+    members = []
+    for member in team.members:
+        user = db.query(User).filter(User.id == member.user_id).first()
+        if user:
+            members.append(TeamMemberSummary(
+                id=user.id,
+                name=user.display_name,
+                email=user.email
+            ))
+    
+    # Build team response with members
+    team_response = {
+        "id": team.id,
+        "name": team.name,
+        "description": team.description,
+        "organization_id": team.organization_id,
+        "default_project_id": team.default_project_id,
+        "created_at": team.created_at,
+        "updated_at": team.updated_at,
+        "members": members
+    }
+    return TeamRead(**team_response)
 
 
 @router.delete("/teams/{team_id}", status_code=204)
@@ -222,4 +304,49 @@ def remove_project_from_team(
     project.team_id = None
     db.commit()
     return None
+
+
+@router.post("/teams/{team_id}/members", response_model=TeamMemberAddResponse, status_code=201)
+def add_member_to_team(
+    team_id: int,
+    member_data: TeamMemberAddRequest,
+    db: Session = Depends(get_db),
+):
+    """Add a member to a team."""
+    # Verify team exists
+    team = db.query(Team).filter(Team.id == team_id).first()
+    if not team:
+        raise HTTPException(status_code=404, detail="Team not found")
+    
+    # Verify user exists
+    user = db.query(User).filter(User.id == member_data.userId).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Check if member already exists
+    existing = (
+        db.query(TeamMember)
+        .filter(TeamMember.team_id == team_id, TeamMember.user_id == member_data.userId)
+        .first()
+    )
+    if existing:
+        raise HTTPException(status_code=400, detail="User is already a team member")
+    
+    # Create team member
+    member = TeamMember(
+        team_id=team_id,
+        user_id=member_data.userId,
+        role=TeamMemberRole.MEMBER
+    )
+    db.add(member)
+    db.commit()
+    db.refresh(member)
+    
+    # Return response in the format specified by the contract
+    return TeamMemberAddResponse(
+        id=user.id,
+        name=user.display_name,
+        email=user.email,
+        addedAt=member.joined_at
+    )
 
