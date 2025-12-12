@@ -56,15 +56,15 @@ def list_boards(
         ).scalar() or 0
         
         boards_list.append(BoardListRead(
-            id=board.id,  # type: ignore
-            name=board.name,  # type: ignore
-            description=board.description,  # type: ignore
-            type=board.type,  # type: ignore
-            projectId=board.project_id,  # type: ignore
+            id=board.id,
+            name=board.name,
+            description=board.description,
+            type=board.type,
+            projectId=board.project_id,
             columnCount=column_count,
             activeSprintCount=active_sprint_count,
-            createdAt=board.created_at,  # type: ignore
-            updatedAt=board.updated_at  # type: ignore
+            createdAt=board.created_at,
+            updatedAt=board.updated_at
         ))
     
     return BoardListResponse(boards=boards_list, total=total)
@@ -92,8 +92,8 @@ def get_board(board_id: int, db: Session = Depends(get_db)):
             status_str = status_map.get(status_str, status_str)
             
             active_sprints.append(SprintSummary(
-                id=sprint.id,  # type: ignore
-                name=sprint.name,  # type: ignore
+                id=sprint.id,
+                name=sprint.name,
                 status=status_str
             ))
     
@@ -101,21 +101,21 @@ def get_board(board_id: int, db: Session = Depends(get_db)):
     columns = []
     for column in board.columns:
         columns.append(BoardColumnSummary(
-            id=column.id,  # type: ignore
-            name=column.name,  # type: ignore
-            type=column.type  # type: ignore
+            id=column.id,
+            name=column.name,
+            type=column.type
         ))
     
     return BoardRead(
-        id=board.id,  # type: ignore
-        name=board.name,  # type: ignore
-        description=board.description,  # type: ignore
-        type=board.type,  # type: ignore
-        projectId=board.project_id,  # type: ignore
+        id=board.id,
+        name=board.name,
+        description=board.description,
+        type=board.type,
+        projectId=board.project_id,
         activeSprints=active_sprints,
         boardColumns=columns,
-        createdAt=board.created_at,  # type: ignore
-        updatedAt=board.updated_at  # type: ignore
+        createdAt=board.created_at,
+        updatedAt=board.updated_at
     )
 
 
@@ -197,11 +197,11 @@ def create_board_column(
     db.refresh(column)
     
     return BoardColumnRead(
-        id=column.id,  # type: ignore
-        name=column.name,  # type: ignore
-        type=column.type,  # type: ignore
-        createdAt=column.created_at,  # type: ignore
-        updatedAt=column.updated_at  # type: ignore
+        id=column.id,
+        name=column.name,
+        type=column.type,
+        createdAt=column.created_at,
+        updatedAt=column.updated_at
     )
 
 
@@ -234,11 +234,11 @@ def update_board_column(
     db.refresh(column)
     
     return BoardColumnRead(
-        id=column.id,  # type: ignore
-        name=column.name,  # type: ignore
-        type=column.type,  # type: ignore
-        createdAt=column.created_at,  # type: ignore
-        updatedAt=column.updated_at  # type: ignore
+        id=column.id,
+        name=column.name,
+        type=column.type,
+        createdAt=column.created_at,
+        updatedAt=column.updated_at
     )
 
 

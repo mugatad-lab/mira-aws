@@ -55,13 +55,13 @@ def list_projects(
     for project in projects:
         # Get lead
         lead = None
-        if project.lead_id:
+        if project.lead_id is not None:
             lead_user = db.query(User).filter(User.id == project.lead_id).first()
             if lead_user:
                 lead = UserSummary(
-                    id=lead_user.id,  # type: ignore
-                    name=lead_user.display_name,  # type: ignore
-                    email=lead_user.email  # type: ignore
+                    id=lead_user.id,
+                    name=lead_user.display_name,
+                    email=lead_user.email
                 )
         
         # Count members
@@ -75,16 +75,16 @@ def list_projects(
         ).scalar() or 0
         
         projects_list.append(ProjectListRead(
-            id=project.id,  # type: ignore
-            key=project.key,  # type: ignore
-            name=project.name,  # type: ignore
-            description=project.description,  # type: ignore
+            id=project.id,
+            key=project.key,
+            name=project.name,
+            description=project.description,
             isActive=(project.status == ProjectStatus.ACTIVE),
             lead=lead,
             memberCount=member_count,
             ticketCount=ticket_count,
-            createdAt=project.created_at,  # type: ignore
-            updatedAt=project.updated_at  # type: ignore
+            createdAt=project.created_at,
+            updatedAt=project.updated_at
         ))
     
     return ProjectListResponse(projects=projects_list, total=total)
@@ -99,13 +99,13 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
     
     # Get lead
     lead = None
-    if project.lead_id:
+    if project.lead_id is not None:
         lead_user = db.query(User).filter(User.id == project.lead_id).first()
         if lead_user:
             lead = UserSummary(
-                id=lead_user.id,  # type: ignore
-                name=lead_user.display_name,  # type: ignore
-                email=lead_user.email  # type: ignore
+                id=lead_user.id,
+                name=lead_user.display_name,
+                email=lead_user.email
             )
     
     # Get members
@@ -114,25 +114,25 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
         user = db.query(User).filter(User.id == member.user_id).first()
         if user:
             members.append(ProjectMemberSummary(
-                id=user.id,  # type: ignore
-                name=user.display_name,  # type: ignore
-                email=user.email,  # type: ignore
-                role=member.role.value  # type: ignore
+                id=user.id,
+                name=user.display_name,
+                email=user.email,
+                role=member.role.value
             ))
     
     # Get boards
     boards_list = []
     for board in project.boards:
         boards_list.append(BoardSummary(
-            id=board.id,  # type: ignore
-            name=board.name  # type: ignore
+            id=board.id,
+            name=board.name
         ))
     
     return ProjectRead(
-        id=project.id,  # type: ignore
-        key=project.key,  # type: ignore
-        name=project.name,  # type: ignore
-        description=project.description,  # type: ignore
+        id=project.id,
+        key=project.key,
+        name=project.name,
+        description=project.description,
         isActive=(project.status == ProjectStatus.ACTIVE),
         access=None,  # Not stored in DB yet, can be added later
         lead=lead,
@@ -140,8 +140,8 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
         boards=boards_list,
         sprints=[],  # Empty for now
         iconUrl=None,  # Not stored in DB yet
-        createdAt=project.created_at,  # type: ignore
-        updatedAt=project.updated_at  # type: ignore
+        createdAt=project.created_at,
+        updatedAt=project.updated_at
     )
 
 
@@ -307,11 +307,11 @@ def add_member_to_project(
     
     # Return response
     return ProjectMemberAddResponse(
-        id=user.id,  # type: ignore
-        name=user.display_name,  # type: ignore
-        email=user.email,  # type: ignore
-        role=member.role.value,  # type: ignore
-        addedAt=member.joined_at  # type: ignore
+        id=user.id,
+        name=user.display_name,
+        email=user.email,
+        role=member.role.value,
+        addedAt=member.joined_at
     )
 
 
@@ -367,8 +367,8 @@ def update_project_member_role(
         raise HTTPException(status_code=404, detail="User not found")
     
     return ProjectMemberUpdateResponse(
-        id=user.id,  # type: ignore
-        name=user.display_name,  # type: ignore
-        role=member.role.value,  # type: ignore
-        updatedAt=member.joined_at  # type: ignore
+        id=user.id,
+        name=user.display_name,
+        role=member.role.value,
+        updatedAt=member.joined_at
     )

@@ -1,11 +1,21 @@
 """Project and ProjectMember models."""
 
-from sqlalchemy import Column, String, Integer, Text, ForeignKey, Enum, DateTime
-from sqlalchemy.orm import relationship
+from datetime import datetime
+from typing import Optional, TYPE_CHECKING
+from sqlalchemy import String, Integer, Text, ForeignKey, Enum, DateTime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from app.database import Base
 from app.models.mixins import TimestampMixin
 from app.models.enums import ProjectStatus, UserRole
+
+if TYPE_CHECKING:
+    from app.models.organization import Organization
+    from app.models.team import Team
+    from app.models.user import User
+    from app.models.board import Board
+    from app.models.ticket import Ticket
+    from app.models.epic import Epic
 
 
 class Project(Base, TimestampMixin):
@@ -13,23 +23,23 @@ class Project(Base, TimestampMixin):
     
     __tablename__ = "projects"
     
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
-    team_id = Column(Integer, ForeignKey("teams.id"), nullable=True, index=True)
-    key = Column(String(20), unique=True, nullable=False, index=True)  # e.g., "MIRA"
-    name = Column(String(255), nullable=False)
-    description = Column(Text, nullable=True)
-    status = Column(Enum(ProjectStatus), default=ProjectStatus.ACTIVE, nullable=False)
-    lead_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
+    team_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("teams.id"), nullable=True, index=True)
+    key: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)  # e.g., "MIRA"
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[ProjectStatus] = mapped_column(Enum(ProjectStatus), default=ProjectStatus.ACTIVE, nullable=False)
+    lead_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     
     # Relationships
-    organization = relationship("Organization", back_populates="projects")
-    team = relationship("Team", foreign_keys=[team_id], back_populates="projects")
-    lead = relationship("User", back_populates="led_projects")
-    boards = relationship("Board", back_populates="project", cascade="all, delete-orphan")
-    tickets = relationship("Ticket", back_populates="project", cascade="all, delete-orphan")
-    members = relationship("ProjectMember", back_populates="project", cascade="all, delete-orphan")
-    epics = relationship("Epic", back_populates="project", cascade="all, delete-orphan")
+    organization: Mapped["Organization"] = relationship("Organization", back_populates="projects")
+    team: Mapped[Optional["Team"]] = relationship("Team", foreign_keys="Project.team_id", back_populates="projects")
+    lead: Mapped[Optional["User"]] = relationship("User", foreign_keys="Project.lead_id", back_populates="led_projects")
+    boards: Mapped[list["Board"]] = relationship("Board", back_populates="project", cascade="all, delete-orphan")
+    tickets: Mapped[list["Ticket"]] = relationship("Ticket", back_populates="project", cascade="all, delete-orphan")
+    members: Mapped[list["ProjectMember"]] = relationship("ProjectMember", back_populates="project", cascade="all, delete-orphan")
+    epics: Mapped[list["Epic"]] = relationship("Epic", back_populates="project", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Project(id={self.id}, key='{self.key}', name='{self.name}')>"
@@ -40,15 +50,15 @@ class ProjectMember(Base):
     
     __tablename__ = "project_members"
     
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
-    role = Column(Enum(UserRole), default=UserRole.MEMBER, nullable=False)
-    joined_at = Column(DateTime, default=func.now(), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(Integer, ForeignKey("projects.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.MEMBER, nullable=False)
+    joined_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
     
     # Relationships
-    project = relationship("Project", back_populates="members")
-    user = relationship("User", back_populates="project_memberships")
+    project: Mapped["Project"] = relationship("Project", back_populates="members")
+    user: Mapped["User"] = relationship("User", back_populates="project_memberships")
     
     def __repr__(self):
         return f"<ProjectMember(project_id={self.project_id}, user_id={self.user_id}, role='{self.role}')>"

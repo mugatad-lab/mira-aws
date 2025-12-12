@@ -69,16 +69,16 @@ def list_sprints(
         status_str = status_map.get(status_str, status_str)
         
         sprints_list.append(SprintListRead(
-            id=sprint.id,  # type: ignore
-            name=sprint.name,  # type: ignore
-            goal=sprint.goal,  # type: ignore
-            startDate=sprint.start_date,  # type: ignore
-            endDate=sprint.end_date,  # type: ignore
-            boardId=sprint.board_id,  # type: ignore
+            id=sprint.id,
+            name=sprint.name,
+            goal=sprint.goal,
+            startDate=sprint.start_date,
+            endDate=sprint.end_date,
+            boardId=sprint.board_id,
             status=status_str,
             ticketCount=ticket_count,
-            createdAt=sprint.created_at,  # type: ignore
-            updatedAt=sprint.updated_at  # type: ignore
+            createdAt=sprint.created_at,
+            updatedAt=sprint.updated_at
         ))
     
     return SprintListResponse(sprints=sprints_list, total=total)
@@ -95,8 +95,8 @@ def get_sprint(sprint_id: int, db: Session = Depends(get_db)):
     tickets = []
     for ticket in sprint.tickets:
         tickets.append(TicketSummary(
-            id=ticket.id,  # type: ignore
-            title=ticket.summary  # type: ignore
+            id=ticket.id,
+            title=ticket.summary
         ))
     
     # Map status enum to string
@@ -110,16 +110,16 @@ def get_sprint(sprint_id: int, db: Session = Depends(get_db)):
     status_str = status_map.get(status_str, status_str)
     
     return SprintRead(
-        id=sprint.id,  # type: ignore
-        name=sprint.name,  # type: ignore
-        goal=sprint.goal,  # type: ignore
-        startDate=sprint.start_date,  # type: ignore
-        endDate=sprint.end_date,  # type: ignore
-        boardId=sprint.board_id,  # type: ignore
+        id=sprint.id,
+        name=sprint.name,
+        goal=sprint.goal,
+        startDate=sprint.start_date,
+        endDate=sprint.end_date,
+        boardId=sprint.board_id,
         status=status_str,
         tickets=tickets,
-        createdAt=sprint.created_at,  # type: ignore
-        updatedAt=sprint.updated_at  # type: ignore
+        createdAt=sprint.created_at,
+        updatedAt=sprint.updated_at
     )
 
 
@@ -218,7 +218,7 @@ def complete_sprint(sprint_id: int, db: Session = Depends(get_db)):
     
     sprint.status = SprintStatus.COMPLETED
     sprint.completed_at = datetime.utcnow()
-    if not sprint.end_date:
+    if sprint.end_date is None:
         sprint.end_date = datetime.utcnow()
     
     db.commit()
@@ -246,15 +246,15 @@ def add_ticket_to_sprint(
         raise HTTPException(status_code=404, detail="Ticket not found")
     
     # Add ticket to sprint
-    ticket.sprint_id = sprint_id  # type: ignore
+    ticket.sprint_id = sprint_id
     db.commit()
     db.refresh(ticket)
     
     return SprintTicketAddResponse(
         sprintId=sprint_id,
         ticket=TicketSummary(
-            id=ticket.id,  # type: ignore
-            title=ticket.summary  # type: ignore
+            id=ticket.id,
+            title=ticket.summary
         ),
         addedAt=datetime.utcnow()
     )
@@ -281,6 +281,6 @@ def remove_ticket_from_sprint(
         raise HTTPException(status_code=404, detail="Ticket not found or does not belong to this sprint")
     
     # Remove ticket from sprint
-    ticket.sprint_id = None  # type: ignore
+    ticket.sprint_id = None
     db.commit()
     return None

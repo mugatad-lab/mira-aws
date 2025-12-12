@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import Optional, List, cast
 
 from app.database import get_db
 from app.models.organization import Organization
@@ -27,7 +27,8 @@ def list_organizations(
     total = query.count()
     organizations = query.offset(skip).limit(limit).all()
     
-    return OrganizationListResponse(organizations=organizations, total=total)
+    # Pydantic will convert Organization models to OrganizationRead via from_attributes=True
+    return OrganizationListResponse(organizations=cast(List[OrganizationRead], organizations), total=total)
 
 
 @router.get("/organizations/{org_id}", response_model=OrganizationRead)

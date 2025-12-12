@@ -47,13 +47,13 @@ def list_epics(
         ).scalar() or 0
         
         epics_list.append(EpicListRead(
-            id=epic.id,  # type: ignore
-            name=epic.name,  # type: ignore
-            description=epic.description,  # type: ignore
-            projectId=epic.project_id,  # type: ignore
+            id=epic.id,
+            name=epic.name,
+            description=epic.description,
+            projectId=epic.project_id,
             ticketCount=ticket_count,
-            createdAt=epic.created_at,  # type: ignore
-            updatedAt=epic.updated_at  # type: ignore
+            createdAt=epic.created_at,
+            updatedAt=epic.updated_at
         ))
     
     return EpicListResponse(epics=epics_list, total=total)
@@ -75,38 +75,38 @@ def get_epic(epic_id: int, db: Session = Depends(get_db)):
     
     # Get assignee
     assignee = None
-    if epic.assignee_id:
+    if epic.assignee_id is not None:
         assignee_user = db.query(User).filter(User.id == epic.assignee_id).first()
         if assignee_user:
             assignee = UserSummary(
-                id=assignee_user.id,  # type: ignore
-                name=assignee_user.display_name  # type: ignore
+                id=assignee_user.id,
+                name=assignee_user.display_name
             )
     
     # Get reporter
     reporter = None
-    if epic.reporter_id:
+    if epic.reporter_id is not None:
         reporter_user = db.query(User).filter(User.id == epic.reporter_id).first()
         if reporter_user:
             reporter = UserSummary(
-                id=reporter_user.id,  # type: ignore
-                name=reporter_user.display_name  # type: ignore
+                id=reporter_user.id,
+                name=reporter_user.display_name
             )
     
     return EpicRead(
-        id=epic.id,  # type: ignore
-        name=epic.name,  # type: ignore
-        description=epic.description,  # type: ignore
-        projectId=epic.project_id,  # type: ignore
+        id=epic.id,
+        name=epic.name,
+        description=epic.description,
+        projectId=epic.project_id,
         tickets=ticket_ids,
-        startDate=epic.start_date,  # type: ignore
-        dueDate=epic.due_date,  # type: ignore
+        startDate=epic.start_date,
+        dueDate=epic.due_date,
         assignee=assignee,
         reporter=reporter,
-        timeSpent=epic.time_spent,  # type: ignore
-        timeEstimate=epic.time_estimate,  # type: ignore
-        createdAt=epic.created_at,  # type: ignore
-        updatedAt=epic.updated_at  # type: ignore
+        timeSpent=epic.time_spent,
+        timeEstimate=epic.time_estimate,
+        createdAt=epic.created_at,
+        updatedAt=epic.updated_at
     )
 
 

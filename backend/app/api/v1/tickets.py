@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import Optional, List, cast
 
 from app.database import get_db
 from app.models.ticket import Ticket
@@ -57,7 +57,8 @@ def list_tickets(
     total = query.count()
     tickets = query.offset(skip).limit(limit).all()
     
-    return TicketListResponse(tickets=tickets, total=total)
+    # Pydantic will convert Ticket models to TicketRead via from_attributes=True
+    return TicketListResponse(tickets=cast(List[TicketRead], tickets), total=total)
 
 
 @router.get("/tickets/{ticket_id}", response_model=TicketRead)

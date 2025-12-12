@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import List, Optional, cast
 
 from app.database import get_db
 from app.models.user import User
@@ -35,7 +35,8 @@ def list_users(
     total = query.count()
     users = query.offset(skip).limit(limit).all()
     
-    return UserListResponse(users=users, total=total)
+    # Pydantic will convert User models to UserRead via from_attributes=True
+    return UserListResponse(users=cast(List[UserRead], users), total=total)
 
 
 @router.get("/users/{user_id}", response_model=UserRead)

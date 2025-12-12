@@ -48,9 +48,9 @@ def search(
             results.append(SearchResultItem(
                 id=ticket_key,
                 type="ticket",
-                title=ticket.summary,  # type: ignore
-                description=ticket.description,  # type: ignore
-                url=f"/tickets/{ticket.id}"  # type: ignore
+                title=ticket.summary,
+                description=ticket.description,
+                url=f"/tickets/{ticket.id}"
             ))
     
     # Search projects
@@ -61,11 +61,11 @@ def search(
         
         for project in projects:
             results.append(SearchResultItem(
-                id=f"PRJ-{project.id}",  # type: ignore
+                id=f"PRJ-{project.id}",
                 type="project",
-                title=project.name,  # type: ignore
-                description=project.description,  # type: ignore
-                url=f"/projects/{project.id}"  # type: ignore
+                title=project.name,
+                description=project.description,
+                url=f"/projects/{project.id}"
             ))
     
     # Search users
@@ -76,11 +76,11 @@ def search(
         
         for user in users:
             results.append(SearchResultItem(
-                id=f"USR-{user.id}",  # type: ignore
+                id=f"USR-{user.id}",
                 type="user",
-                title=user.display_name,  # type: ignore
-                description=user.email,  # type: ignore
-                url=f"/users/{user.id}"  # type: ignore
+                title=user.display_name,
+                description=user.email,
+                url=f"/users/{user.id}"
             ))
     
     # Search teams
@@ -91,11 +91,11 @@ def search(
         
         for team in teams:
             results.append(SearchResultItem(
-                id=f"TEAM-{team.id}",  # type: ignore
+                id=f"TEAM-{team.id}",
                 type="team",
-                title=team.name,  # type: ignore
-                description=team.description,  # type: ignore
-                url=f"/teams/{team.id}"  # type: ignore
+                title=team.name,
+                description=team.description,
+                url=f"/teams/{team.id}"
             ))
     
     # Search epics
@@ -106,11 +106,11 @@ def search(
         
         for epic in epics:
             results.append(SearchResultItem(
-                id=f"EPC-{epic.id}",  # type: ignore
+                id=f"EPC-{epic.id}",
                 type="epic",
-                title=epic.name,  # type: ignore
-                description=epic.description,  # type: ignore
-                url=f"/epics/{epic.id}"  # type: ignore
+                title=epic.name,
+                description=epic.description,
+                url=f"/epics/{epic.id}"
             ))
     
     return SearchResponse(

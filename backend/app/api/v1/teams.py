@@ -57,9 +57,9 @@ def list_teams(
             user = db.query(User).filter(User.id == member.user_id).first()
             if user:
                 members.append(TeamMemberSummary(
-                    id=user.id,  # type: ignore
-                    name=user.display_name,  # type: ignore
-                    email=user.email  # type: ignore
+                    id=user.id,
+                    name=user.display_name,
+                    email=user.email
                 ))
         
         # Build team dict with members
@@ -91,9 +91,9 @@ def get_team(team_id: int, db: Session = Depends(get_db)):
         user = db.query(User).filter(User.id == member.user_id).first()
         if user:
             members.append(TeamMemberSummary(
-                id=user.id,  # type: ignore
-                name=user.display_name,  # type: ignore
-                email=user.email  # type: ignore
+                id=user.id,
+                name=user.display_name,
+                email=user.email
             ))
     
     # Get team projects
@@ -163,6 +163,8 @@ def create_team(team_data: TeamCreate, db: Session = Depends(get_db)):
         for user_id in team_data.memberIds:
             user = db.query(User).filter(User.id == user_id).first()
             # User already validated above, so this should always succeed
+            if not user:
+                continue  # Skip if user not found (shouldn't happen, but type checker needs this)
             member = TeamMember(
                 team_id=team.id,
                 user_id=user_id,
@@ -171,9 +173,9 @@ def create_team(team_data: TeamCreate, db: Session = Depends(get_db)):
             db.add(member)
             # Add to members list for response
             members.append(TeamMemberSummary(
-                id=user.id,  # type: ignore
-                name=user.display_name,  # type: ignore
-                email=user.email  # type: ignore
+                id=user.id,
+                name=user.display_name,
+                email=user.email
             ))
         
         # Commit all members at once
@@ -213,9 +215,9 @@ def update_team(team_id: int, team_data: TeamUpdate, db: Session = Depends(get_d
         user = db.query(User).filter(User.id == member.user_id).first()
         if user:
             members.append(TeamMemberSummary(
-                id=user.id,  # type: ignore
-                name=user.display_name,  # type: ignore
-                email=user.email  # type: ignore
+                id=user.id,
+                name=user.display_name,
+                email=user.email
             ))
     
     # Build team response with members
@@ -306,15 +308,15 @@ def add_project_to_team(
         raise HTTPException(status_code=404, detail="Project not found")
     
     # Check if project already belongs to this team
-    if project.team_id == team_id:  # type: ignore
+    if project.team_id == team_id:
         raise HTTPException(status_code=400, detail="Project already belongs to this team")
     
     # Assign project to team
-    project.team_id = team_id  # type: ignore
+    project.team_id = team_id
     db.commit()
     db.refresh(project)
     
-    return TeamProjectSummary(id=project.id, name=project.name)  # type: ignore
+    return TeamProjectSummary(id=project.id, name=project.name)
 
 
 @router.delete("/teams/{team_id}/projects/{project_id}", status_code=204)
@@ -335,7 +337,7 @@ def remove_project_from_team(
         raise HTTPException(status_code=404, detail="Project not found or does not belong to this team")
     
     # Remove project from team
-    project.team_id = None  # type: ignore
+    project.team_id = None
     db.commit()
     return None
 
@@ -378,9 +380,9 @@ def add_member_to_team(
     
     # Return response in the format specified by the contract
     return TeamMemberAddResponse(
-        id=user.id,  # type: ignore
-        name=user.display_name,  # type: ignore
-        email=user.email,  # type: ignore
-        addedAt=member.joined_at  # type: ignore
+        id=user.id,
+        name=user.display_name,
+        email=user.email,
+        addedAt=member.joined_at
     )
 
