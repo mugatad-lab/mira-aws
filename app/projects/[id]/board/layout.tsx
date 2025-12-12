@@ -41,16 +41,16 @@ export default function BoardLayout({ children, params }: BoardLayoutProps) {
   // Get project information from context
   const { state, dispatch } = useAppState();
 
-  // Check project access with real-time monitoring
-  const {
-    isLoading: isAccessLoading,
-    hasAccess,
-    reason,
-    project: accessProject
-  } = useAccessControl({
-    projectId,
-    redirectOnNoAccess: false // We'll handle the redirect ourselves
-  });
+  // // Check project access with real-time monitoring
+  // const {
+  //   isLoading: isAccessLoading,
+  //   hasAccess,
+  //   reason,
+  //   project: accessProject
+  // } = useAccessControl({
+  //   projectId,
+  //   redirectOnNoAccess: false // We'll handle the redirect ourselves
+  // });
 
   // Clear search and filters when navigating to board tab from other tabs
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function BoardLayout({ children, params }: BoardLayoutProps) {
       dispatch({ type: 'SET_SELECTED_TYPES', payload: [] });
       dispatch({ type: 'SET_SELECTED_TICKET', payload: null });
     }
-  }, [pathname, dispatch]);
+  }, [pathname]);
   
   // Use global search state
   const boardSearchTerm = state.uiState.search.searchQuery;
@@ -128,19 +128,19 @@ export default function BoardLayout({ children, params }: BoardLayoutProps) {
   }, [isTimelineRoute]);
 
 
-  // Show loading state while checking access
-  if (isAccessLoading) {
-    return (
-      <ClientOnly fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
-        <div className="flex h-screen items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Checking project access...</p>
-          </div>
-        </div>
-      </ClientOnly>
-    );
-  }
+  // // Show loading state while checking access
+  // if (isAccessLoading) {
+  //   return (
+  //     <ClientOnly fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
+  //       <div className="flex h-screen items-center justify-center">
+  //         <div className="text-center">
+  //           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+  //           <p className="text-gray-600">Checking project access...</p>
+  //         </div>
+  //       </div>
+  //     </ClientOnly>
+  //   );
+  // }
 
   
   return (

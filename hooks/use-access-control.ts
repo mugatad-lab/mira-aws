@@ -85,7 +85,6 @@ export function useAccessControl({ projectId, redirectOnNoAccess = false }: UseA
     projectId, 
     project, 
     currentUser, 
-    dispatch,
     // Listen for changes that could affect access
     project?.access, // Project access level changes
     project?.members?.length, // Member list changes

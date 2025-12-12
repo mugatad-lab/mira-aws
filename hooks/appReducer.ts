@@ -28,6 +28,17 @@ import { initialJiraState } from "./ini-jira-state";
 import { initialUIState } from "./ini-ui-state";
 import * as React from "react";
 import { useCreateTicketMutation } from "./apis/tickets/mutations";
+import {
+  useAddMemberToTeamMutation,
+  useCreateTeamMutation,
+  useDeleteTeamMutation,
+} from "./apis/teams/mutations";
+import {
+  useCreateUserMutation,
+  useUpdateUserMutation,
+  useDeleteUserMutation,
+} from "./apis/users/mutations";
+import { deleteTeam } from "./apis/teams/team";
 // import { createTicket } from "./apis/tickets/ticket";
 
 // Initial states are imported from separate files
@@ -2418,35 +2429,35 @@ const reducer = (state: AppState, action: AppAction): AppState => {
           ),
         },
       };
-    case "DELETE_TEAM":
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          teams: state.jiraState.teams.filter(
-            (team) => team.id !== action.payload
-          ),
-        },
-      };
-    case "CREATE_TEAM": {
-      const newTeam: Team = {
-        id: `TEAM-${state.jiraState.teams.length + 1}`,
-        name: action.payload.name,
-        description: action.payload.description,
-        members: action.payload.members || [],
-        projects: action.payload.projects || [],
-        tickets: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          teams: [...state.jiraState.teams, newTeam],
-        },
-      };
-    }
+    // case "DELETE_TEAM":
+    //   return {
+    //     ...state,
+    //     jiraState: {
+    //       ...state.jiraState,
+    //       teams: state.jiraState.teams.filter(
+    //         (team) => team.id !== action.payload
+    //       ),
+    //     },
+    //   };
+    // case "CREATE_TEAM": {
+    //   const newTeam: Team = {
+    //     id: `TEAM-${state.jiraState.teams.length + 1}`,
+    //     name: action.payload.name,
+    //     description: action.payload.description,
+    //     members: action.payload.members || [],
+    //     projects: action.payload.projects || [],
+    //     tickets: [],
+    //     createdAt: new Date().toISOString(),
+    //     updatedAt: new Date().toISOString(),
+    //   };
+    //   return {
+    //     ...state,
+    //     jiraState: {
+    //       ...state.jiraState,
+    //       teams: [...state.jiraState.teams, newTeam],
+    //     },
+    //   };
+    // }
     case "ADD_MEMBER_TO_TEAM":
       return {
         ...state,
@@ -3570,52 +3581,102 @@ const reducer = (state: AppState, action: AppAction): AppState => {
 export const useAppReducer = (initialState: AppState) => {
   const [state, baseDispatch] = React.useReducer(reducer, initialState);
   const { mutateAsync: createTicket } = useCreateTicketMutation();
+  const { mutateAsync: createTeam } = useCreateTeamMutation();
+  const { mutateAsync: createUser } = useCreateUserMutation();
+  const { mutateAsync: updateUser } = useUpdateUserMutation();
+  const { mutateAsync: deleteUser } = useDeleteUserMutation();
+  const { mutateAsync: addMemberToTeam } = useAddMemberToTeamMutation();
+  const { mutateAsync: deleteTeam } = useDeleteTeamMutation();
 
   const dispatch = async (action: AppAction) => {
-    if (action.type === "CREATE_TICKET") {
-      const {
-        title,
-        description,
-        type,
-        priority,
-        assignee,
-        reporter,
-        projectId,
-        boardId,
-        sprintId,
-        status,
-        storyPoints,
-        dueDate,
-        startDate,
-        labels,
-        parentId,
-      } = action.payload;
+    switch (action.type) {
+      case "CREATE_TICKET": {
+        const {
+          title,
+          description,
+          type,
+          priority,
+          assignee,
+          reporter,
+          projectId,
+          boardId,
+          sprintId,
+          status,
+          storyPoints,
+          dueDate,
+          startDate,
+          labels,
+          parentId,
+        } = action.payload;
 
-      const apiPayload = {
-        title,
-        description,
-        type,
-        priority: priority ?? TicketPriority.Medium,
-        assignee_id: 1,
-        reporter_id: 2,
-        project_id: 1,
-        board_id: 1,
-        sprint_id: 1,
-        parent_id: parentId,
-        story_points: storyPoints,
-        due_date: dueDate,
-        start_date: startDate,
-        labelIds: labels?.map((l) => l.id),
-        summary: "",
-        status: status ?? StatusCategory.InProgress,
-      };
+        const apiPayload = {
+          title,
+          description,
+          type,
+          priority: priority ?? TicketPriority.Medium,
+          assignee_id: 1,
+          reporter_id: 2,
+          project_id: 1,
+          board_id: 1,
+          sprint_id: 1,
+          parent_id: parentId,
+          story_points: storyPoints,
+          due_date: dueDate,
+          start_date: startDate,
+          labelIds: labels?.map((l) => l.id),
+          summary: "",
+          status: status ?? StatusCategory.InProgress,
+        };
 
-      await createTicket(apiPayload);
-      /**
-       * TODO
-       * - Update parent ticket's subtasks array if this is a subtask through API
-       
-       */
+        await createTicket(apiPayload);
+        /**
+         * TODO
+         * - Update parent ticket's subtasks array if this is a subtask through API
+         *
+         */
+        break;
+      }
+      case "CREATE_TEAM":
+        await createTeam({
+          name: action.payload.name,
+          description: action.payload.description,
+          memberIds: action.payload.members?.map((m) => m.id),
+          projectIds: action.payload.projects?.map((p) => p.id),
+        });
+        break;
+      case "CREATE_USER":
+        await createUser({
+          name: action.payload.name,
+          display_name: action.payload.name,
+          email: action.payload.email,
+          role: action.payload.role,
+          avatar: action.payload.avatar,
+        });
+        break;
+      case "ADD_MEMBER_TO_TEAM": {
+        const { teamId, member } = action.payload;
+        await addMemberToTeam({
+          teamId,
+          userId: member.id,
+        });
+        break;
+      }
+      case "DELETE_TEAM":
+        await deleteTeam(action.payload);
+        break;
+      case "UPDATE_USER":
+        await updateUser({
+          id: action.payload.id,
+          updates: {
+            name: action.payload.name,
+            role: action.payload.role,
+            isActive: action.payload.isActive,
+          },
+        });
+        break;
+      case "DELETE_USER":
+        await deleteUser(action.payload);
+        break;
     }
 
     baseDispatch(action);

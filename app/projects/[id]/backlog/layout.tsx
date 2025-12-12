@@ -46,7 +46,7 @@ export default function BacklogLayout({ children, params }: BacklogLayoutProps) 
       dispatch({ type: 'SET_SELECTED_TYPES', payload: [] });
       dispatch({ type: 'SET_SELECTED_TICKET', payload: null });
     }
-  }, [pathname, dispatch]);
+  }, [pathname]);
   
   // Use global search state
   const boardSearchTerm = state.uiState.search.searchQuery;
