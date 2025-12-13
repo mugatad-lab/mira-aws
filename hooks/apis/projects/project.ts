@@ -78,6 +78,17 @@ export interface ListProjectsParams {
 }
 
 /**
+ * Request body for creating a project
+ */
+export interface CreateProjectRequest {
+  name: string;
+  key: string;
+  description?: string;
+  leadId?: number;
+  memberIds?: number[];
+}
+
+/**
  * Transforms API project list item to internal Project type
  */
 const transformProjectListItem = (data: ProjectListItem): Project => {
@@ -209,6 +220,21 @@ export const getProjects = async (
 export const getProjectById = async (id: string): Promise<Project> => {
   const { data } = await axiosInstance.get<ProjectDetailResponse>(
     ENDPOINTS.projects.get(id)
+  );
+  return transformProjectDetail(data);
+};
+
+/**
+ * Creates a new project.
+ * @param request - The project creation request data.
+ * @returns A promise that resolves to the created project.
+ */
+export const createProject = async (
+  request: CreateProjectRequest
+): Promise<Project> => {
+  const { data } = await axiosInstance.post<ProjectDetailResponse>(
+    ENDPOINTS.projects.create,
+    request
   );
   return transformProjectDetail(data);
 };

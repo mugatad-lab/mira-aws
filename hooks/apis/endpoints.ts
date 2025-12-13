@@ -19,6 +19,7 @@ export const ENDPOINTS = {
   },
   projects: {
     all: "/projects",
+    create: "/projects",
     get: (id: string) => `/projects/${id}`,
   },
   teams: {

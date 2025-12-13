@@ -6,11 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Plus, Loader2 } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAppState } from "@/hooks/use-app-state";
-import { type User } from "@/hooks/types";
+import { useCreateProjectMutation } from "@/hooks/apis/projects";
 
 export default function CreateProjectPage() {
   const router = useRouter();
@@ -22,12 +21,13 @@ export default function CreateProjectPage() {
   const [name, setName] = useState("");
   const [key, setKey] = useState("");
   const [description, setDescription] = useState("");
-  const [leadId, setLeadId] = useState("user-1"); // Default to first user for demo
 
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [keyError, setKeyError] = useState<string | null>(null);
+
+  // API mutation for creating projects
+  const createProjectMutation = useCreateProjectMutation();
 
   // Validation functions
   const validateProjectName = (projectName: string): string | null => {
@@ -117,32 +117,39 @@ export default function CreateProjectPage() {
     }
 
     try {
-      setIsLoading(true);
       setError(null);
-      const lead: User = state.jiraState.users[0];
-      // Pre-compute the next project ID to navigate reliably after dispatch
-      const existingNumbers = state.jiraState.projects
-        .map((p) => parseInt(p.id.replace("PRJ-", "")))
-        .filter((num) => !isNaN(num));
-      const nextProjectNumber =
-        existingNumbers.length > 0 ? Math.max(...existingNumbers) + 1 : 1;
-      const nextProjectId = `PRJ-${nextProjectNumber}`;
-      dispatch({
-        type: "CREATE_PROJECT",
-        payload: {
-          name,
-          key,
-          description,
-          lead,
-          members: [lead],
-        },
+
+      // Get the lead user ID (first user for now)
+      const leadUser = state.jiraState.users[0];
+      // Handle both string and number IDs
+      const leadId = leadUser
+        ? typeof leadUser.id === "number"
+          ? leadUser.id
+          : parseInt(String(leadUser.id).replace(/\D/g, "")) || 1
+        : 1;
+
+      // Call the API to create the project
+      const createdProject = await createProjectMutation.mutateAsync({
+        name,
+        key,
+        description: description || undefined,
+        leadId,
+        memberIds: [leadId], // Add lead as initial member
       });
-      // Navigate to the newly created project's page; layout will set current project
-      router.push(`/projects/${nextProjectId}`);
+
+      // Also dispatch to local state for immediate UI update
+      dispatch({
+        type: "ADD_PROJECT",
+        payload: createdProject,
+      });
+
+      // Navigate to the newly created project's page
+      router.push(`/projects/${createdProject.id}`);
     } catch (e: any) {
-      setError("Failed to create project");
-    } finally {
-      setIsLoading(false);
+      console.error("Failed to create project:", e);
+      setError(
+        e?.response?.data?.detail || e?.message || "Failed to create project"
+      );
     }
   };
 
@@ -286,14 +293,14 @@ export default function CreateProjectPage() {
                   type="submit"
                   className="w-full bg-blue-600 text-white hover:bg-blue-700 px-6 py-2 h-10 font-medium rounded-md shadow-sm transition-all duration-200 hover:shadow-md flex items-center justify-center gap-1.5"
                   disabled={
-                    isLoading ||
+                    createProjectMutation.isPending ||
                     !name ||
                     !key ||
                     nameError !== null ||
                     keyError !== null
                   }
                 >
-                  {isLoading ? (
+                  {createProjectMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Creating project...
