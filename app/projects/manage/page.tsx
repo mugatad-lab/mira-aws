@@ -21,6 +21,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   ChevronLeft,
   MoreHorizontal,
   Search,
@@ -45,7 +55,7 @@ import {
 
 export default function ManageProjectsPage() {
   const router = useRouter();
-  const { state } = useAppState();
+  const { state, dispatch } = useAppState();
 
   // Projects come from the centralized state (populated by API in use-app-state)
   const projects = state.jiraState.projects;
@@ -56,6 +66,11 @@ export default function ManageProjectsPage() {
   const [productFilter, setProductFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [starredProjects, setStarredProjects] = useState<string[]>([]);
+
+  // Delete modal state
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Filter projects based on search term and product filter
   const filteredProjects = projects?.filter((project) => {
@@ -88,6 +103,45 @@ export default function ManageProjectsPage() {
         ? prev.filter((id) => id !== projectId)
         : [...prev, projectId]
     );
+  };
+
+  const handleOpenDeleteDialog = (projectId: string) => {
+    setProjectToDelete(projectId);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteProject = async () => {
+    if (!projectToDelete) return;
+
+    try {
+      setIsDeleting(true);
+      await dispatch({ type: "DELETE_PROJECT", payload: projectToDelete });
+      setIsDeleteDialogOpen(false);
+      setProjectToDelete(null);
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          id: `toast-${Date.now()}`,
+          title: "Project deleted",
+          description: "The project has been moved to trash.",
+          open: true,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to delete project:", error);
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          id: `toast-${Date.now()}`,
+          title: "Failed to delete",
+          description: "Could not delete the project. Please try again.",
+          variant: "destructive",
+          open: true,
+        },
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -335,15 +389,15 @@ export default function ManageProjectsPage() {
                                 Manage members
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <Link
-                                href={`/projects/${project.id}/settings`}
-                                className="w-full"
+                              <DropdownMenuItem
+                                className="text-red-600 cursor-pointer"
+                                onClick={() =>
+                                  handleOpenDeleteDialog(project.id)
+                                }
                               >
-                                <DropdownMenuItem className="text-red-600 cursor-pointer">
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Delete project
-                                </DropdownMenuItem>
-                              </Link>
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete project
+                              </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </TableCell>
@@ -390,6 +444,95 @@ export default function ManageProjectsPage() {
           </div>
         </div>
       </div>
+
+      {/* Delete confirmation dialog */}
+      <AlertDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+      >
+        <AlertDialogContent className="max-w-md bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-semibold">
+              Move to trash?
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="flex items-start">
+                <div className="shrink-0 mr-4 text-red-600">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <path d="M12 9v4"></path>
+                    <path d="M12 17h.01"></path>
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <p className="mb-4 text-gray-700">
+                    The project along with its work items, Mira components,
+                    attachments, and versions will be available in the trash for
+                    60 days after which it will be permanently deleted.
+                  </p>
+                  <p className="mb-4 text-gray-700">
+                    Only Mira admins can restore the project from the trash.
+                  </p>
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <button
+            className="absolute top-4 right-4 text-gray-500 hover:text-gray-700"
+            onClick={() => setIsDeleteDialogOpen(false)}
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M18 6L6 18"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M6 6L18 18"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <AlertDialogFooter>
+            <div className="flex justify-end gap-3 mt-6">
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={handleDeleteProject}
+                disabled={isDeleting}
+              >
+                {isDeleting ? "Moving..." : "Move"}
+              </Button>
+            </div>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
