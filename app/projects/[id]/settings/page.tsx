@@ -31,6 +31,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface PageProps {
   params: {
@@ -77,9 +83,9 @@ export default function ProjectSettingsPage({ params }: PageProps) {
       `<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><rect width='100%' height='100%' fill='${color}'/></svg>`
     );
 
-  // Initialize form with project data when loaded
+  // Initialize form with project data when loaded - only once
   useEffect(() => {
-    if (project) {
+    if (project && !isFormInitialized) {
       setName(project.name);
       setDescription(project.description || "");
       setKey(project.key || "");
@@ -87,7 +93,7 @@ export default function ProjectSettingsPage({ params }: PageProps) {
       setPreviewUrl(project.iconUrl || null);
       setIsFormInitialized(true);
     }
-  }, [project]);
+  }, [project, isFormInitialized]);
 
   // Determine if there are unsaved changes
   const isDirty = useMemo(() => {
@@ -191,14 +197,23 @@ export default function ProjectSettingsPage({ params }: PageProps) {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">Details</h1>
         <div className="flex-shrink-0">
-          <Button
-            variant="outline"
-            size="icon"
-            className="w-10 h-10 rounded-full"
-            onClick={() => {}}
-          >
-            ⋯
-          </Button>
+          <TooltipProvider delayDuration={0}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="w-10 h-10 rounded-full cursor-not-allowed opacity-60"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  ⋯
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                <p>This feature is not yet implemented</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
 
@@ -222,14 +237,23 @@ export default function ProjectSettingsPage({ params }: PageProps) {
                 )}
               </div>
               <div className="flex justify-center">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => setIconModalOpen(true)}
-                >
-                  Change icon
-                </Button>
+                <TooltipProvider delayDuration={0}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3 cursor-not-allowed opacity-60"
+                        onClick={(e) => e.preventDefault()}
+                      >
+                        Change icon
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      <p>This feature is not yet implemented</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
             </div>
 
@@ -275,11 +299,21 @@ export default function ProjectSettingsPage({ params }: PageProps) {
                 <Label htmlFor="category" className="text-sm font-medium">
                   Category
                 </Label>
-                <Select value={category} onValueChange={setCategory}>
+                <Select
+                  value={
+                    isFormInitialized
+                      ? category || "none"
+                      : project?.category || "none"
+                  }
+                  onValueChange={(val) =>
+                    setCategory(val === "none" ? "" : val)
+                  }
+                >
                   <SelectTrigger className="border-gray-300">
                     <SelectValue placeholder="Choose a category" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
                     <SelectItem value="software">Software</SelectItem>
                     <SelectItem value="business">Business</SelectItem>
                     <SelectItem value="marketing">Marketing</SelectItem>

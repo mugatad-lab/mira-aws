@@ -3787,54 +3787,33 @@ export const useAppReducer = (initialState: AppState) => {
         const project = action.payload;
         if (!project?.id) break;
 
+        // Optimistically update the query cache immediately (no API call needed for display)
+        const queryClient = getQueryClient();
+        queryClient.setQueryData(
+          projectKeys.lists(),
+          (oldData: { projects: Project[]; total: number } | undefined) => {
+            if (!oldData) return oldData;
+            return {
+              ...oldData,
+              projects: oldData.projects.map((p) =>
+                p.id === project.id ? { ...p, ...project } : p
+              ),
+            };
+          }
+        );
+
+        // Persist to API in the background
         try {
-          const response = await updateProject({
+          await updateProject({
             projectId: project.id,
             name: project.name,
             description: project.description,
             access: project.access,
             category: project.category,
           });
-          // Update the project detail cache with the response
-          const queryClient = getQueryClient();
-          queryClient.setQueryData(
-            projectKeys.get(project.id),
-            (oldData: Project | undefined) => {
-              if (!oldData) return oldData;
-              return {
-                ...oldData,
-                name: response.name,
-                description: response.description || undefined,
-                access: response.access || undefined,
-                category: response.category || undefined,
-                updatedAt: response.updatedAt,
-              };
-            }
-          );
-          // Also update the list cache
-          queryClient.setQueryData(
-            projectKeys.lists(),
-            (oldData: { projects: Project[]; total: number } | undefined) => {
-              if (!oldData) return oldData;
-              return {
-                ...oldData,
-                projects: oldData.projects.map((p) =>
-                  p.id === project.id
-                    ? {
-                        ...p,
-                        name: response.name,
-                        description: response.description || undefined,
-                        access: response.access || undefined,
-                        category: response.category || undefined,
-                        updatedAt: response.updatedAt,
-                      }
-                    : p
-                ),
-              };
-            }
-          );
         } catch (error) {
           console.error("Failed to update project via API:", error);
+          // On error, could revert the optimistic update here if needed
         }
         break;
       }
