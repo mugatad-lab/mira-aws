@@ -34,8 +34,11 @@ export default function ProjectLayout({
   const pathname = usePathname();
 
   // Fetch project from API
-  const { data: apiProject, isLoading: isProjectLoading } =
-    useGetProjectQuery(projectId);
+  const {
+    data: apiProject,
+    isLoading: isProjectLoading,
+    error: projectError,
+  } = useGetProjectQuery(projectId);
 
   // Check if we're on the settings page
   const isSettingsPage = pathname?.includes(`/projects/${projectId}/settings`);
@@ -43,14 +46,18 @@ export default function ProjectLayout({
   // Access control check
   const {
     isLoading: isAccessLoading,
-    hasAccess,
+    hasAccess: localHasAccess,
     userRole,
     reason,
     project,
     canPerformAction,
   } = useAccessControl({ projectId });
 
-  const isLoading = isProjectLoading || isAccessLoading;
+  // Grant access if API returned a valid project (handles newly created projects)
+  // The API will handle authorization - if user can fetch the project, they have access
+  const hasAccess = apiProject ? true : localHasAccess;
+
+  const isLoading = isProjectLoading || (isAccessLoading && !apiProject);
 
   // Layout state management
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
