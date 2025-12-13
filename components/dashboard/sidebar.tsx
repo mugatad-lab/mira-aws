@@ -28,7 +28,6 @@ import {
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useAppState } from "@/hooks/use-app-state";
-import { useGetProjectsQuery } from "@/hooks/apis/projects";
 import ProjectItem from "./project-item";
 import StarredProject from "./starred-project";
 
@@ -41,12 +40,9 @@ export default function Sidebar({ collapsed }: SidebarProps) {
   const [projectsHovered, setProjectsHovered] = useState(false);
   const { state, dispatch } = useAppState();
 
-  // Fetch projects from API
-  const { data: projectsData, isLoading: isProjectsLoading } =
-    useGetProjectsQuery();
-
-  // Use API data if available, fallback to local state
-  const projects = projectsData?.projects || state.jiraState.projects;
+  // Projects come from the centralized state (populated by API in use-app-state)
+  const projects = state.jiraState.projects;
+  const isProjectsLoading = state.uiState.loading.projects;
 
   const selectedProjectId = state.uiState.currentProject?.id || "PRJ-1";
   const project =
@@ -55,19 +51,6 @@ export default function Sidebar({ collapsed }: SidebarProps) {
     null;
   const router = useRouter();
   const pathname = usePathname();
-
-  // Sync API data to app state when it changes (only if data is different)
-  useEffect(() => {
-    if (projectsData?.projects && projectsData.projects.length > 0) {
-      // Only dispatch if the projects list has actually changed
-      const currentIds = state.jiraState.projects.map((p) => p.id).join(",");
-      const newIds = projectsData.projects.map((p) => p.id).join(",");
-      if (currentIds !== newIds) {
-        dispatch({ type: "SET_PROJECTS", payload: projectsData.projects });
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectsData, dispatch]);
 
   // Extract current project ID from path if available
   const pathSegments = pathname.split("/");

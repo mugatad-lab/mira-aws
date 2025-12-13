@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -35,7 +35,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/hooks/use-app-state";
-import { useGetProjectsQuery } from "@/hooks/apis/projects";
 import {
   Select,
   SelectContent,
@@ -46,24 +45,13 @@ import {
 
 export default function ManageProjectsPage() {
   const router = useRouter();
-  const { state, dispatch } = useAppState();
+  const { state } = useAppState();
 
-  // Fetch projects from API
-  const { data: projectsData, isLoading, error } = useGetProjectsQuery();
-  const projects = projectsData?.projects || [];
+  // Projects come from the centralized state (populated by API in use-app-state)
+  const projects = state.jiraState.projects;
+  const isLoading = state.uiState.loading.projects;
+  const error = state.uiState.errors.projects;
 
-  // Sync API data to app state when it changes (only if data is different)
-  useEffect(() => {
-    if (projectsData?.projects && projectsData.projects.length > 0) {
-      // Only dispatch if the projects list has actually changed
-      const currentIds = state.jiraState.projects.map((p) => p.id).join(",");
-      const newIds = projectsData.projects.map((p) => p.id).join(",");
-      if (currentIds !== newIds) {
-        dispatch({ type: "SET_PROJECTS", payload: projectsData.projects });
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectsData, dispatch]);
   const [searchTerm, setSearchTerm] = useState("");
   const [productFilter, setProductFilter] = useState("all");
   const [page, setPage] = useState(1);

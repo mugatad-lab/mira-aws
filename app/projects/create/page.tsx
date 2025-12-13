@@ -9,7 +9,6 @@ import { ArrowLeft, Plus, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAppState } from "@/hooks/use-app-state";
-import { useCreateProjectMutation } from "@/hooks/apis/projects";
 
 export default function CreateProjectPage() {
   const router = useRouter();
@@ -22,12 +21,10 @@ export default function CreateProjectPage() {
   const [key, setKey] = useState("");
   const [description, setDescription] = useState("");
 
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [keyError, setKeyError] = useState<string | null>(null);
-
-  // API mutation for creating projects
-  const createProjectMutation = useCreateProjectMutation();
 
   // Validation functions
   const validateProjectName = (projectName: string): string | null => {
@@ -118,38 +115,35 @@ export default function CreateProjectPage() {
 
     try {
       setError(null);
+      setIsLoading(true);
 
-      // Get the lead user ID (first user for now)
+      // Get the lead user (first user for now)
       const leadUser = state.jiraState.users[0];
-      // Handle both string and number IDs
-      const leadId = leadUser
-        ? typeof leadUser.id === "number"
-          ? leadUser.id
-          : parseInt(String(leadUser.id).replace(/\D/g, "")) || 1
-        : 1;
 
-      // Call the API to create the project
-      const createdProject = await createProjectMutation.mutateAsync({
-        name,
-        key,
-        description: description || undefined,
-        leadId,
-        memberIds: [leadId], // Add lead as initial member
-      });
-
-      // Also dispatch to local state for immediate UI update
-      dispatch({
-        type: "ADD_PROJECT",
-        payload: createdProject,
+      // Dispatch CREATE_PROJECT action - the reducer will handle the API call
+      // The dispatch returns the created project from the API
+      const result = await (dispatch as any)({
+        type: "CREATE_PROJECT",
+        payload: {
+          name,
+          key,
+          description: description || undefined,
+          lead: leadUser,
+          members: leadUser ? [leadUser] : [],
+        },
       });
 
       // Navigate to the newly created project's page
-      router.push(`/projects/${createdProject.id}`);
+      if (result?.id) {
+        router.push(`/projects/${result.id}`);
+      }
     } catch (e: any) {
       console.error("Failed to create project:", e);
       setError(
         e?.response?.data?.detail || e?.message || "Failed to create project"
       );
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -293,14 +287,14 @@ export default function CreateProjectPage() {
                   type="submit"
                   className="w-full bg-blue-600 text-white hover:bg-blue-700 px-6 py-2 h-10 font-medium rounded-md shadow-sm transition-all duration-200 hover:shadow-md flex items-center justify-center gap-1.5"
                   disabled={
-                    createProjectMutation.isPending ||
+                    isLoading ||
                     !name ||
                     !key ||
                     nameError !== null ||
                     keyError !== null
                   }
                 >
-                  {createProjectMutation.isPending ? (
+                  {isLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Creating project...

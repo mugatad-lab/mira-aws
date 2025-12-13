@@ -16,7 +16,6 @@ import { useAccessControl } from "@/hooks/use-access-control";
 import { usePathname } from "next/navigation";
 import { TicketPriority, TicketType } from "@/hooks/types";
 import AddPeopleModal from "@/components/ticket/add-people-modal";
-import { useGetProjectQuery } from "@/hooks/apis/projects";
 
 interface ProjectLayoutProps {
   children: ReactNode;
@@ -33,12 +32,8 @@ export default function ProjectLayout({
   const { dispatch, state } = useAppState();
   const pathname = usePathname();
 
-  // Fetch project from API
-  const {
-    data: apiProject,
-    isLoading: isProjectLoading,
-    error: projectError,
-  } = useGetProjectQuery(projectId);
+  // Get project from centralized state (populated by API in use-app-state)
+  const stateProject = state.jiraState.projects.find((p) => p.id === projectId);
 
   // Check if we're on the settings page
   const isSettingsPage = pathname?.includes(`/projects/${projectId}/settings`);
@@ -53,11 +48,10 @@ export default function ProjectLayout({
     canPerformAction,
   } = useAccessControl({ projectId });
 
-  // Grant access if API returned a valid project (handles newly created projects)
-  // The API will handle authorization - if user can fetch the project, they have access
-  const hasAccess = apiProject ? true : localHasAccess;
+  // Grant access if project exists in state (handles newly created projects)
+  const hasAccess = stateProject ? true : localHasAccess;
 
-  const isLoading = isProjectLoading || (isAccessLoading && !apiProject);
+  const isLoading = isAccessLoading && !stateProject;
 
   // Layout state management
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -111,41 +105,16 @@ export default function ProjectLayout({
     };
   };
 
-  // Set current project when API data arrives
+  // Set current project when project ID changes
   useEffect(() => {
-    if (apiProject && projectId === apiProject.id) {
-      // Only update if this is a new project or data changed
-      if (state.uiState.currentProject?.id !== apiProject.id) {
-        dispatch({
-          type: "SET_CURRENT_PROJECT",
-          payload: apiProject,
-        });
-        dispatch({ type: "ADD_TO_RECENT_PROJECTS", payload: apiProject });
-      }
+    if (stateProject && projectId !== state.uiState.currentProject?.id) {
+      dispatch({
+        type: "SET_CURRENT_PROJECT",
+        payload: stateProject,
+      });
+      dispatch({ type: "ADD_TO_RECENT_PROJECTS", payload: stateProject });
     }
-  }, [apiProject, projectId, dispatch, state.uiState.currentProject?.id]);
-
-  // Fallback: Set current project from local state if API hasn't loaded yet
-  useEffect(() => {
-    if (
-      !apiProject &&
-      projectId &&
-      projectId !== state.uiState.currentProject?.id
-    ) {
-      const localProject = state.jiraState.projects.find(
-        (p) => p.id === projectId
-      );
-      if (localProject) {
-        dispatch({
-          type: "SET_CURRENT_PROJECT",
-          payload: localProject,
-        });
-        dispatch({ type: "ADD_TO_RECENT_PROJECTS", payload: localProject });
-      }
-    }
-    // Only run when projectId changes or apiProject becomes available
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, apiProject]);
+  }, [stateProject, projectId, dispatch, state.uiState.currentProject?.id]);
 
   // Handle loading state
   if (isLoading) {
