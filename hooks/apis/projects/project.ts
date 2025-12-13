@@ -89,6 +89,26 @@ export interface CreateProjectRequest {
 }
 
 /**
+ * Request body for adding a member to a project
+ */
+export interface AddMemberToProjectRequest {
+  projectId: string;
+  userId: string;
+  role: string;
+}
+
+/**
+ * Response from adding a member to a project
+ */
+export interface AddMemberResponse {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  addedAt: string;
+}
+
+/**
  * Transforms API project list item to internal Project type
  */
 const transformProjectListItem = (data: ProjectListItem): Project => {
@@ -237,4 +257,26 @@ export const createProject = async (
     request
   );
   return transformProjectDetail(data);
+};
+
+/**
+ * Adds a member to a project.
+ * @param request - The add member request containing projectId, userId, and role.
+ * @returns A promise that resolves to the added member response.
+ */
+export const addMemberToProject = async (
+  request: AddMemberToProjectRequest
+): Promise<AddMemberResponse> => {
+  const { projectId, userId, role } = request;
+  // Backend expects userId as integer
+  const numericUserId =
+    typeof userId === "number"
+      ? userId
+      : parseInt(String(userId).replace(/\D/g, ""), 10) || 0;
+
+  const { data } = await axiosInstance.post<AddMemberResponse>(
+    ENDPOINTS.projects.members(projectId),
+    { userId: numericUserId, role }
+  );
+  return data;
 };
