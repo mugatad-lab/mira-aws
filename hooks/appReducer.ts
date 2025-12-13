@@ -3705,9 +3705,7 @@ export const useAppReducer = (initialState: AppState) => {
             leadId,
             memberIds,
           });
-          // Invalidate projects cache to refetch with new project
-          const queryClient = getQueryClient();
-          queryClient.invalidateQueries({ queryKey: projectKeys.all });
+          // The mutation's onSuccess already invalidates the projects cache
           return createdProject; // Return the created project for navigation
         } catch (error) {
           console.error("Failed to create project via API:", error);
@@ -3722,40 +3720,40 @@ export const useAppReducer = (initialState: AppState) => {
             userId: member.id,
             role: member.role?.toLowerCase() || "member",
           });
-          // Update the cache directly instead of refetching
+          // Update the project DETAIL cache (used by members page)
           const queryClient = getQueryClient();
           queryClient.setQueryData(
             projectKeys.get(projectId),
             (oldData: Project | undefined) => {
               if (!oldData) return oldData;
-              // Add the new member to the project's members array
-              const newMember = {
-                id: response.id,
-                name: response.name,
-                email: response.email,
-                role: response.role,
-                avatar: "",
-                initials: response.name
-                  .split(" ")
-                  .map((n: string) => n[0])
-                  .join("")
-                  .toUpperCase()
-                  .slice(0, 2),
-                isActive: true,
-                createdAt: response.addedAt,
-                updatedAt: response.addedAt,
-              };
               return {
                 ...oldData,
-                members: [...oldData.members, newMember],
+                members: [
+                  ...oldData.members,
+                  {
+                    id: String(response.id),
+                    name: response.name,
+                    email: response.email,
+                    role: response.role as UserRole,
+                    avatar: "",
+                    initials: response.name
+                      .split(" ")
+                      .map((n: string) => n[0])
+                      .join("")
+                      .toUpperCase()
+                      .slice(0, 2),
+                    isActive: true,
+                    createdAt: response.addedAt,
+                    updatedAt: response.addedAt,
+                  },
+                ],
               };
             }
           );
-          return response;
         } catch (error) {
           console.error("Failed to add member to project via API:", error);
-          throw error;
         }
+        break;
       }
     }
 
