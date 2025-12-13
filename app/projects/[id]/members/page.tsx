@@ -38,7 +38,7 @@ import {
   MoreHorizontal,
   UserPlus,
 } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppState } from "@/hooks/use-app-state";
 import { type User } from "@/hooks/types";
 import {
@@ -47,6 +47,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useGetProjectQuery } from "@/hooks/apis/projects/queries";
 
 interface PageProps {
@@ -58,6 +64,7 @@ interface PageProps {
 export default function ProjectMembersPage({ params }: PageProps) {
   const resolvedParams = use(params as any) as { id: string };
   const projectId = resolvedParams.id;
+  const router = useRouter();
   const { state, dispatch } = useAppState();
 
   // Fetch full project details (includes members array)
@@ -155,13 +162,13 @@ export default function ProjectMembersPage({ params }: PageProps) {
   return (
     <div className="h-screen flex flex-col">
       <header className="border-b border-border-primary p-4 bg-white flex items-center">
-        <Link
-          href={`/projects/${projectId}`}
-          className="flex items-center text-primary-400"
+        <button
+          onClick={() => router.back()}
+          className="flex items-center text-primary-400 hover:text-primary-500"
         >
           <ChevronLeft className="h-4 w-4 mr-2" />
-          <span>Back to project</span>
-        </Link>
+          <span>Back to Projects</span>
+        </button>
         <h1 className="text-xl font-semibold ml-6">Project Members</h1>
       </header>
 
@@ -173,14 +180,24 @@ export default function ProjectMembersPage({ params }: PageProps) {
               <div className="p-4 border-b border-border-primary bg-neutral-50 flex items-center justify-between">
                 <h2 className="font-medium">People with access</h2>
                 <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex items-center"
-                  >
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Invite by email
-                  </Button>
+                  <TooltipProvider delayDuration={0}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex items-center cursor-not-allowed opacity-60"
+                          onClick={(e) => e.preventDefault()}
+                        >
+                          <UserPlus className="h-4 w-4 mr-2" />
+                          Invite by email
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        <p>This feature is not yet implemented</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </div>
               </div>
 
