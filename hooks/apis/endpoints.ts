@@ -21,6 +21,7 @@ export const ENDPOINTS = {
     all: "/projects",
     create: "/projects",
     get: (id: string) => `/projects/${id}`,
+    members: (id: string) => `/projects/${id}/members`,
   },
   teams: {
     all: "/teams",

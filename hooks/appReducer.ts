@@ -40,6 +40,9 @@ import {
 } from "./apis/users/mutations";
 import { useCreateProjectMutation } from "./apis/projects/mutations";
 import { deleteTeam } from "./apis/teams/team";
+import { addMemberToProject } from "./apis/projects/project";
+import { getQueryClient } from "@/lib/query-client";
+import { projectKeys } from "./apis/projects/keys";
 // import { createTicket } from "./apis/tickets/ticket";
 
 // Initial states are imported from separate files
@@ -3702,11 +3705,56 @@ export const useAppReducer = (initialState: AppState) => {
             leadId,
             memberIds,
           });
-          // The useGetProjectsQuery in use-app-state will auto-refetch after mutation invalidates the cache
+          // Invalidate projects cache to refetch with new project
+          const queryClient = getQueryClient();
+          queryClient.invalidateQueries({ queryKey: projectKeys.all });
           return createdProject; // Return the created project for navigation
         } catch (error) {
           console.error("Failed to create project via API:", error);
           throw error; // Re-throw so the component can handle the error
+        }
+      }
+      case "ADD_MEMBER_TO_PROJECT": {
+        const { projectId, member } = action.payload;
+        try {
+          const response = await addMemberToProject({
+            projectId,
+            userId: member.id,
+            role: member.role?.toLowerCase() || "member",
+          });
+          // Update the cache directly instead of refetching
+          const queryClient = getQueryClient();
+          queryClient.setQueryData(
+            projectKeys.get(projectId),
+            (oldData: Project | undefined) => {
+              if (!oldData) return oldData;
+              // Add the new member to the project's members array
+              const newMember = {
+                id: response.id,
+                name: response.name,
+                email: response.email,
+                role: response.role,
+                avatar: "",
+                initials: response.name
+                  .split(" ")
+                  .map((n: string) => n[0])
+                  .join("")
+                  .toUpperCase()
+                  .slice(0, 2),
+                isActive: true,
+                createdAt: response.addedAt,
+                updatedAt: response.addedAt,
+              };
+              return {
+                ...oldData,
+                members: [...oldData.members, newMember],
+              };
+            }
+          );
+          return response;
+        } catch (error) {
+          console.error("Failed to add member to project via API:", error);
+          throw error;
         }
       }
     }
