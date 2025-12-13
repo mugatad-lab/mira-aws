@@ -1,0 +1,240 @@
+import { axiosInstance } from "@/lib/axios-instance";
+import { ENDPOINTS } from "../endpoints";
+import { Project, User, Board, Sprint, UserRole } from "@/hooks/types";
+
+/**
+ * API Response Types for Projects
+ */
+
+// Lead type for list response (minimal info)
+interface ProjectLeadSummary {
+  id: number;
+  name: string;
+}
+
+// Lead type for detail response (full info)
+interface ProjectLeadDetail {
+  id: number;
+  name: string;
+  email: string;
+}
+
+// Member type for detail response
+interface ProjectMember {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+}
+
+// Board type from API
+interface ProjectBoard {
+  id: number;
+  name: string;
+}
+
+// List response item
+interface ProjectListItem {
+  id: number;
+  name: string;
+  key: string;
+  description: string | null;
+  isActive: boolean;
+  lead: ProjectLeadSummary | null;
+  memberCount: number;
+  ticketCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Detail response
+interface ProjectDetailResponse {
+  id: number;
+  name: string;
+  key: string;
+  description: string | null;
+  isActive: boolean;
+  access: "private" | "limited" | "open" | null;
+  lead: ProjectLeadDetail | null;
+  members: ProjectMember[];
+  boards: ProjectBoard[];
+  sprints: Sprint[];
+  iconUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// List response
+interface ProjectListResponse {
+  projects: ProjectListItem[];
+  total: number;
+}
+
+/**
+ * Filter parameters for listing projects
+ */
+export interface ListProjectsParams {
+  isActive?: boolean;
+}
+
+/**
+ * Request body for creating a project
+ */
+export interface CreateProjectRequest {
+  name: string;
+  key: string;
+  description?: string;
+  leadId?: number;
+  memberIds?: number[];
+}
+
+/**
+ * Transforms API project list item to internal Project type
+ */
+const transformProjectListItem = (data: ProjectListItem): Project => {
+  const leadName = data.lead?.name || "Unknown";
+  return {
+    id: String(data.id),
+    name: data.name,
+    key: data.key,
+    description: data.description || undefined,
+    isActive: data.isActive,
+    lead: {
+      id: String(data.lead?.id || ""),
+      name: leadName,
+      display_name: leadName,
+      email: "",
+      avatar: "",
+      initials: leadName
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2),
+      role: UserRole.Admin,
+      isActive: true,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    },
+    members: [],
+    boards: [],
+    sprints: [],
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+};
+
+/**
+ * Transforms API project detail response to internal Project type
+ */
+const transformProjectDetail = (data: ProjectDetailResponse): Project => {
+  const leadName = data.lead?.name || "Unknown";
+  return {
+    id: String(data.id),
+    name: data.name,
+    key: data.key,
+    description: data.description || undefined,
+    isActive: data.isActive,
+    access: data.access || undefined,
+    iconUrl: data.iconUrl || undefined,
+    lead: {
+      id: String(data.lead?.id || ""),
+      name: leadName,
+      display_name: leadName,
+      email: data.lead?.email || "",
+      avatar: "",
+      initials: leadName
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2),
+      role: UserRole.Admin,
+      isActive: true,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    },
+    members: data.members.map((member) => ({
+      id: String(member.id),
+      name: member.name,
+      display_name: member.name,
+      email: member.email,
+      avatar: "",
+      initials: member.name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2),
+      role: member.role as UserRole,
+      isActive: true,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    })),
+    boards: data.boards.map((board) => ({
+      id: String(board.id),
+      name: board.name,
+      projectId: String(data.id),
+      activeSprints: [],
+      boardColumns: [],
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    })),
+    sprints: data.sprints || [],
+    createdAt: data.createdAt,
+    updatedAt: data.updatedAt,
+  };
+};
+
+/**
+ * Fetches a list of projects with optional filtering.
+ * @param params - Optional filter parameters (isActive)
+ * @returns A promise that resolves to the list of projects and total count.
+ */
+export const getProjects = async (
+  params?: ListProjectsParams
+): Promise<{ projects: Project[]; total: number }> => {
+  const queryParams = new URLSearchParams();
+
+  if (params?.isActive !== undefined) {
+    queryParams.append("isActive", String(params.isActive));
+  }
+
+  const url = queryParams.toString()
+    ? `${ENDPOINTS.projects.all}?${queryParams.toString()}`
+    : ENDPOINTS.projects.all;
+
+  const { data } = await axiosInstance.get<ProjectListResponse>(url);
+
+  return {
+    projects: data.projects.map(transformProjectListItem),
+    total: data.total,
+  };
+};
+
+/**
+ * Fetches a single project by ID with full details.
+ * @param id - The ID of the project to fetch.
+ * @returns A promise that resolves to the project.
+ */
+export const getProjectById = async (id: string): Promise<Project> => {
+  const { data } = await axiosInstance.get<ProjectDetailResponse>(
+    ENDPOINTS.projects.get(id)
+  );
+  return transformProjectDetail(data);
+};
+
+/**
+ * Creates a new project.
+ * @param request - The project creation request data.
+ * @returns A promise that resolves to the created project.
+ */
+export const createProject = async (
+  request: CreateProjectRequest
+): Promise<Project> => {
+  const { data } = await axiosInstance.post<ProjectDetailResponse>(
+    ENDPOINTS.projects.create,
+    request
+  );
+  return transformProjectDetail(data);
+};
