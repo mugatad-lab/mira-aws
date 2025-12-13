@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,11 @@ import {
   type Epic,
 } from "@/hooks/types";
 import { useAppState } from "@/hooks/use-app-state";
+import {
+  MIN_SEARCH_TEXT_QUERY_LENGTH,
+  useSearchQuery,
+} from "@/hooks/apis/search/queries";
+import { SearchResultItem } from "@/hooks/apis/search/search";
 
 // Search result types
 export interface SearchResult {
@@ -136,195 +141,188 @@ export default function SearchDropdown({
 
   const labels = state.jiraState.labels;
 
-  // Comprehensive search function across all entities
-  const searchAllEntities = (query: string): SearchResult[] => {
-    if (!query.trim()) return [];
+  // Debounced search query for API calls
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery);
 
-    const searchTerms = query
-      .toLowerCase()
-      .trim()
-      .split(" ")
-      .filter((term) => term.length > 0);
-    const results: SearchResult[] = [];
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300); // 300ms debounce
 
-    // Helper function to check if search terms match text
-    const matchesSearch = (
-      text: string,
-      field: string
-    ): { matches: boolean; field: string } => {
-      const lowerText = text.toLowerCase();
-      const matches = searchTerms.every((term) => lowerText.includes(term));
-      return { matches, field };
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Use API search query
+  const {
+    data: searchResponse,
+    isLoading: isSearchLoading,
+    error: searchError,
+  } = useSearchQuery(
+    {
+      query: debouncedSearchQuery,
+      limit: 50, // Get more results for filtering
+    },
+    debouncedSearchQuery.trim().length >= MIN_SEARCH_TEXT_QUERY_LENGTH // Only search if query is at least 2 characters
+  );
+
+  // Transform API search results to frontend SearchResult format
+  const transformSearchResult = (
+    item: SearchResultItem
+  ): SearchResult | null => {
+    // Try to find the entity in local state by id
+    let entity: Ticket | Project | User | Comment | Team | Epic | null = null;
+    let subtitle: string | undefined;
+    let matchedFields: string[] = ["title"]; // Default matched field
+
+    // Extract ID from backend format (e.g., "TICKET-123" or "USR-456")
+    // Ideally we should not have to do this since we control the backend format
+    const idParts = item.id.split("-");
+    const numericId = idParts.length > 1 ? idParts[1] : item.id;
+
+    switch (item.type) {
+      case "ticket":
+        entity =
+          (tickets.find((t) => t.id === item.id || t.id === numericId) as
+            | Ticket
+            | undefined) || null;
+        if (entity) {
+          subtitle = (entity as Ticket).assignee?.name;
+          matchedFields = ["title", "description"];
+        }
+        break;
+      case "project":
+        entity =
+          (projects.find((p) => p.id === item.id || p.id === numericId) as
+            | Project
+            | undefined) || null;
+        if (entity) {
+          subtitle = `${(entity as Project).key || ""} • ${
+            (entity as Project).members?.length || 0
+          } members`;
+          matchedFields = ["name", "description"];
+        }
+        break;
+      case "user":
+        entity =
+          (users.find((u) => u.id === item.id || u.id === numericId) as
+            | User
+            | undefined) || null;
+        if (entity) {
+          subtitle = (entity as User).email;
+          matchedFields = ["name", "email"];
+        }
+        break;
+      case "team":
+        entity =
+          (teams.find((t) => t.id === item.id || t.id === numericId) as
+            | Team
+            | undefined) || null;
+        if (entity) {
+          subtitle = `${(entity as Team).members?.length || 0} members`;
+          matchedFields = ["name", "description"];
+        }
+        break;
+      case "epic":
+        entity =
+          (epics.find((e) => e.id === item.id || e.id === numericId) as
+            | Epic
+            | undefined) || null;
+        if (entity) {
+          subtitle = `${(entity as Epic).tickets?.length || 0} tickets`;
+          matchedFields = ["name", "description"];
+        }
+        break;
+    }
+
+    // If we couldn't find the entity, create a minimal result
+    // Note: entity is required in SearchResult, so we'll create a placeholder
+    if (!entity) {
+      // Create a minimal entity based on type
+      const minimalEntity = {
+        id: item.id,
+        ...(item.type === "ticket" && {
+          title: item.title,
+          description: item.description,
+        }),
+        ...(item.type === "project" && {
+          name: item.title,
+          description: item.description,
+        }),
+        ...(item.type === "user" && {
+          name: item.title,
+          email: item.description,
+        }),
+        ...(item.type === "team" && {
+          name: item.title,
+          description: item.description,
+        }),
+        ...(item.type === "epic" && {
+          name: item.title,
+          description: item.description,
+        }),
+      } as any;
+
+      return {
+        id: item.id,
+        type:
+          item.type === "ticket"
+            ? "ticket"
+            : item.type === "project"
+            ? "project"
+            : item.type === "user"
+            ? "user"
+            : item.type === "team"
+            ? "team"
+            : "epic",
+        title: item.title,
+        subtitle: item.description || subtitle,
+        description: item.description,
+        entity: minimalEntity,
+        matchedFields,
+      };
+    }
+
+    return {
+      id: item.id,
+      type:
+        item.type === "ticket"
+          ? "ticket"
+          : item.type === "project"
+          ? "project"
+          : item.type === "user"
+          ? "user"
+          : item.type === "team"
+          ? "team"
+          : "epic",
+      title: item.title,
+      subtitle,
+      description: item.description,
+      entity: entity as Ticket | Project | User | Comment | Team | Epic,
+      matchedFields,
     };
-
-    // Search Tickets
-    tickets.forEach((ticket) => {
-      const matchedFields: string[] = [];
-      const checks = [
-        matchesSearch(ticket.title, "title"),
-        matchesSearch(ticket.id, "id"),
-        matchesSearch(ticket.description || "", "description"),
-        matchesSearch(ticket.assignee?.name || "", "assignee"),
-        matchesSearch(ticket.reporter?.name || "", "reporter"),
-        ...(ticket.labels?.map((label) => matchesSearch(label.name, "label")) ||
-          []),
-      ];
-
-      checks.forEach((check) => {
-        if (check.matches && check.field) matchedFields.push(check.field);
-      });
-
-      if (matchedFields.length > 0) {
-        results.push({
-          id: ticket.id,
-          type: "ticket",
-          title: `${ticket.id} ${ticket.title}`,
-          subtitle: ticket.assignee?.name,
-          description: ticket.description,
-          entity: ticket,
-          matchedFields,
-        });
-      }
-    });
-
-    // Search Projects
-    projects.forEach((project) => {
-      const matchedFields: string[] = [];
-      const checks = [
-        matchesSearch(project.name, "name"),
-        matchesSearch(project.key, "key"),
-        matchesSearch(project.description || "", "description"),
-        matchesSearch(project.lead?.name || "", "lead"),
-      ];
-
-      checks.forEach((check) => {
-        if (check.matches && check.field) matchedFields.push(check.field);
-      });
-
-      if (matchedFields.length > 0) {
-        results.push({
-          id: project.id,
-          type: "project",
-          title: project.name,
-          subtitle: `${project.key} • ${project.members.length} members`,
-          description: project.description,
-          entity: project,
-          matchedFields,
-        });
-      }
-    });
-
-    // Search Users
-    users.forEach((user) => {
-      const matchedFields: string[] = [];
-      const checks = [
-        matchesSearch(user.name, "name"),
-        matchesSearch(user.email, "email"),
-        matchesSearch(user.role, "role"),
-      ];
-
-      checks.forEach((check) => {
-        if (check.matches && check.field) matchedFields.push(check.field);
-      });
-
-      if (matchedFields.length > 0) {
-        results.push({
-          id: user.id,
-          type: "user",
-          title: user.name,
-          subtitle: user.email,
-          description: `Role: ${user.role}`,
-          entity: user,
-          matchedFields,
-        });
-      }
-    });
-
-    // Search Comments
-    comments.forEach((comment) => {
-      if (comment.isDeleted) return; // Skip deleted comments
-
-      const matchedFields: string[] = [];
-      const checks = [
-        matchesSearch(comment.content, "content"),
-        matchesSearch(comment.author.name, "author"),
-      ];
-
-      checks.forEach((check) => {
-        if (check.matches && check.field) matchedFields.push(check.field);
-      });
-
-      if (matchedFields.length > 0) {
-        const parentTicket = tickets.find((t) => t.id === comment.ticketId);
-        results.push({
-          id: comment.id,
-          type: "comment",
-          title: `Comment in ${parentTicket?.id || "Unknown"}: ${
-            parentTicket?.title || "Unknown ticket"
-          }`,
-          subtitle: `By ${comment.author.name}`,
-          description:
-            comment.content.substring(0, 100) +
-            (comment.content.length > 100 ? "..." : ""),
-          entity: comment,
-          matchedFields,
-        });
-      }
-    });
-
-    // Search Teams
-    teams.forEach((team) => {
-      const matchedFields: string[] = [];
-      const checks = [
-        matchesSearch(team.name, "name"),
-        matchesSearch(team.description || "", "description"),
-      ];
-
-      checks.forEach((check) => {
-        if (check.matches && check.field) matchedFields.push(check.field);
-      });
-
-      if (matchedFields.length > 0) {
-        results.push({
-          id: team.id,
-          type: "team",
-          title: team.name,
-          subtitle: `${team.members?.length || 0} members`,
-          description: team.description,
-          entity: team,
-          matchedFields,
-        });
-      }
-    });
-
-    // Search Epics
-    epics.forEach((epic) => {
-      const matchedFields: string[] = [];
-      const checks = [
-        matchesSearch(epic.name, "name"),
-        matchesSearch(epic.description || "", "description"),
-        matchesSearch(epic.assignee?.name || "", "assignee"),
-      ];
-
-      checks.forEach((check) => {
-        if (check.matches && check.field) matchedFields.push(check.field);
-      });
-
-      if (matchedFields.length > 0) {
-        results.push({
-          id: epic.id,
-          type: "epic",
-          title: epic.name,
-          subtitle: `${epic.tickets.length} tickets`,
-          description: epic.description,
-          entity: epic,
-          matchedFields,
-        });
-      }
-    });
-
-    return results;
   };
+
+  // Get comprehensive search results from API
+  const allSearchResults = useMemo(() => {
+    // If query is too short, return empty array
+    if (debouncedSearchQuery.trim().length < MIN_SEARCH_TEXT_QUERY_LENGTH)
+      return [];
+
+    // If no search response yet, return empty array
+    if (!searchResponse?.results) return [];
+
+    return searchResponse.results
+      .map(transformSearchResult)
+      .filter((result): result is SearchResult => result !== null);
+  }, [
+    searchResponse,
+    tickets,
+    projects,
+    users,
+    teams,
+    epics,
+    debouncedSearchQuery,
+  ]);
 
   // Use search-specific filters (not board filters)
   const selectedProjects = state.uiState.search.filters.selectedProjects;
@@ -369,9 +367,6 @@ export default function SearchDropdown({
       : selectedLabels.filter((l) => l !== labelName);
     dispatch({ type: "SET_SEARCH_SELECTED_LABELS", payload: updatedLabels });
   };
-
-  // Get comprehensive search results
-  const allSearchResults = searchAllEntities(searchQuery);
 
   // Handle keyboard shortcuts
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -903,7 +898,19 @@ export default function SearchDropdown({
                   </div>
                 )}
                 <div className="space-y-3">
-                  {finalSearchResults.length > 0 ? (
+                  {isSearchLoading &&
+                  debouncedSearchQuery.trim().length >=
+                    MIN_SEARCH_TEXT_QUERY_LENGTH ? (
+                    <div className="text-center py-8">
+                      <p className="text-gray-500">Searching...</p>
+                    </div>
+                  ) : searchError ? (
+                    <div className="text-center py-8">
+                      <p className="text-red-500">
+                        Error searching. Please try again.
+                      </p>
+                    </div>
+                  ) : finalSearchResults.length > 0 ? (
                     finalSearchResults.slice(0, 20).map((result) => (
                       <div
                         key={`${result.type}-${result.id}`}
@@ -1005,7 +1012,8 @@ export default function SearchDropdown({
                         </div>
                       </div>
                     ))
-                  ) : (
+                  ) : debouncedSearchQuery.trim().length >=
+                    MIN_SEARCH_TEXT_QUERY_LENGTH ? (
                     <div className="text-center py-8">
                       <p className="text-gray-500">
                         No results found matching your search.
@@ -1014,7 +1022,7 @@ export default function SearchDropdown({
                         Try adjusting your search terms or filters.
                       </p>
                     </div>
-                  )}
+                  ) : null}
                 </div>
                 {finalSearchResults.length > 20 && (
                   <div className="mt-4 text-center">

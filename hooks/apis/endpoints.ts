@@ -36,4 +36,17 @@ export const ENDPOINTS = {
     update: (id: string) => `/users/${id}`,
     delete: (id: string) => `/users/${id}`,
   },
+  search: {
+    query: (q: string, types?: string, limit?: number) => {
+      const params = new URLSearchParams();
+      params.append("q", q);
+      if (types) {
+        params.append("types", types);
+      }
+      if (limit) {
+        params.append("limit", limit.toString());
+      }
+      return `/search?${params.toString()}`;
+    },
+  },
 };
