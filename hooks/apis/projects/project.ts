@@ -361,3 +361,12 @@ export const updateProject = async (
   );
   return data;
 };
+
+/**
+ * Deletes a project.
+ * @param projectId - The ID of the project to delete.
+ * @returns A promise that resolves when the project is deleted.
+ */
+export const deleteProject = async (projectId: string): Promise<void> => {
+  await axiosInstance.delete(ENDPOINTS.projects.delete(projectId));
+};

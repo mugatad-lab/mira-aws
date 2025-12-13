@@ -153,11 +153,30 @@ export default function ProjectSettingsPage({ params }: PageProps) {
   const handleDeleteProject = async () => {
     try {
       setIsDeleting(true);
-      dispatch({ type: "DELETE_PROJECT", payload: projectId });
+      await dispatch({ type: "DELETE_PROJECT", payload: projectId });
       setIsDeleteDialogOpen(false);
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          id: `toast-${Date.now()}`,
+          title: "Project deleted",
+          description: "The project has been moved to trash.",
+          open: true,
+        },
+      });
       router.push("/projects/manage");
     } catch (error) {
-      console.error("Failed to move project to trash:", error);
+      console.error("Failed to delete project:", error);
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          id: `toast-${Date.now()}`,
+          title: "Failed to delete",
+          description: "Could not delete the project. Please try again.",
+          variant: "destructive",
+          open: true,
+        },
+      });
     } finally {
       setIsDeleting(false);
     }

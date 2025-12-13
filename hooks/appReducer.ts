@@ -44,6 +44,7 @@ import {
   addMemberToProject,
   removeMemberFromProject,
   updateProject,
+  deleteProject,
 } from "./apis/projects/project";
 import { getQueryClient } from "@/lib/query-client";
 import { projectKeys } from "./apis/projects/keys";
@@ -3814,6 +3815,34 @@ export const useAppReducer = (initialState: AppState) => {
         } catch (error) {
           console.error("Failed to update project via API:", error);
           // On error, could revert the optimistic update here if needed
+        }
+        break;
+      }
+      case "DELETE_PROJECT": {
+        const projectId = action.payload;
+        if (!projectId) break;
+
+        // Optimistically update the query cache
+        const queryClient = getQueryClient();
+        queryClient.setQueryData(
+          projectKeys.lists(),
+          (oldData: { projects: Project[]; total: number } | undefined) => {
+            if (!oldData) return oldData;
+            return {
+              ...oldData,
+              projects: oldData.projects.filter((p) => p.id !== projectId),
+              total: oldData.total - 1,
+            };
+          }
+        );
+
+        // Delete via API in the background
+        try {
+          await deleteProject(projectId);
+        } catch (error) {
+          console.error("Failed to delete project via API:", error);
+          // On error, could revert the optimistic update by invalidating queries
+          queryClient.invalidateQueries({ queryKey: projectKeys.all });
         }
         break;
       }

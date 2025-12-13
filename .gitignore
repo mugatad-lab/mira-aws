@@ -16,6 +16,9 @@ node_modules/
 # Misc
 .DS_Store
 *.pem
+.specstory/
+.cursorindexingignore
+
 
 # IDE
 .vscode/
