@@ -17,6 +17,10 @@ export const ENDPOINTS = {
     weblinks: (id: string) => `/tickets/${id}/weblinks`,
     votes: (id: string) => `/tickets/${id}/votes`,
   },
+  projects: {
+    all: "/projects",
+    get: (id: string) => `/projects/${id}`,
+  },
   teams: {
     all: "/teams",
     create: "/teams",

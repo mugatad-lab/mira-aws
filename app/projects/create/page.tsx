@@ -1,28 +1,28 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { ArrowLeft, Plus, Loader2 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { useAppState } from '@/hooks/use-app-state';
-import { type User } from '@/hooks/types';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { ArrowLeft, Plus, Loader2 } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useAppState } from "@/hooks/use-app-state";
+import { type User } from "@/hooks/types";
 
 export default function CreateProjectPage() {
   const router = useRouter();
   const { state, dispatch } = useAppState();
   const searchParams = useSearchParams();
-  const template = searchParams.get('template') || 'blank';
-  const templateType = searchParams.get('type') || 'made-for-you';
+  const template = searchParams.get("template") || "blank";
+  const templateType = searchParams.get("type") || "made-for-you";
 
-  const [name, setName] = useState('');
-  const [key, setKey] = useState('');
-  const [description, setDescription] = useState('');
-  const [leadId, setLeadId] = useState('user-1'); // Default to first user for demo
+  const [name, setName] = useState("");
+  const [key, setKey] = useState("");
+  const [description, setDescription] = useState("");
+  const [leadId, setLeadId] = useState("user-1"); // Default to first user for demo
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,29 +32,30 @@ export default function CreateProjectPage() {
   // Validation functions
   const validateProjectName = (projectName: string): string | null => {
     if (!projectName.trim()) return null;
-    
+
     const existingProject = state.jiraState.projects.find(
-      project => project.name.toLowerCase() === projectName.trim().toLowerCase()
+      (project) =>
+        project.name.toLowerCase() === projectName.trim().toLowerCase()
     );
-    
-    return existingProject ? 'A project with that name already exists' : null;
+
+    return existingProject ? "A project with that name already exists" : null;
   };
 
   const validateProjectKey = (projectKey: string): string | null => {
     if (!projectKey.trim()) return null;
-    
+
     const existingProject = state.jiraState.projects.find(
-      project => project.key.toLowerCase() === projectKey.trim().toLowerCase()
+      (project) => project.key.toLowerCase() === projectKey.trim().toLowerCase()
     );
-    
-    return existingProject ? 'A project with that key already exists' : null;
+
+    return existingProject ? "A project with that key already exists" : null;
   };
 
   // Handle name change with validation
   const handleNameChange = (value: string) => {
     setName(value);
     setNameError(null); // Clear error when user starts typing
-    
+
     // Validate name after a short delay
     setTimeout(() => {
       const error = validateProjectName(value);
@@ -67,7 +68,7 @@ export default function CreateProjectPage() {
     const upperValue = value.toUpperCase();
     setKey(upperValue);
     setKeyError(null); // Clear error when user starts typing
-    
+
     // Validate key after a short delay
     setTimeout(() => {
       const error = validateProjectKey(upperValue);
@@ -80,12 +81,12 @@ export default function CreateProjectPage() {
     if (name) {
       // Create a key from the first letter of each word and convert to uppercase
       const generatedKey = name
-        .split(' ')
-        .map(word => word.charAt(0))
-        .join('')
+        .split(" ")
+        .map((word) => word.charAt(0))
+        .join("")
         .toUpperCase();
       setKey(generatedKey);
-      
+
       // Also validate the generated key
       setTimeout(() => {
         const error = validateProjectKey(generatedKey);
@@ -101,44 +102,45 @@ export default function CreateProjectPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Run final validation
     const finalNameError = validateProjectName(name);
     const finalKeyError = validateProjectKey(key);
-    
+
     setNameError(finalNameError);
     setKeyError(finalKeyError);
-    
+
     // Prevent submission if there are validation errors
     if (finalNameError || finalKeyError) {
-      setError('Please fix the errors above before continuing.');
+      setError("Please fix the errors above before continuing.");
       return;
     }
-    
+
     try {
       setIsLoading(true);
       setError(null);
       const lead: User = state.jiraState.users[0];
       // Pre-compute the next project ID to navigate reliably after dispatch
       const existingNumbers = state.jiraState.projects
-        .map(p => parseInt(p.id.replace('PRJ-', '')))
-        .filter(num => !isNaN(num));
-      const nextProjectNumber = existingNumbers.length > 0 ? Math.max(...existingNumbers) + 1 : 1;
+        .map((p) => parseInt(p.id.replace("PRJ-", "")))
+        .filter((num) => !isNaN(num));
+      const nextProjectNumber =
+        existingNumbers.length > 0 ? Math.max(...existingNumbers) + 1 : 1;
       const nextProjectId = `PRJ-${nextProjectNumber}`;
       dispatch({
-        type: 'CREATE_PROJECT',
+        type: "CREATE_PROJECT",
         payload: {
           name,
           key,
           description,
           lead,
           members: [lead],
-        }
+        },
       });
       // Navigate to the newly created project's page; layout will set current project
       router.push(`/projects/${nextProjectId}`);
     } catch (e: any) {
-      setError('Failed to create project');
+      setError("Failed to create project");
     } finally {
       setIsLoading(false);
     }
@@ -148,31 +150,48 @@ export default function CreateProjectPage() {
     <div className="h-screen w-full flex">
       {/* Left content */}
       <div className="w-1/2 bg-primary-50 p-10 flex flex-col">
-        <Link href="/projects/templates" className="flex items-center text-primary-400 mb-10">
+        <Link
+          href="/projects/templates"
+          className="flex items-center text-primary-400 mb-10"
+        >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to templates
         </Link>
         <div className="my-auto">
-          <h1 className="text-3xl font-semibold mb-6">Create your first project</h1>
+          <h1 className="text-3xl font-semibold mb-6">
+            Create your first project
+          </h1>
           <p className="text-lg text-gray-700 mb-4">
-            A project is your team's space to organize insights, prioritize ideas, and create product roadmaps.
+            A project is your team's space to organize insights, prioritize
+            ideas, and create product roadmaps.
           </p>
-          
+
           <div className="bg-white rounded-lg p-6 mt-10">
             <h2 className="text-lg font-medium mb-2">Selected template</h2>
             <div className="flex items-center">
               <div className="w-10 h-10 rounded-md bg-primary-100 text-primary-500 flex items-center justify-center mr-3">
-                {template === 'blank' ? 'B' : template.charAt(0).toUpperCase()}
+                {template === "blank" ? "B" : template.charAt(0).toUpperCase()}
               </div>
               <div>
                 <p className="font-medium">
-                  {template === 'blank' ? 'Build from scratch' : 
-                   template === 'scrum' ? 'Scrum' :
-                   template === 'kanban' ? 'Kanban' :
-                   template.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
+                  {template === "blank"
+                    ? "Build from scratch"
+                    : template === "scrum"
+                    ? "Scrum"
+                    : template === "kanban"
+                    ? "Kanban"
+                    : template
+                        .split("-")
+                        .map(
+                          (word) => word.charAt(0).toUpperCase() + word.slice(1)
+                        )
+                        .join(" ")}
                 </p>
                 <p className="text-sm text-gray-500">
-                  {templateType.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
+                  {templateType
+                    .split("-")
+                    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(" ")}
                 </p>
               </div>
             </div>
@@ -184,7 +203,7 @@ export default function CreateProjectPage() {
       <div className="w-1/2 p-10 overflow-auto">
         <div className="max-w-md mx-auto">
           <h2 className="text-xl font-semibold mb-6">Project details</h2>
-          
+
           <form onSubmit={handleSubmit}>
             <div className="space-y-6">
               <div className="space-y-2">
@@ -197,7 +216,11 @@ export default function CreateProjectPage() {
                   onChange={(e) => handleNameChange(e.target.value)}
                   placeholder="My discovery project"
                   required
-                  className={nameError ? "border-red-500 focus:ring-red-500 focus:border-red-500" : ""}
+                  className={
+                    nameError
+                      ? "border-red-500 focus:ring-red-500 focus:border-red-500"
+                      : ""
+                  }
                 />
                 {nameError && (
                   <p className="text-sm text-red-600 flex items-center gap-1">
@@ -220,7 +243,11 @@ export default function CreateProjectPage() {
                   placeholder="MDP"
                   required
                   maxLength={10}
-                  className={`uppercase ${keyError ? "border-red-500 focus:ring-red-500 focus:border-red-500" : ""}`}
+                  className={`uppercase ${
+                    keyError
+                      ? "border-red-500 focus:ring-red-500 focus:border-red-500"
+                      : ""
+                  }`}
                 />
                 {keyError && (
                   <p className="text-sm text-red-600 flex items-center gap-1">
@@ -255,10 +282,16 @@ export default function CreateProjectPage() {
               )}
 
               <div className="pt-4">
-                <Button 
-                  type="submit" 
-                  className="w-full bg-blue-600 text-white hover:bg-blue-700 px-6 py-2 h-10 font-medium rounded-md shadow-sm transition-all duration-200 hover:shadow-md flex items-center justify-center gap-1.5" 
-                  disabled={isLoading || !name || !key || nameError !== null || keyError !== null}
+                <Button
+                  type="submit"
+                  className="w-full bg-blue-600 text-white hover:bg-blue-700 px-6 py-2 h-10 font-medium rounded-md shadow-sm transition-all duration-200 hover:shadow-md flex items-center justify-center gap-1.5"
+                  disabled={
+                    isLoading ||
+                    !name ||
+                    !key ||
+                    nameError !== null ||
+                    keyError !== null
+                  }
                 >
                   {isLoading ? (
                     <>
