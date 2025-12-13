@@ -40,7 +40,10 @@ import {
 } from "./apis/users/mutations";
 import { useCreateProjectMutation } from "./apis/projects/mutations";
 import { deleteTeam } from "./apis/teams/team";
-import { addMemberToProject } from "./apis/projects/project";
+import {
+  addMemberToProject,
+  removeMemberFromProject,
+} from "./apis/projects/project";
 import { getQueryClient } from "@/lib/query-client";
 import { projectKeys } from "./apis/projects/keys";
 // import { createTicket } from "./apis/tickets/ticket";
@@ -3752,6 +3755,30 @@ export const useAppReducer = (initialState: AppState) => {
           );
         } catch (error) {
           console.error("Failed to add member to project via API:", error);
+        }
+        break;
+      }
+      case "REMOVE_MEMBER_FROM_PROJECT": {
+        const { projectId, memberId } = action.payload;
+        try {
+          await removeMemberFromProject({
+            projectId,
+            userId: memberId,
+          });
+          // Update the project detail cache
+          const queryClient = getQueryClient();
+          queryClient.setQueryData(
+            projectKeys.get(projectId),
+            (oldData: Project | undefined) => {
+              if (!oldData) return oldData;
+              return {
+                ...oldData,
+                members: oldData.members.filter((m) => m.id !== memberId),
+              };
+            }
+          );
+        } catch (error) {
+          console.error("Failed to remove member from project via API:", error);
         }
         break;
       }
