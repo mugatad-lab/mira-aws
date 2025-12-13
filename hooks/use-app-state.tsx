@@ -46,6 +46,7 @@ import {
 import { useGetTicketsQuery } from "@/hooks/apis/tickets/queries";
 import { useGetUsersQuery } from "@/hooks/apis/users/queries";
 import { useGetTeamsQuery } from "@/hooks/apis/teams/queries";
+import { useGetProjectsQuery } from "@/hooks/apis/projects/queries";
 
 // Initial states are imported from separate files
 
@@ -124,9 +125,7 @@ const AppStateContext = createContext<{
 // Provider
 export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   const savedState = loadAppState();
-  const { state, dispatch } = useAppReducer(
-    savedState || initialState
-  );
+  const { state, dispatch } = useAppReducer(savedState || initialState);
 
   // Persistence effect
   useEffect(() => {
@@ -141,7 +140,8 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   const { data: apiTickets = { tickets: [], total: 0 } } = useGetTicketsQuery();
   const { data: apiUsers = { users: [], total: 0 } } = useGetUsersQuery();
   const { data: apiTeams = { teams: [], total: 0 } } = useGetTeamsQuery();
-  console.log(apiTeams);
+  const { data: apiProjects = { projects: [], total: 0 } } =
+    useGetProjectsQuery();
 
   // Derived state merging API data
   const derivedState: AppState = {
@@ -152,6 +152,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       tickets: apiTickets?.tickets ?? [],
       users: apiUsers?.users ?? [],
       teams: apiTeams?.teams ?? [],
+      projects: apiProjects?.projects ?? [],
     },
   };
 

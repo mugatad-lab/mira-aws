@@ -38,6 +38,7 @@ import {
   useUpdateUserMutation,
   useDeleteUserMutation,
 } from "./apis/users/mutations";
+import { useCreateProjectMutation } from "./apis/projects/mutations";
 import { deleteTeam } from "./apis/teams/team";
 // import { createTicket } from "./apis/tickets/ticket";
 
@@ -3587,6 +3588,7 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: deleteUser } = useDeleteUserMutation();
   const { mutateAsync: addMemberToTeam } = useAddMemberToTeamMutation();
   const { mutateAsync: deleteTeam } = useDeleteTeamMutation();
+  const { mutateAsync: createProject } = useCreateProjectMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -3677,6 +3679,36 @@ export const useAppReducer = (initialState: AppState) => {
       case "DELETE_USER":
         await deleteUser(action.payload);
         break;
+      case "CREATE_PROJECT": {
+        const { name, key, description, lead, members } = action.payload;
+        // Get the lead user ID
+        const leadId = lead
+          ? typeof lead.id === "number"
+            ? lead.id
+            : parseInt(String(lead.id).replace(/\D/g, "")) || 1
+          : 1;
+        // Get member IDs
+        const memberIds = members?.map((m) =>
+          typeof m.id === "number"
+            ? m.id
+            : parseInt(String(m.id).replace(/\D/g, "")) || 1
+        ) || [leadId];
+
+        try {
+          const createdProject = await createProject({
+            name,
+            key,
+            description,
+            leadId,
+            memberIds,
+          });
+          // The useGetProjectsQuery in use-app-state will auto-refetch after mutation invalidates the cache
+          return createdProject; // Return the created project for navigation
+        } catch (error) {
+          console.error("Failed to create project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+      }
     }
 
     baseDispatch(action);
