@@ -127,15 +127,6 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   const savedState = loadAppState();
   const { state, dispatch } = useAppReducer(savedState || initialState);
 
-  // Persistence effect
-  useEffect(() => {
-    try {
-      saveAppState(state);
-    } catch (error) {
-      console.warn("Failed to save state to localStorage:", error);
-    }
-  }, [state]);
-
   // API Hooks Hijack
   const { data: apiTickets = { tickets: [], total: 0 } } = useGetTicketsQuery();
   const { data: apiUsers = { users: [], total: 0 } } = useGetUsersQuery();
@@ -155,6 +146,15 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       projects: apiProjects?.projects ?? [],
     },
   };
+
+  // Persistence effect - save derivedState (includes API data) to localStorage
+  useEffect(() => {
+    try {
+      saveAppState(derivedState);
+    } catch (error) {
+      console.warn("Failed to save state to localStorage:", error);
+    }
+  }, [derivedState]);
 
   // Auto-sync middleware setup
   // const autoSyncRef = useRef<AutoSyncMiddleware | null>(null);

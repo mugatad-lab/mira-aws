@@ -85,7 +85,7 @@ export default function ProjectMembersPage({ params }: PageProps) {
   const isRemoving = false;
 
   const [selectedUserId, setSelectedUserId] = useState("");
-  const [role, setRole] = useState<"admin" | "member" | "guest">("member");
+  const [role, setRole] = useState<"admin" | "member" | "viewer">("member");
   const [memberToRemove, setMemberToRemove] = useState<User | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -252,7 +252,7 @@ export default function ProjectMembersPage({ params }: PageProps) {
                           <SelectLabel>Roles</SelectLabel>
                           <SelectItem value="admin">Administrator</SelectItem>
                           <SelectItem value="member">Member</SelectItem>
-                          <SelectItem value="guest">Guest</SelectItem>
+                          <SelectItem value="viewer">Viewer</SelectItem>
                         </SelectGroup>
                       </SelectContent>
                     </Select>

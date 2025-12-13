@@ -198,6 +198,7 @@ def migrate_projects(db: Session):
             key=project_data["key"],
             name=project_data["name"],
             description=project_data.get("description"),
+            category=project_data.get("category"),
             status=project_data.get("status", "active"),
             lead_id=project_data.get("lead_id"),
             created_at=parse_datetime(project_data.get("created_at")),

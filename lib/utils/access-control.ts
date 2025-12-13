@@ -1,4 +1,4 @@
-import { Project, User, UserRole } from '@/hooks/types';
+import { Project, User, UserRole } from "@/hooks/types";
 
 export interface AccessCheckResult {
   hasAccess: boolean;
@@ -18,54 +18,69 @@ export function checkProjectAccess(
   if (!user) {
     return {
       hasAccess: false,
-      reason: 'User not authenticated'
+      reason: "User not authenticated",
     };
   }
 
-  // Check if user is already a member of the project
-  const existingMember = project.members?.find(member => member.id === user.id);
-  
+  // Check if user is already a member of the project (compare as strings for consistency)
+  const existingMember = project.members?.find(
+    (member) => String(member.id) === String(user.id)
+  );
+
+  // Check if user is the project lead (also grant admin access)
+  const isProjectLead =
+    project.lead && String(project.lead.id) === String(user.id);
+
+  // If user is the project lead, treat them as admin
+  if (isProjectLead) {
+    return {
+      hasAccess: true,
+      userRole: UserRole.Admin,
+    };
+  }
+
   switch (project.access) {
-    case 'private':
+    case "private":
       // Only project admins can access private projects
       if (existingMember?.role === UserRole.Admin) {
         return {
           hasAccess: true,
-          userRole: UserRole.Admin
+          userRole: UserRole.Admin,
         };
       }
       return {
         hasAccess: false,
-        reason: 'This is a private project. Only administrators can access it.'
+        reason: "This is a private project. Only administrators can access it.",
       };
 
-    case 'limited':
+    case "limited":
       // Only users explicitly added to the project can access
       if (existingMember) {
         return {
           hasAccess: true,
-          userRole: existingMember.role
+          userRole: existingMember.role,
         };
       }
       return {
         hasAccess: false,
-        reason: 'This project is limited to members only. You need to be invited to access it.'
+        reason:
+          "This project is limited to members only. You need to be invited to access it.",
       };
 
-    case 'open':
+    case "open":
     default:
       // Any registered user can access open projects
       if (existingMember) {
         return {
           hasAccess: true,
-          userRole: existingMember.role
+          userRole: existingMember.role,
         };
       }
       // User isn't a member yet, but can access with Viewer role
       return {
         hasAccess: true,
         userRole: UserRole.Viewer,
-        needsAutoAssignment: true
+        needsAutoAssignment: true,
       };
   }
 }
@@ -75,7 +90,16 @@ export function checkProjectAccess(
  */
 export function canUserPerformAction(
   userRole: UserRole,
-  action: 'view' | 'create' | 'edit' | 'delete' | 'manage_members' | 'change_settings' | 'invite_users' | 'drag_drop' | 'move_tickets'
+  action:
+    | "view"
+    | "create"
+    | "edit"
+    | "delete"
+    | "manage_members"
+    | "change_settings"
+    | "invite_users"
+    | "drag_drop"
+    | "move_tickets"
 ): boolean {
   switch (userRole) {
     case UserRole.Admin:
@@ -83,16 +107,16 @@ export function canUserPerformAction(
 
     case UserRole.Member:
       switch (action) {
-        case 'view':
-        case 'create':
-        case 'edit':
-        case 'drag_drop':
-        case 'move_tickets':
+        case "view":
+        case "create":
+        case "edit":
+        case "drag_drop":
+        case "move_tickets":
           return true;
-        case 'delete':
-        case 'manage_members':
-        case 'change_settings':
-        case 'invite_users':
+        case "delete":
+        case "manage_members":
+        case "change_settings":
+        case "invite_users":
           return false;
         default:
           return false;
@@ -100,16 +124,16 @@ export function canUserPerformAction(
 
     case UserRole.Viewer:
       switch (action) {
-        case 'view':
+        case "view":
           return true;
-        case 'create':
-        case 'edit':
-        case 'delete':
-        case 'manage_members':
-        case 'change_settings':
-        case 'invite_users':
-        case 'drag_drop':
-        case 'move_tickets':
+        case "create":
+        case "edit":
+        case "delete":
+        case "manage_members":
+        case "change_settings":
+        case "invite_users":
+        case "drag_drop":
+        case "move_tickets":
           return false;
         default:
           return false;
@@ -127,27 +151,27 @@ export function getRoleDisplayInfo(role: UserRole) {
   switch (role) {
     case UserRole.Admin:
       return {
-        label: 'Administrator',
-        description: 'Full control over the project',
-        color: 'red'
+        label: "Administrator",
+        description: "Full control over the project",
+        color: "red",
       };
     case UserRole.Member:
       return {
-        label: 'Member',
-        description: 'Can create, edit, and comment on issues',
-        color: 'blue'
+        label: "Member",
+        description: "Can create, edit, and comment on issues",
+        color: "blue",
       };
     case UserRole.Viewer:
       return {
-        label: 'Viewer',
-        description: 'Read-only access to the project',
-        color: 'gray'
+        label: "Viewer",
+        description: "Read-only access to the project",
+        color: "gray",
       };
     default:
       return {
-        label: 'Unknown',
-        description: 'Unknown role',
-        color: 'gray'
+        label: "Unknown",
+        description: "Unknown role",
+        color: "gray",
       };
   }
 }
@@ -155,42 +179,45 @@ export function getRoleDisplayInfo(role: UserRole) {
 /**
  * Create a new user entry for auto-assignment to a project
  */
-export function createAutoAssignedUser(user: User, role: UserRole = UserRole.Viewer): User {
+export function createAutoAssignedUser(
+  user: User,
+  role: UserRole = UserRole.Viewer
+): User {
   return {
     ...user,
     role,
-    updatedAt: new Date().toISOString()
+    updatedAt: new Date().toISOString(),
   };
 }
 
 /**
  * Get access level display information
  */
-export function getAccessLevelInfo(access: 'private' | 'limited' | 'open') {
+export function getAccessLevelInfo(access: "private" | "limited" | "open") {
   switch (access) {
-    case 'private':
+    case "private":
       return {
-        label: 'Private',
-        description: 'Only administrators can access this project',
-        icon: 'Lock'
+        label: "Private",
+        description: "Only administrators can access this project",
+        icon: "Lock",
       };
-    case 'limited':
+    case "limited":
       return {
-        label: 'Limited',
-        description: 'Only invited members can access this project',
-        icon: 'Users'
+        label: "Limited",
+        description: "Only invited members can access this project",
+        icon: "Users",
       };
-    case 'open':
+    case "open":
       return {
-        label: 'Open',
-        description: 'Anyone with the link can view this project',
-        icon: 'Unlock'
+        label: "Open",
+        description: "Anyone with the link can view this project",
+        icon: "Unlock",
       };
     default:
       return {
-        label: 'Open',
-        description: 'Anyone with the link can view this project',
-        icon: 'Unlock'
+        label: "Open",
+        description: "Anyone with the link can view this project",
+        icon: "Unlock",
       };
   }
 }
@@ -198,8 +225,11 @@ export function getAccessLevelInfo(access: 'private' | 'limited' | 'open') {
 /**
  * Get the current user's role in a project
  */
-export function getUserRoleInProject(project: Project, userId: string): UserRole | null {
-  const member = project.members?.find(member => member.id === userId);
+export function getUserRoleInProject(
+  project: Project,
+  userId: string
+): UserRole | null {
+  const member = project.members?.find((member) => member.id === userId);
   return member?.role || null;
 }
 
@@ -207,47 +237,47 @@ export function getUserRoleInProject(project: Project, userId: string): UserRole
  * Check if user can access project settings
  */
 export function canUserAccessProjectSettings(userRole: UserRole): boolean {
-  return canUserPerformAction(userRole, 'change_settings');
+  return canUserPerformAction(userRole, "change_settings");
 }
 
 /**
  * Check if user can manage project members (add/remove people)
  */
 export function canUserManageProjectMembers(userRole: UserRole): boolean {
-  return canUserPerformAction(userRole, 'manage_members');
+  return canUserPerformAction(userRole, "manage_members");
 }
 
 /**
  * Check if user can delete projects
  */
 export function canUserDeleteProject(userRole: UserRole): boolean {
-  return canUserPerformAction(userRole, 'delete');
+  return canUserPerformAction(userRole, "delete");
 }
 
 /**
  * Check if user can edit tickets
  */
 export function canUserEditTickets(userRole: UserRole): boolean {
-  return canUserPerformAction(userRole, 'edit');
+  return canUserPerformAction(userRole, "edit");
 }
 
 /**
  * Check if user can create tickets
  */
 export function canUserCreateTickets(userRole: UserRole): boolean {
-  return canUserPerformAction(userRole, 'create');
+  return canUserPerformAction(userRole, "create");
 }
 
 /**
  * Check if user can drag and drop tickets
  */
 export function canUserDragDropTickets(userRole: UserRole): boolean {
-  return canUserPerformAction(userRole, 'drag_drop');
+  return canUserPerformAction(userRole, "drag_drop");
 }
 
 /**
  * Check if user can move tickets between columns
  */
 export function canUserMoveTickets(userRole: UserRole): boolean {
-  return canUserPerformAction(userRole, 'move_tickets');
+  return canUserPerformAction(userRole, "move_tickets");
 }

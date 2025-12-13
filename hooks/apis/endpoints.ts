@@ -21,8 +21,12 @@ export const ENDPOINTS = {
     all: "/projects",
     create: "/projects",
     get: (id: string) => `/projects/${id}`,
+    update: (id: string) => `/projects/${id}`,
+    delete: (id: string) => `/projects/${id}`,
     members: (id: string) => `/projects/${id}/members`,
     removeMember: (projectId: string, userId: string) =>
+      `/projects/${projectId}/members/${userId}`,
+    updateMemberRole: (projectId: string, userId: string) =>
       `/projects/${projectId}/members/${userId}`,
   },
   teams: {

@@ -296,6 +296,7 @@ export interface Project extends BaseEntity {
   lead: User;
   iconUrl?: string; // Optional project avatar/icon URL (can be data URL)
   access?: "private" | "limited" | "open";
+  category?: string; // Project category (e.g., "software", "business", "marketing")
 }
 
 // Epics are first-class work containers, separate from labels
@@ -906,6 +907,7 @@ export type AppAction =
         name: string;
         key: string;
         description?: string;
+        category?: string;
         lead: User;
         members?: User[];
       };

@@ -8,22 +8,22 @@ This document describes the REST API endpoints for the MIRA project management a
 
 ## Table of Contents
 
-- [Tickets API](#tickets-api)  
-- [Projects API](#projects-api)  
-- [Teams API](#teams-api)  
-- [Users API](#users-api)  
-- [Boards API](#boards-api)  
-- [Sprints API](#sprints-api)  
-- [Backlogs API](#backlogs-api)  
-- [Labels API](#labels-api)  
-- [Statuses API](#statuses-api)  
-- [Comments API](#comments-api)  
-- [Epics API](#epics-api)  
-- [Forms API](#forms-api)  
-- [Pages API](#pages-api)  
-- [Work Logs API](#work-logs-api)  
-- [Attachments API](#attachments-api)  
-- [History API](#history-api)  
+- [Tickets API](#tickets-api)
+- [Projects API](#projects-api)
+- [Teams API](#teams-api)
+- [Users API](#users-api)
+- [Boards API](#boards-api)
+- [Sprints API](#sprints-api)
+- [Backlogs API](#backlogs-api)
+- [Labels API](#labels-api)
+- [Statuses API](#statuses-api)
+- [Comments API](#comments-api)
+- [Epics API](#epics-api)
+- [Forms API](#forms-api)
+- [Pages API](#pages-api)
+- [Work Logs API](#work-logs-api)
+- [Attachments API](#attachments-api)
+- [History API](#history-api)
 - [Common Types](#common-types)
 
 ---
@@ -36,16 +36,16 @@ This document describes the REST API endpoints for the MIRA project management a
 
 **Query Parameters**:
 
-- `projectId` (optional): Filter by project  
-- `sprintId` (optional): Filter by sprint  
-- `status` (optional): Filter by status  
+- `projectId` (optional): Filter by project
+- `sprintId` (optional): Filter by sprint
+- `status` (optional): Filter by status
 - `assigneeId` (optional): Filter by assignee
 
 **Response** `200 OK`:
 
 {
 
-  "tickets": \[
+"tickets": \[
 
     {
 
@@ -109,9 +109,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -125,19 +125,19 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "title": "Implement user authentication",
+"title": "Implement user authentication",
 
-  "description": "Add OAuth2 support",
+"description": "Add OAuth2 support",
 
-  "type": "task",
+"type": "task",
 
-  "status": "in-progress",
+"status": "in-progress",
 
-  "priority": "High",
+"priority": "High",
 
-  "assignee": {
+"assignee": {
 
     "id": "USR-1",
 
@@ -149,9 +149,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     "initials": "JD"
 
-  },
+},
 
-  "reporter": {
+"reporter": {
 
     "id": "USR-2",
 
@@ -159,47 +159,47 @@ This document describes the REST API endpoints for the MIRA project management a
 
     "email": "jane@example.com"
 
-  },
+},
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "boardId": "BRD-1",
+"boardId": "BRD-1",
 
-  "sprintId": "SPR-5",
+"sprintId": "SPR-5",
 
-  "parentId": null,
+"parentId": null,
 
-  "subtasks": \["TICKET-124", "TICKET-125"\],
+"subtasks": \["TICKET-124", "TICKET-125"\],
 
-  "storyPoints": 5,
+"storyPoints": 5,
 
-  "dueDate": "2024-01-15T23:59:59Z",
+"dueDate": "2024-01-15T23:59:59Z",
 
-  "startDate": "2024-01-01T00:00:00Z",
+"startDate": "2024-01-01T00:00:00Z",
 
-  "timeSpent": 120,
+"timeSpent": 120,
 
-  "timeEstimate": 300,
+"timeEstimate": 300,
 
-  "labels": \[\],
+"labels": \[\],
 
-  "watchers": \[\],
+"watchers": \[\],
 
-  "votes": \[\],
+"votes": \[\],
 
-  "webLinks": \[\],
+"webLinks": \[\],
 
-  "attachments": \[\],
+"attachments": \[\],
 
-  "linkedWorkItems": \[\],
+"linkedWorkItems": \[\],
 
-  "comments": \[\],
+"comments": \[\],
 
-  "isArchived": false,
+"isArchived": false,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -213,33 +213,33 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "title": "Implement user authentication",
+"title": "Implement user authentication",
 
-  "description": "Add OAuth2 support",
+"description": "Add OAuth2 support",
 
-  "type": "task",
+"type": "task",
 
-  "priority": "High",
+"priority": "High",
 
-  "assigneeId": "USR-1",
+"assigneeId": "USR-1",
 
-  "reporterId": "USR-2",
+"reporterId": "USR-2",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "boardId": "BRD-1",
+"boardId": "BRD-1",
 
-  "sprintId": "SPR-5",
+"sprintId": "SPR-5",
 
-  "parentId": null,
+"parentId": null,
 
-  "storyPoints": 5,
+"storyPoints": 5,
 
-  "dueDate": "2024-01-15T23:59:59Z",
+"dueDate": "2024-01-15T23:59:59Z",
 
-  "startDate": "2024-01-01T00:00:00Z",
+"startDate": "2024-01-01T00:00:00Z",
 
-  "labelIds": \["LBL-1", "LBL-2"\]
+"labelIds": \["LBL-1", "LBL-2"\]
 
 }
 
@@ -247,33 +247,33 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "title": "Implement user authentication",
+"title": "Implement user authentication",
 
-  "description": "Add OAuth2 support",
+"description": "Add OAuth2 support",
 
-  "type": "task",
+"type": "task",
 
-  "status": "todo",
+"status": "todo",
 
-  "priority": "High",
+"priority": "High",
 
-  "assignee": { "id": "USR-1", "name": "John Doe" },
+"assignee": { "id": "USR-1", "name": "John Doe" },
 
-  "reporter": { "id": "USR-2", "name": "Jane Smith" },
+"reporter": { "id": "USR-2", "name": "Jane Smith" },
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "boardId": "BRD-1",
+"boardId": "BRD-1",
 
-  "sprintId": "SPR-5",
+"sprintId": "SPR-5",
 
-  "storyPoints": 5,
+"storyPoints": 5,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -287,13 +287,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "title": "Updated title",
+"title": "Updated title",
 
-  "priority": "Highest",
+"priority": "Highest",
 
-  "status": "in-progress",
+"status": "in-progress",
 
-  "assigneeId": "USR-3"
+"assigneeId": "USR-3"
 
 }
 
@@ -301,15 +301,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "title": "Updated title",
+"title": "Updated title",
 
-  "priority": "Highest",
+"priority": "Highest",
 
-  "status": "in-progress",
+"status": "in-progress",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -331,7 +331,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "assigneeId": "USR-1"
+"assigneeId": "USR-1"
 
 }
 
@@ -339,9 +339,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "assignee": {
+"assignee": {
 
     "id": "USR-1",
 
@@ -349,9 +349,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     "email": "john@example.com"
 
-  },
+},
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -365,11 +365,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "assignee": null,
+"assignee": null,
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -383,7 +383,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "labelId": "LBL-1"
+"labelId": "LBL-1"
 
 }
 
@@ -391,9 +391,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "labels": \[
+"labels": \[
 
     {
 
@@ -405,7 +405,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \]
+\]
 
 }
 
@@ -427,7 +427,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "userId": "USR-3"
+"userId": "USR-3"
 
 }
 
@@ -435,9 +435,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "watchers": \[
+"watchers": \[
 
     {
 
@@ -449,7 +449,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \]
+\]
 
 }
 
@@ -471,7 +471,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "sprintId": "SPR-5"
+"sprintId": "SPR-5"
 
 }
 
@@ -479,11 +479,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "sprintId": "SPR-5",
+"sprintId": "SPR-5",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -497,11 +497,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "sprintId": null,
+"sprintId": null,
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -515,7 +515,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "epicId": "EPC-1"
+"epicId": "EPC-1"
 
 }
 
@@ -523,11 +523,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TICKET-123",
+"id": "TICKET-123",
 
-  "epicId": "EPC-1",
+"epicId": "EPC-1",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -541,9 +541,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "url": "<https://docs.example.com/spec>",
+"url": "<https://docs.example.com/spec>",
 
-  "description": "Feature specification"
+"description": "Feature specification"
 
 }
 
@@ -551,15 +551,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "WL-1",
+"id": "WL-1",
 
-  "url": "<https://docs.example.com/spec>",
+"url": "<https://docs.example.com/spec>",
 
-  "description": "Feature specification",
+"description": "Feature specification",
 
-  "ticketId": "TICKET-123",
+"ticketId": "TICKET-123",
 
-  "createdAt": "2024-01-02T14:30:00Z"
+"createdAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -573,19 +573,19 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "VOTE-1",
+"id": "VOTE-1",
 
-  "user": {
+"user": {
 
     "id": "USR-1",
 
     "name": "John Doe"
 
-  },
+},
 
-  "ticketId": "TICKET-123",
+"ticketId": "TICKET-123",
 
-  "createdAt": "2024-01-02T14:30:00Z"
+"createdAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -601,6 +601,18 @@ This document describes the REST API endpoints for the MIRA project management a
 
 ## Projects API
 
+### Project Access Levels
+
+Projects support three access levels that control who can view and edit project content:
+
+| Access Level | Value       | Description                                                                                                                                           |
+| ------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Private**  | `"private"` | Only admins and people added to the project can search for, view, create, or edit its issues.                                                         |
+| **Limited**  | `"limited"` | Anyone with access to the Mira site can search for, view, and comment on project issues. Only people added to the project can create and edit issues. |
+| **Open**     | `"open"`    | Anyone with access to the Mira site can search for, view, create, and edit project issues. (Default)                                                  |
+
+---
+
 ### List Projects
 
 **GET** `/api/v1/projects`
@@ -613,7 +625,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "projects": \[
+"projects": \[
 
     {
 
@@ -626,6 +638,8 @@ This document describes the REST API endpoints for the MIRA project management a
       "description": "Online shopping platform",
 
       "isActive": true,
+
+      "category": "software",
 
       "lead": {
 
@@ -645,9 +659,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -661,19 +675,21 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PRJ-1",
+"id": "PRJ-1",
 
-  "name": "E-Commerce Platform",
+"name": "E-Commerce Platform",
 
-  "key": "ECOM",
+"key": "ECOM",
 
-  "description": "Online shopping platform",
+"description": "Online shopping platform",
 
-  "isActive": true,
+"isActive": true,
 
-  "access": "open",
+"access": "open", // "open" | "limited" | "private"
 
-  "lead": {
+"category": "software",
+
+"lead": {
 
     "id": "USR-1",
 
@@ -681,9 +697,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     "email": "john@example.com"
 
-  },
+},
 
-  "members": \[
+"members": \[
 
     {
 
@@ -697,9 +713,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "boards": \[
+"boards": \[
 
     {
 
@@ -709,15 +725,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "sprints": \[\],
+"sprints": \[\],
 
-  "iconUrl": null,
+"iconUrl": null,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -731,15 +747,17 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "E-Commerce Platform",
+"name": "E-Commerce Platform",
 
-  "key": "ECOM",
+"key": "ECOM",
 
-  "description": "Online shopping platform",
+"description": "Online shopping platform",
 
-  "leadId": "USR-1",
+"category": "software",
 
-  "memberIds": \["USR-1", "USR-2", "USR-3"\]
+"leadId": "USR-1",
+
+"memberIds": \["USR-1", "USR-2", "USR-3"\]
 
 }
 
@@ -747,27 +765,29 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PRJ-1",
+"id": "PRJ-1",
 
-  "name": "E-Commerce Platform",
+"name": "E-Commerce Platform",
 
-  "key": "ECOM",
+"key": "ECOM",
 
-  "description": "Online shopping platform",
+"description": "Online shopping platform",
 
-  "isActive": true,
+"isActive": true,
 
-  "lead": {
+"category": "software",
+
+"lead": {
 
     "id": "USR-1",
 
     "name": "John Doe"
 
-  },
+},
 
-  "members": \[\],
+"members": \[\],
 
-  "boards": \[
+"boards": \[
 
     {
 
@@ -777,11 +797,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -791,15 +811,28 @@ This document describes the REST API endpoints for the MIRA project management a
 
 **PATCH** `/api/v1/projects/{projectId}`
 
+**Headers** (required for changing access level):
+
+| Header      | Description                                                                       |
+| ----------- | --------------------------------------------------------------------------------- |
+| `X-User-Id` | The ID of the user making the request. Required when changing the `access` field. |
+
+**Authorization**:
+
+- Changing the `access` field requires the user to be a **project admin**.
+- Other fields (name, description, category) can be updated without admin privileges.
+
 **Request Body**:
 
 {
 
-  "name": "Updated Project Name",
+"name": "Updated Project Name",
 
-  "description": "New description",
+"description": "New description",
 
-  "access": "private"
+"access": "private", // Valid values: "open", "limited", "private"
+
+"category": "business"
 
 }
 
@@ -807,17 +840,24 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PRJ-1",
+"id": "PRJ-1",
 
-  "name": "Updated Project Name",
+"name": "Updated Project Name",
 
-  "description": "New description",
+"description": "New description",
 
-  "access": "private",
+"access": "private",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"category": "business",
+
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
+
+**Error Responses**:
+
+- `401 Unauthorized`: X-User-Id header not provided when trying to change access level
+- `403 Forbidden`: User is not a project admin (when trying to change access level)
 
 ---
 
@@ -837,9 +877,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "userId": "USR-3",
+"userId": "USR-3",
 
-  "role": "member"
+"role": "member"
 
 }
 
@@ -847,15 +887,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "USR-3",
+"id": "USR-3",
 
-  "name": "Bob Johnson",
+"name": "Bob Johnson",
 
-  "email": "<bob@example.com>",
+"email": "<bob@example.com>",
 
-  "role": "member",
+"role": "member",
 
-  "addedAt": "2024-01-02T14:30:00Z"
+"addedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -877,7 +917,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "role": "admin"
+"role": "admin"
 
 }
 
@@ -885,13 +925,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "USR-3",
+"id": "USR-3",
 
-  "name": "Bob Johnson",
+"name": "Bob Johnson",
 
-  "role": "admin",
+"role": "admin",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -907,7 +947,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "teams": \[
+"teams": \[
 
     {
 
@@ -927,9 +967,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -943,13 +983,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TEAM-1",
+"id": "TEAM-1",
 
-  "name": "Backend Team",
+"name": "Backend Team",
 
-  "description": "Server-side development team",
+"description": "Server-side development team",
 
-  "members": \[
+"members": \[
 
     {
 
@@ -961,9 +1001,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "projects": \[
+"projects": \[
 
     {
 
@@ -973,13 +1013,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "tickets": \[\],
+"tickets": \[\],
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -993,13 +1033,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Backend Team",
+"name": "Backend Team",
 
-  "description": "Server-side development team",
+"description": "Server-side development team",
 
-  "memberIds": \["USR-1", "USR-2", "USR-3"\],
+"memberIds": \["USR-1", "USR-2", "USR-3"\],
 
-  "projectIds": \["PRJ-1", "PRJ-2"\]
+"projectIds": \["PRJ-1", "PRJ-2"\]
 
 }
 
@@ -1007,19 +1047,19 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TEAM-1",
+"id": "TEAM-1",
 
-  "name": "Backend Team",
+"name": "Backend Team",
 
-  "description": "Server-side development team",
+"description": "Server-side development team",
 
-  "members": \[\],
+"members": \[\],
 
-  "projects": \[\],
+"projects": \[\],
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -1033,9 +1073,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Senior Backend Team",
+"name": "Senior Backend Team",
 
-  "description": "Updated description"
+"description": "Updated description"
 
 }
 
@@ -1043,13 +1083,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "TEAM-1",
+"id": "TEAM-1",
 
-  "name": "Senior Backend Team",
+"name": "Senior Backend Team",
 
-  "description": "Updated description",
+"description": "Updated description",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1071,7 +1111,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "userId": "USR-4"
+"userId": "USR-4"
 
 }
 
@@ -1079,13 +1119,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "USR-4",
+"id": "USR-4",
 
-  "name": "Alice Brown",
+"name": "Alice Brown",
 
-  "email": "<alice@example.com>",
+"email": "<alice@example.com>",
 
-  "addedAt": "2024-01-02T14:30:00Z"
+"addedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1107,7 +1147,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "projectId": "PRJ-3"
+"projectId": "PRJ-3"
 
 }
 
@@ -1115,11 +1155,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PRJ-3",
+"id": "PRJ-3",
 
-  "name": "Mobile App",
+"name": "Mobile App",
 
-  "addedAt": "2024-01-02T14:30:00Z"
+"addedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1141,14 +1181,14 @@ This document describes the REST API endpoints for the MIRA project management a
 
 **Query Parameters**:
 
-- `isActive` (optional): Filter by active status  
+- `isActive` (optional): Filter by active status
 - `role` (optional): Filter by role
 
 **Response** `200 OK`:
 
 {
 
-  "users": \[
+"users": \[
 
     {
 
@@ -1174,9 +1214,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -1190,25 +1230,25 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "USR-1",
+"id": "USR-1",
 
-  "name": "John Doe",
+"name": "John Doe",
 
-  "email": "<john@example.com>",
+"email": "<john@example.com>",
 
-  "avatar": "https://...",
+"avatar": "https://...",
 
-  "initials": "JD",
+"initials": "JD",
 
-  "role": "member",
+"role": "member",
 
-  "isActive": true,
+"isActive": true,
 
-  "lastLoginAt": "2024-01-02T14:00:00Z",
+"lastLoginAt": "2024-01-02T14:00:00Z",
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1222,13 +1262,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "John Doe",
+"name": "John Doe",
 
-  "email": "<john@example.com>",
+"email": "<john@example.com>",
 
-  "role": "member",
+"role": "member",
 
-  "avatar": "https://..."
+"avatar": "https://..."
 
 }
 
@@ -1236,23 +1276,23 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "USR-1",
+"id": "USR-1",
 
-  "name": "John Doe",
+"name": "John Doe",
 
-  "email": "<john@example.com>",
+"email": "<john@example.com>",
 
-  "avatar": "https://...",
+"avatar": "https://...",
 
-  "initials": "JD",
+"initials": "JD",
 
-  "role": "member",
+"role": "member",
 
-  "isActive": true,
+"isActive": true,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -1266,11 +1306,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "John Smith",
+"name": "John Smith",
 
-  "role": "admin",
+"role": "admin",
 
-  "isActive": false
+"isActive": false
 
 }
 
@@ -1278,15 +1318,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "USR-1",
+"id": "USR-1",
 
-  "name": "John Smith",
+"name": "John Smith",
 
-  "role": "admin",
+"role": "admin",
 
-  "isActive": false,
+"isActive": false,
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1314,7 +1354,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "boards": \[
+"boards": \[
 
     {
 
@@ -1338,9 +1378,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -1354,17 +1394,17 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "BRD-1",
+"id": "BRD-1",
 
-  "name": "Sprint Board",
+"name": "Sprint Board",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "description": "Main development board",
+"description": "Main development board",
 
-  "type": "scrum",
+"type": "scrum",
 
-  "activeSprints": \[
+"activeSprints": \[
 
     {
 
@@ -1376,9 +1416,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "boardColumns": \[
+"boardColumns": \[
 
     {
 
@@ -1410,11 +1450,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1428,13 +1468,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Sprint Board",
+"name": "Sprint Board",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "description": "Main development board",
+"description": "Main development board",
 
-  "type": "scrum"
+"type": "scrum"
 
 }
 
@@ -1442,23 +1482,23 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "BRD-1",
+"id": "BRD-1",
 
-  "name": "Sprint Board",
+"name": "Sprint Board",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "description": "Main development board",
+"description": "Main development board",
 
-  "type": "scrum",
+"type": "scrum",
 
-  "boardColumns": \[\],
+"boardColumns": \[\],
 
-  "activeSprints": \[\],
+"activeSprints": \[\],
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -1472,9 +1512,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Updated Board Name",
+"name": "Updated Board Name",
 
-  "description": "New description"
+"description": "New description"
 
 }
 
@@ -1482,13 +1522,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "BRD-1",
+"id": "BRD-1",
 
-  "name": "Updated Board Name",
+"name": "Updated Board Name",
 
-  "description": "New description",
+"description": "New description",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1510,9 +1550,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "In Review",
+"name": "In Review",
 
-  "type": "in-progress"
+"type": "in-progress"
 
 }
 
@@ -1520,15 +1560,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "COL-4",
+"id": "COL-4",
 
-  "name": "In Review",
+"name": "In Review",
 
-  "type": "in-progress",
+"type": "in-progress",
 
-  "createdAt": "2024-01-02T14:30:00Z",
+"createdAt": "2024-01-02T14:30:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1542,7 +1582,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Code Review"
+"name": "Code Review"
 
 }
 
@@ -1550,13 +1590,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "COL-4",
+"id": "COL-4",
 
-  "name": "Code Review",
+"name": "Code Review",
 
-  "type": "in-progress",
+"type": "in-progress",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1578,14 +1618,14 @@ This document describes the REST API endpoints for the MIRA project management a
 
 **Query Parameters**:
 
-- `boardId` (optional): Filter by board  
+- `boardId` (optional): Filter by board
 - `status` (optional): Filter by status
 
 **Response** `200 OK`:
 
 {
 
-  "sprints": \[
+"sprints": \[
 
     {
 
@@ -1611,9 +1651,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -1627,21 +1667,21 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "SPR-5",
+"id": "SPR-5",
 
-  "name": "Sprint 23",
+"name": "Sprint 23",
 
-  "goal": "Complete user authentication",
+"goal": "Complete user authentication",
 
-  "startDate": "2024-01-01T00:00:00Z",
+"startDate": "2024-01-01T00:00:00Z",
 
-  "endDate": "2024-01-14T23:59:59Z",
+"endDate": "2024-01-14T23:59:59Z",
 
-  "boardId": "BRD-1",
+"boardId": "BRD-1",
 
-  "status": "in-progress",
+"status": "in-progress",
 
-  "tickets": \[
+"tickets": \[
 
     {
 
@@ -1651,11 +1691,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "createdAt": "2023-12-28T10:00:00Z",
+"createdAt": "2023-12-28T10:00:00Z",
 
-  "updatedAt": "2024-01-01T00:00:00Z"
+"updatedAt": "2024-01-01T00:00:00Z"
 
 }
 
@@ -1669,15 +1709,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Sprint 23",
+"name": "Sprint 23",
 
-  "goal": "Complete user authentication",
+"goal": "Complete user authentication",
 
-  "startDate": "2024-01-01T00:00:00Z",
+"startDate": "2024-01-01T00:00:00Z",
 
-  "endDate": "2024-01-14T23:59:59Z",
+"endDate": "2024-01-14T23:59:59Z",
 
-  "boardId": "BRD-1"
+"boardId": "BRD-1"
 
 }
 
@@ -1685,25 +1725,25 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "SPR-5",
+"id": "SPR-5",
 
-  "name": "Sprint 23",
+"name": "Sprint 23",
 
-  "goal": "Complete user authentication",
+"goal": "Complete user authentication",
 
-  "startDate": "2024-01-01T00:00:00Z",
+"startDate": "2024-01-01T00:00:00Z",
 
-  "endDate": "2024-01-14T23:59:59Z",
+"endDate": "2024-01-14T23:59:59Z",
 
-  "boardId": "BRD-1",
+"boardId": "BRD-1",
 
-  "status": "upcoming",
+"status": "upcoming",
 
-  "tickets": \[\],
+"tickets": \[\],
 
-  "createdAt": "2023-12-28T10:00:00Z",
+"createdAt": "2023-12-28T10:00:00Z",
 
-  "updatedAt": "2023-12-28T10:00:00Z"
+"updatedAt": "2023-12-28T10:00:00Z"
 
 }
 
@@ -1717,9 +1757,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Sprint 23 \- Extended",
+"name": "Sprint 23 \- Extended",
 
-  "endDate": "2024-01-21T23:59:59Z"
+"endDate": "2024-01-21T23:59:59Z"
 
 }
 
@@ -1727,13 +1767,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "SPR-5",
+"id": "SPR-5",
 
-  "name": "Sprint 23 \- Extended",
+"name": "Sprint 23 \- Extended",
 
-  "endDate": "2024-01-21T23:59:59Z",
+"endDate": "2024-01-21T23:59:59Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1755,15 +1795,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "SPR-5",
+"id": "SPR-5",
 
-  "name": "Sprint 23",
+"name": "Sprint 23",
 
-  "status": "in-progress",
+"status": "in-progress",
 
-  "startDate": "2024-01-01T00:00:00Z",
+"startDate": "2024-01-01T00:00:00Z",
 
-  "updatedAt": "2024-01-01T00:00:00Z"
+"updatedAt": "2024-01-01T00:00:00Z"
 
 }
 
@@ -1777,15 +1817,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "SPR-5",
+"id": "SPR-5",
 
-  "name": "Sprint 23",
+"name": "Sprint 23",
 
-  "status": "completed",
+"status": "completed",
 
-  "endDate": "2024-01-14T23:59:59Z",
+"endDate": "2024-01-14T23:59:59Z",
 
-  "updatedAt": "2024-01-14T23:59:59Z"
+"updatedAt": "2024-01-14T23:59:59Z"
 
 }
 
@@ -1799,7 +1839,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "ticketId": "TICKET-123"
+"ticketId": "TICKET-123"
 
 }
 
@@ -1807,17 +1847,17 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "sprintId": "SPR-5",
+"sprintId": "SPR-5",
 
-  "ticket": {
+"ticket": {
 
     "id": "TICKET-123",
 
     "title": "Implement user authentication"
 
-  },
+},
 
-  "addedAt": "2024-01-02T14:30:00Z"
+"addedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1841,7 +1881,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "labels": \[
+"labels": \[
 
     {
 
@@ -1861,9 +1901,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -1877,13 +1917,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "urgent",
+"name": "urgent",
 
-  "color": "\#ff0000",
+"color": "\#ff0000",
 
-  "description": "High priority items",
+"description": "High priority items",
 
-  "isDefault": false
+"isDefault": false
 
 }
 
@@ -1891,19 +1931,19 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "LBL-1",
+"id": "LBL-1",
 
-  "name": "urgent",
+"name": "urgent",
 
-  "color": "\#ff0000",
+"color": "\#ff0000",
 
-  "description": "High priority items",
+"description": "High priority items",
 
-  "isDefault": false,
+"isDefault": false,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -1917,9 +1957,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "critical",
+"name": "critical",
 
-  "color": "\#cc0000"
+"color": "\#cc0000"
 
 }
 
@@ -1927,13 +1967,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "LBL-1",
+"id": "LBL-1",
 
-  "name": "critical",
+"name": "critical",
 
-  "color": "\#cc0000",
+"color": "\#cc0000",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -1957,7 +1997,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "statuses": \[
+"statuses": \[
 
     {
 
@@ -1979,9 +2019,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -1995,13 +2035,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Code Review",
+"name": "Code Review",
 
-  "category": "in-progress",
+"category": "in-progress",
 
-  "color": "\#ffa500",
+"color": "\#ffa500",
 
-  "order": 2
+"order": 2
 
 }
 
@@ -2009,21 +2049,21 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "STS-1",
+"id": "STS-1",
 
-  "name": "Code Review",
+"name": "Code Review",
 
-  "category": "in-progress",
+"category": "in-progress",
 
-  "color": "\#ffa500",
+"color": "\#ffa500",
 
-  "order": 2,
+"order": 2,
 
-  "isDefault": false,
+"isDefault": false,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -2037,9 +2077,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "In Review",
+"name": "In Review",
 
-  "order": 3
+"order": 3
 
 }
 
@@ -2047,13 +2087,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "STS-1",
+"id": "STS-1",
 
-  "name": "In Review",
+"name": "In Review",
 
-  "order": 3,
+"order": 3,
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2077,7 +2117,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "comments": \[
+"comments": \[
 
     {
 
@@ -2107,9 +2147,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -2123,9 +2163,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "content": "This looks good to merge",
+"content": "This looks good to merge",
 
-  "parentId": null
+"parentId": null
 
 }
 
@@ -2133,29 +2173,29 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "COM-1",
+"id": "COM-1",
 
-  "author": {
+"author": {
 
     "id": "USR-1",
 
     "name": "John Doe"
 
-  },
+},
 
-  "content": "This looks good to merge",
+"content": "This looks good to merge",
 
-  "ticketId": "TICKET-123",
+"ticketId": "TICKET-123",
 
-  "parentId": null,
+"parentId": null,
 
-  "isEdited": false,
+"isEdited": false,
 
-  "isDeleted": false,
+"isDeleted": false,
 
-  "createdAt": "2024-01-02T14:00:00Z",
+"createdAt": "2024-01-02T14:00:00Z",
 
-  "updatedAt": "2024-01-02T14:00:00Z"
+"updatedAt": "2024-01-02T14:00:00Z"
 
 }
 
@@ -2169,7 +2209,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "content": "Updated comment text"
+"content": "Updated comment text"
 
 }
 
@@ -2177,15 +2217,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "COM-1",
+"id": "COM-1",
 
-  "content": "Updated comment text",
+"content": "Updated comment text",
 
-  "isEdited": true,
+"isEdited": true,
 
-  "editedAt": "2024-01-02T15:00:00Z",
+"editedAt": "2024-01-02T15:00:00Z",
 
-  "updatedAt": "2024-01-02T15:00:00Z"
+"updatedAt": "2024-01-02T15:00:00Z"
 
 }
 
@@ -2207,11 +2247,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "COM-1",
+"id": "COM-1",
 
-  "isDeleted": true,
+"isDeleted": true,
 
-  "updatedAt": "2024-01-02T15:00:00Z"
+"updatedAt": "2024-01-02T15:00:00Z"
 
 }
 
@@ -2231,7 +2271,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "epics": \[
+"epics": \[
 
     {
 
@@ -2249,9 +2289,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -2265,37 +2305,37 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "EPC-1",
+"id": "EPC-1",
 
-  "name": "User Authentication System",
+"name": "User Authentication System",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "description": "Complete authentication system",
+"description": "Complete authentication system",
 
-  "tickets": \["TICKET-123", "TICKET-124"\],
+"tickets": \["TICKET-123", "TICKET-124"\],
 
-  "startDate": "2024-01-01T00:00:00Z",
+"startDate": "2024-01-01T00:00:00Z",
 
-  "dueDate": "2024-02-01T23:59:59Z",
+"dueDate": "2024-02-01T23:59:59Z",
 
-  "assignee": null,
+"assignee": null,
 
-  "reporter": {
+"reporter": {
 
     "id": "USR-1",
 
     "name": "John Doe"
 
-  },
+},
 
-  "timeSpent": 240,
+"timeSpent": 240,
 
-  "timeEstimate": 600,
+"timeEstimate": 600,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2309,13 +2349,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "User Authentication System",
+"name": "User Authentication System",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "description": "Complete authentication system",
+"description": "Complete authentication system",
 
-  "reporterId": "USR-1"
+"reporterId": "USR-1"
 
 }
 
@@ -2323,19 +2363,19 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "EPC-1",
+"id": "EPC-1",
 
-  "name": "User Authentication System",
+"name": "User Authentication System",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "description": "Complete authentication system",
+"description": "Complete authentication system",
 
-  "tickets": \[\],
+"tickets": \[\],
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -2349,9 +2389,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Authentication & Authorization System",
+"name": "Authentication & Authorization System",
 
-  "dueDate": "2024-02-15T23:59:59Z"
+"dueDate": "2024-02-15T23:59:59Z"
 
 }
 
@@ -2359,13 +2399,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "EPC-1",
+"id": "EPC-1",
 
-  "name": "Authentication & Authorization System",
+"name": "Authentication & Authorization System",
 
-  "dueDate": "2024-02-15T23:59:59Z",
+"dueDate": "2024-02-15T23:59:59Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2387,15 +2427,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 **Query Parameters**:
 
-- `projectId` (optional): Filter by project  
-- `type` (optional): Filter by ticket type  
+- `projectId` (optional): Filter by project
+- `type` (optional): Filter by ticket type
 - `isActive` (optional): Filter by active status
 
 **Response** `200 OK`:
 
 {
 
-  "forms": \[
+"forms": \[
 
     {
 
@@ -2419,9 +2459,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -2435,23 +2475,23 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "FORM-1",
+"id": "FORM-1",
 
-  "name": "Bug Report Form",
+"name": "Bug Report Form",
 
-  "description": "Template for bug reports",
+"description": "Template for bug reports",
 
-  "type": "bug",
+"type": "bug",
 
-  "project": {
+"project": {
 
     "id": "PRJ-1",
 
     "name": "E-Commerce Platform"
 
-  },
+},
 
-  "fields": \[
+"fields": \[
 
     {
 
@@ -2469,15 +2509,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "isActive": true,
+"isActive": true,
 
-  "submissionCount": 25,
+"submissionCount": 25,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2491,15 +2531,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Bug Report Form",
+"name": "Bug Report Form",
 
-  "description": "Template for bug reports",
+"description": "Template for bug reports",
 
-  "type": "bug",
+"type": "bug",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "fields": \[
+"fields": \[
 
     {
 
@@ -2515,7 +2555,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \]
+\]
 
 }
 
@@ -2523,21 +2563,21 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "FORM-1",
+"id": "FORM-1",
 
-  "name": "Bug Report Form",
+"name": "Bug Report Form",
 
-  "type": "bug",
+"type": "bug",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "isActive": true,
+"isActive": true,
 
-  "submissionCount": 0,
+"submissionCount": 0,
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -2551,9 +2591,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "name": "Updated Bug Report Form",
+"name": "Updated Bug Report Form",
 
-  "fields": \[
+"fields": \[
 
     {
 
@@ -2569,7 +2609,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \]
+\]
 
 }
 
@@ -2577,11 +2617,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "FORM-1",
+"id": "FORM-1",
 
-  "name": "Updated Bug Report Form",
+"name": "Updated Bug Report Form",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2603,11 +2643,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "FORM-1",
+"id": "FORM-1",
 
-  "isActive": true,
+"isActive": true,
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2621,11 +2661,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "FORM-1",
+"id": "FORM-1",
 
-  "isActive": false,
+"isActive": false,
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2639,14 +2679,14 @@ This document describes the REST API endpoints for the MIRA project management a
 
 **Query Parameters**:
 
-- `projectId` (optional): Filter by project  
+- `projectId` (optional): Filter by project
 - `status` (optional): Filter by status
 
 **Response** `200 OK`:
 
 {
 
-  "pages": \[
+"pages": \[
 
     {
 
@@ -2668,9 +2708,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -2684,51 +2724,51 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PAGE-1",
+"id": "PAGE-1",
 
-  "title": "API Documentation",
+"title": "API Documentation",
 
-  "content": "\# API Endpoints...",
+"content": "\# API Endpoints...",
 
-  "status": "published",
+"status": "published",
 
-  "author": {
+"author": {
 
     "id": "USR-1",
 
     "name": "John Doe"
 
-  },
+},
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "parent": null,
+"parent": null,
 
-  "children": \[\],
+"children": \[\],
 
-  "template": null,
+"template": null,
 
-  "lastEditedBy": {
+"lastEditedBy": {
 
     "id": "USR-2",
 
     "name": "Jane Smith"
 
-  },
+},
 
-  "lastEditedAt": "2024-01-02T14:00:00Z",
+"lastEditedAt": "2024-01-02T14:00:00Z",
 
-  "isStarred": false,
+"isStarred": false,
 
-  "viewCount": 42,
+"viewCount": 42,
 
-  "mentions": \[\],
+"mentions": \[\],
 
-  "tags": \[\],
+"tags": \[\],
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2742,17 +2782,17 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "title": "API Documentation",
+"title": "API Documentation",
 
-  "content": "\# API Endpoints...",
+"content": "\# API Endpoints...",
 
-  "status": "draft",
+"status": "draft",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "parentId": null,
+"parentId": null,
 
-  "template": null
+"template": null
 
 }
 
@@ -2760,19 +2800,19 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PAGE-1",
+"id": "PAGE-1",
 
-  "title": "API Documentation",
+"title": "API Documentation",
 
-  "content": "\# API Endpoints...",
+"content": "\# API Endpoints...",
 
-  "status": "draft",
+"status": "draft",
 
-  "projectId": "PRJ-1",
+"projectId": "PRJ-1",
 
-  "createdAt": "2024-01-01T10:00:00Z",
+"createdAt": "2024-01-01T10:00:00Z",
 
-  "updatedAt": "2024-01-01T10:00:00Z"
+"updatedAt": "2024-01-01T10:00:00Z"
 
 }
 
@@ -2786,9 +2826,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "title": "Updated API Documentation",
+"title": "Updated API Documentation",
 
-  "content": "\# Updated API Endpoints..."
+"content": "\# Updated API Endpoints..."
 
 }
 
@@ -2796,15 +2836,15 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PAGE-1",
+"id": "PAGE-1",
 
-  "title": "Updated API Documentation",
+"title": "Updated API Documentation",
 
-  "content": "\# Updated API Endpoints...",
+"content": "\# Updated API Endpoints...",
 
-  "lastEditedAt": "2024-01-02T14:30:00Z",
+"lastEditedAt": "2024-01-02T14:30:00Z",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2826,11 +2866,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PAGE-1",
+"id": "PAGE-1",
 
-  "status": "published",
+"status": "published",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2844,11 +2884,11 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "PAGE-1",
+"id": "PAGE-1",
 
-  "status": "archived",
+"status": "archived",
 
-  "updatedAt": "2024-01-02T14:30:00Z"
+"updatedAt": "2024-01-02T14:30:00Z"
 
 }
 
@@ -2864,7 +2904,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "workLogs": \[
+"workLogs": \[
 
     {
 
@@ -2892,9 +2932,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -2908,13 +2948,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "timeSpent": "4h",
+"timeSpent": "4h",
 
-  "timeRemaining": "2h",
+"timeRemaining": "2h",
 
-  "workDescription": "Implemented OAuth2 flow",
+"workDescription": "Implemented OAuth2 flow",
 
-  "dateStarted": "2024-01-02T10:00:00Z"
+"dateStarted": "2024-01-02T10:00:00Z"
 
 }
 
@@ -2922,27 +2962,27 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "WORK-1",
+"id": "WORK-1",
 
-  "author": {
+"author": {
 
     "id": "USR-1",
 
     "name": "John Doe"
 
-  },
+},
 
-  "timeSpent": "4h",
+"timeSpent": "4h",
 
-  "timeRemaining": "2h",
+"timeRemaining": "2h",
 
-  "workDescription": "Implemented OAuth2 flow",
+"workDescription": "Implemented OAuth2 flow",
 
-  "ticketId": "TICKET-123",
+"ticketId": "TICKET-123",
 
-  "createdAt": "2024-01-02T14:00:00Z",
+"createdAt": "2024-01-02T14:00:00Z",
 
-  "updatedAt": "2024-01-02T14:00:00Z"
+"updatedAt": "2024-01-02T14:00:00Z"
 
 }
 
@@ -2956,9 +2996,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "timeSpent": "5h",
+"timeSpent": "5h",
 
-  "timeRemaining": "1h"
+"timeRemaining": "1h"
 
 }
 
@@ -2966,13 +3006,13 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "id": "WORK-1",
+"id": "WORK-1",
 
-  "timeSpent": "5h",
+"timeSpent": "5h",
 
-  "timeRemaining": "1h",
+"timeRemaining": "1h",
 
-  "updatedAt": "2024-01-02T15:00:00Z"
+"updatedAt": "2024-01-02T15:00:00Z"
 
 }
 
@@ -2996,7 +3036,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 {
 
-  "attachments": \[
+"attachments": \[
 
     {
 
@@ -3026,9 +3066,9 @@ This document describes the REST API endpoints for the MIRA project management a
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -3048,29 +3088,29 @@ file: \[binary data\]
 
 {
 
-  "id": "ATT-1",
+"id": "ATT-1",
 
-  "name": "screenshot.png",
+"name": "screenshot.png",
 
-  "size": "1.2MB",
+"size": "1.2MB",
 
-  "type": "image/png",
+"type": "image/png",
 
-  "url": "https://...",
+"url": "https://...",
 
-  "thumbnailUrl": "https://...",
+"thumbnailUrl": "https://...",
 
-  "uploader": {
+"uploader": {
 
     "id": "USR-1",
 
     "name": "John Doe"
 
-  },
+},
 
-  "ticketId": "TICKET-123",
+"ticketId": "TICKET-123",
 
-  "createdAt": "2024-01-02T14:00:00Z"
+"createdAt": "2024-01-02T14:00:00Z"
 
 }
 
@@ -3094,7 +3134,7 @@ file: \[binary data\]
 
 {
 
-  "history": \[
+"history": \[
 
     {
 
@@ -3122,9 +3162,9 @@ file: \[binary data\]
 
     }
 
-  \],
+\],
 
-  "total": 1
+"total": 1
 
 }
 
@@ -3134,47 +3174,53 @@ file: \[binary data\]
 
 ### TicketType
 
-- `task`  
-- `bug`  
-- `story`  
-- `epic`  
-- `subtask`  
-- `request`  
+- `task`
+- `bug`
+- `story`
+- `epic`
+- `subtask`
+- `request`
 - `feature`
 
 ### TicketPriority
 
-- `Highest`  
-- `High`  
-- `Medium`  
-- `Low`  
+- `Highest`
+- `High`
+- `Medium`
+- `Low`
 - `Lowest`
 
 ### StatusCategory
 
-- `todo`  
-- `bugs`  
-- `in-progress`  
-- `done`  
+- `todo`
+- `bugs`
+- `in-progress`
+- `done`
 - `testing`
 
 ### UserRole
 
-- `admin`  
-- `member`  
+- `admin`
+- `member`
 - `viewer`
+
+### ProjectCategory
+
+- `software`
+- `business`
+- `marketing`
 
 ### SprintStatus
 
-- `upcoming`  
-- `in-progress`  
-- `completed`  
+- `upcoming`
+- `in-progress`
+- `completed`
 - `deleted`
 
 ### PageStatus
 
-- `draft`  
-- `published`  
+- `draft`
+- `published`
 - `archived`
 
 ---
@@ -3185,17 +3231,17 @@ file: \[binary data\]
 
 {
 
-  "error": "Bad Request",
+"error": "Bad Request",
 
-  "message": "Invalid input data",
+"message": "Invalid input data",
 
-  "details": {
+"details": {
 
     "field": "title",
 
     "issue": "Title is required"
 
-  }
+}
 
 }
 
@@ -3203,9 +3249,9 @@ file: \[binary data\]
 
 {
 
-  "error": "Unauthorized",
+"error": "Unauthorized",
 
-  "message": "Authentication required"
+"message": "Authentication required"
 
 }
 
@@ -3213,9 +3259,9 @@ file: \[binary data\]
 
 {
 
-  "error": "Forbidden",
+"error": "Forbidden",
 
-  "message": "You don't have permission to access this resource"
+"message": "You don't have permission to access this resource"
 
 }
 
@@ -3223,9 +3269,9 @@ file: \[binary data\]
 
 {
 
-  "error": "Not Found",
+"error": "Not Found",
 
-  "message": "Ticket with ID 'TICKET-999' not found"
+"message": "Ticket with ID 'TICKET-999' not found"
 
 }
 
@@ -3233,8 +3279,8 @@ file: \[binary data\]
 
 {
 
-  "error": "Internal Server Error",
+"error": "Internal Server Error",
 
-  "message": "An unexpected error occurred"
+"message": "An unexpected error occurred"
 
-}  
+}

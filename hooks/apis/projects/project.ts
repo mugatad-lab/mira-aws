@@ -40,6 +40,7 @@ interface ProjectListItem {
   key: string;
   description: string | null;
   isActive: boolean;
+  category: string | null;
   lead: ProjectLeadSummary | null;
   memberCount: number;
   ticketCount: number;
@@ -55,6 +56,7 @@ interface ProjectDetailResponse {
   description: string | null;
   isActive: boolean;
   access: "private" | "limited" | "open" | null;
+  category: string | null;
   lead: ProjectLeadDetail | null;
   members: ProjectMember[];
   boards: ProjectBoard[];
@@ -84,6 +86,7 @@ export interface CreateProjectRequest {
   name: string;
   key: string;
   description?: string;
+  category?: string;
   leadId?: number;
   memberIds?: number[];
 }
@@ -109,6 +112,32 @@ export interface AddMemberResponse {
 }
 
 /**
+ * Request body for updating a project
+ */
+export interface UpdateProjectRequest {
+  projectId: string;
+  name?: string;
+  description?: string;
+  access?: "private" | "limited" | "open";
+  category?: string;
+  iconUrl?: string | null;
+  /** User ID of the requester (required when changing access level) */
+  userId?: string | number;
+}
+
+/**
+ * Response from updating a project
+ */
+export interface UpdateProjectResponse {
+  id: number;
+  name: string;
+  description: string | null;
+  access: "private" | "limited" | "open" | null;
+  category: string | null;
+  updatedAt: string;
+}
+
+/**
  * Transforms API project list item to internal Project type
  */
 const transformProjectListItem = (data: ProjectListItem): Project => {
@@ -119,6 +148,7 @@ const transformProjectListItem = (data: ProjectListItem): Project => {
     key: data.key,
     description: data.description || undefined,
     isActive: data.isActive,
+    category: data.category || undefined,
     lead: {
       id: String(data.lead?.id || ""),
       name: leadName,
@@ -156,6 +186,7 @@ const transformProjectDetail = (data: ProjectDetailResponse): Project => {
     description: data.description || undefined,
     isActive: data.isActive,
     access: data.access || undefined,
+    category: data.category || undefined,
     iconUrl: data.iconUrl || undefined,
     lead: {
       id: String(data.lead?.id || ""),
@@ -307,4 +338,93 @@ export const removeMemberFromProject = async (
   await axiosInstance.delete(
     ENDPOINTS.projects.removeMember(projectId, String(numericUserId))
   );
+};
+
+/**
+ * Request body for updating a member's role in a project
+ */
+export interface UpdateMemberRoleRequest {
+  projectId: string;
+  userId: string;
+  role: string;
+}
+
+/**
+ * Response from updating a member's role
+ */
+export interface UpdateMemberRoleResponse {
+  id: number;
+  name: string;
+  role: string;
+  updatedAt: string;
+}
+
+/**
+ * Updates a member's role in a project.
+ * @param request - The update member role request containing projectId, userId, and new role.
+ * @returns A promise that resolves to the updated member response.
+ */
+export const updateMemberRole = async (
+  request: UpdateMemberRoleRequest
+): Promise<UpdateMemberRoleResponse> => {
+  const { projectId, userId, role } = request;
+  // Backend expects userId as integer
+  const numericUserId =
+    typeof userId === "number"
+      ? userId
+      : parseInt(String(userId).replace(/\D/g, ""), 10) || 0;
+
+  const { data } = await axiosInstance.patch<UpdateMemberRoleResponse>(
+    ENDPOINTS.projects.updateMemberRole(projectId, String(numericUserId)),
+    { role }
+  );
+  return data;
+};
+
+/**
+ * Updates a project.
+ * @param request - The update project request containing projectId and fields to update.
+ * @returns A promise that resolves to the updated project response.
+ *
+ * Note: Changing the access level requires the userId to be provided.
+ * Only project admins can change the access level.
+ */
+export const updateProject = async (
+  request: UpdateProjectRequest
+): Promise<UpdateProjectResponse> => {
+  const { projectId, userId, ...updateData } = request;
+
+  // Build the request body with only defined fields
+  const body: Record<string, any> = {};
+  if (updateData.name !== undefined) body.name = updateData.name;
+  if (updateData.description !== undefined)
+    body.description = updateData.description;
+  if (updateData.access !== undefined) body.access = updateData.access;
+  if (updateData.category !== undefined) body.category = updateData.category;
+
+  // Build headers - include X-User-Id if userId is provided (required for access changes)
+  const headers: Record<string, string> = {};
+  if (userId !== undefined) {
+    const numericUserId =
+      typeof userId === "number"
+        ? userId
+        : parseInt(String(userId).replace(/\D/g, ""), 10) || 0;
+    headers["X-User-Id"] = String(numericUserId);
+  }
+
+  const { data } = await axiosInstance.patch<UpdateProjectResponse>(
+    ENDPOINTS.projects.update(projectId),
+    body,
+    { headers }
+  );
+  return data;
+};
+
+/**
+ * Deletes a project.
+ * @param projectId - The ID of the project to delete.
+ * @returns A promise that resolves when the project is deleted.
+ */
+export const deleteProject = async (projectId: string): Promise<void> => {
+  await axiosInstance.delete(ENDPOINTS.projects.delete(projectId));
 };

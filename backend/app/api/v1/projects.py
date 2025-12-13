@@ -1,9 +1,23 @@
 """Projects API endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import Optional
+
+
+def is_project_admin(db: Session, project_id: int, user_id: int) -> bool:
+    """Check if a user is an admin of the project."""
+    member = (
+        db.query(ProjectMember)
+        .filter(
+            ProjectMember.project_id == project_id,
+            ProjectMember.user_id == user_id,
+            ProjectMember.role == UserRole.ADMIN
+        )
+        .first()
+    )
+    return member is not None
 
 from app.database import get_db
 from app.models.project import Project, ProjectMember
@@ -11,7 +25,7 @@ from app.models.user import User
 from app.models.organization import Organization
 from app.models.board import Board
 from app.models.ticket import Ticket
-from app.models.enums import ProjectStatus, UserRole
+from app.models.enums import ProjectStatus, UserRole, ProjectAccess
 from app.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
@@ -80,6 +94,7 @@ def list_projects(
             name=project.name,
             description=project.description,
             isActive=(project.status == ProjectStatus.ACTIVE),
+            category=project.category,
             lead=lead,
             memberCount=member_count,
             ticketCount=ticket_count,
@@ -134,7 +149,8 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
         name=project.name,
         description=project.description,
         isActive=(project.status == ProjectStatus.ACTIVE),
-        access=None,  # Not stored in DB yet, can be added later
+        access=project.access.value.lower() if project.access else "open",
+        category=project.category,
         lead=lead,
         members=members,
         boards=boards_list,
@@ -182,14 +198,24 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
             if not user:
                 raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
     
+    # Handle access level if provided
+    access_value = ProjectAccess.OPEN  # Default to OPEN
+    if hasattr(project_data, 'access') and project_data.access:
+        try:
+            access_value = ProjectAccess(project_data.access.lower())
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid access level: {project_data.access}")
+    
     # Create project
     project_dict = {
         "key": project_data.key,
         "name": project_data.name,
         "description": project_data.description,
+        "category": project_data.category,
         "organization_id": org.id,
         "lead_id": project_data.leadId,
-        "status": ProjectStatus.ACTIVE
+        "status": ProjectStatus.ACTIVE,
+        "access": access_value
     }
     project = Project(**project_dict)
     db.add(project)
@@ -231,18 +257,42 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
 
 @router.patch("/projects/{project_id}", response_model=ProjectRead)
 def update_project(
-    project_id: int, project_data: ProjectUpdate, db: Session = Depends(get_db)
+    project_id: int,
+    project_data: ProjectUpdate,
+    db: Session = Depends(get_db),
+    x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
 ):
-    """Update a project."""
+    """Update a project.
+    
+    Note: Changing the access level requires the user to be an admin of the project.
+    The user ID should be passed in the X-User-Id header.
+    """
     project = db.query(Project).filter(Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
     update_data = project_data.model_dump(exclude_unset=True)
+    
+    # Check if access is being changed - requires admin permission
+    if "access" in update_data and update_data["access"] is not None:
+        if x_user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="User ID required to change access level. Provide X-User-Id header."
+            )
+        if not is_project_admin(db, project_id, x_user_id):
+            raise HTTPException(
+                status_code=403,
+                detail="Only project admins can change the access level"
+            )
+    
     for field, value in update_data.items():
-        # Handle access field (not stored in DB yet, can be added later)
-        if field == "access":
-            continue  # Skip for now
+        # Handle access field - convert string to enum (frontend sends lowercase)
+        if field == "access" and value is not None:
+            try:
+                value = ProjectAccess(value.lower())
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid access level: {value}")
         setattr(project, field, value)
     
     db.commit()

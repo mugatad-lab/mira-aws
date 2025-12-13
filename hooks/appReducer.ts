@@ -38,14 +38,14 @@ import {
   useUpdateUserMutation,
   useDeleteUserMutation,
 } from "./apis/users/mutations";
-import { useCreateProjectMutation } from "./apis/projects/mutations";
-import { deleteTeam } from "./apis/teams/team";
 import {
-  addMemberToProject,
-  removeMemberFromProject,
-} from "./apis/projects/project";
-import { getQueryClient } from "@/lib/query-client";
-import { projectKeys } from "./apis/projects/keys";
+  useCreateProjectMutation,
+  useAddMemberToProjectMutation,
+  useRemoveMemberFromProjectMutation,
+  useUpdateProjectMutation,
+  useDeleteProjectMutation,
+} from "./apis/projects/mutations";
+import { deleteTeam } from "./apis/teams/team";
 // import { createTicket } from "./apis/tickets/ticket";
 
 // Initial states are imported from separate files
@@ -1598,6 +1598,7 @@ const reducer = (state: AppState, action: AppAction): AppState => {
         name: action.payload.name,
         key: action.payload.key,
         description: action.payload.description,
+        category: action.payload.category,
         members: action.payload.members || [],
         boards: [],
         sprints: [],
@@ -3595,6 +3596,11 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: addMemberToTeam } = useAddMemberToTeamMutation();
   const { mutateAsync: deleteTeam } = useDeleteTeamMutation();
   const { mutateAsync: createProject } = useCreateProjectMutation();
+  const { mutateAsync: addMemberToProject } = useAddMemberToProjectMutation();
+  const { mutateAsync: removeMemberFromProject } =
+    useRemoveMemberFromProjectMutation();
+  const { mutateAsync: updateProject } = useUpdateProjectMutation();
+  const { mutateAsync: deleteProject } = useDeleteProjectMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -3686,7 +3692,8 @@ export const useAppReducer = (initialState: AppState) => {
         await deleteUser(action.payload);
         break;
       case "CREATE_PROJECT": {
-        const { name, key, description, lead, members } = action.payload;
+        const { name, key, description, category, lead, members } =
+          action.payload;
         // Get the lead user ID
         const leadId = lead
           ? typeof lead.id === "number"
@@ -3705,6 +3712,7 @@ export const useAppReducer = (initialState: AppState) => {
             name,
             key,
             description,
+            category,
             leadId,
             memberIds,
           });
@@ -3723,40 +3731,12 @@ export const useAppReducer = (initialState: AppState) => {
             userId: member.id,
             role: member.role?.toLowerCase() || "member",
           });
-          // Update the project DETAIL cache (used by members page)
-          const queryClient = getQueryClient();
-          queryClient.setQueryData(
-            projectKeys.get(projectId),
-            (oldData: Project | undefined) => {
-              if (!oldData) return oldData;
-              return {
-                ...oldData,
-                members: [
-                  ...oldData.members,
-                  {
-                    id: String(response.id),
-                    name: response.name,
-                    email: response.email,
-                    role: response.role as UserRole,
-                    avatar: "",
-                    initials: response.name
-                      .split(" ")
-                      .map((n: string) => n[0])
-                      .join("")
-                      .toUpperCase()
-                      .slice(0, 2),
-                    isActive: true,
-                    createdAt: response.addedAt,
-                    updatedAt: response.addedAt,
-                  },
-                ],
-              };
-            }
-          );
+          // The mutation's onSuccess already invalidates the projects cache
+          return response;
         } catch (error) {
           console.error("Failed to add member to project via API:", error);
+          throw error; // Re-throw so the component can handle the error
         }
-        break;
       }
       case "REMOVE_MEMBER_FROM_PROJECT": {
         const { projectId, memberId } = action.payload;
@@ -3765,20 +3745,42 @@ export const useAppReducer = (initialState: AppState) => {
             projectId,
             userId: memberId,
           });
-          // Update the project detail cache
-          const queryClient = getQueryClient();
-          queryClient.setQueryData(
-            projectKeys.get(projectId),
-            (oldData: Project | undefined) => {
-              if (!oldData) return oldData;
-              return {
-                ...oldData,
-                members: oldData.members.filter((m) => m.id !== memberId),
-              };
-            }
-          );
+          // The mutation's onSuccess already invalidates the projects cache
         } catch (error) {
           console.error("Failed to remove member from project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+        break;
+      }
+      case "UPDATE_PROJECT": {
+        const project = action.payload;
+        if (!project?.id) break;
+
+        try {
+          const response = await updateProject({
+            projectId: project.id,
+            name: project.name,
+            description: project.description,
+            access: project.access,
+            category: project.category,
+          });
+          // The mutation's onSuccess already invalidates the projects cache
+          return response;
+        } catch (error) {
+          console.error("Failed to update project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+      }
+      case "DELETE_PROJECT": {
+        const projectId = action.payload;
+        if (!projectId) break;
+
+        try {
+          await deleteProject(projectId);
+          // The mutation's onSuccess already invalidates the projects cache
+        } catch (error) {
+          console.error("Failed to delete project via API:", error);
+          throw error; // Re-throw so the component can handle the error
         }
         break;
       }
