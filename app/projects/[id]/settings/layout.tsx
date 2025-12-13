@@ -29,8 +29,6 @@ export default function SettingsLayout({
     state.jiraState.projects.find((p) => p.id === projectId) ||
     state.uiState.currentProject;
 
-  console.log("Project:", { p: state.jiraState.projects });
-
   // Check project access with real-time monitoring
   const {
     isLoading: isAccessLoading,

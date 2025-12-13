@@ -109,6 +109,30 @@ export interface AddMemberResponse {
 }
 
 /**
+ * Request body for updating a project
+ */
+export interface UpdateProjectRequest {
+  projectId: string;
+  name?: string;
+  description?: string;
+  access?: "private" | "limited" | "open";
+  category?: string;
+  iconUrl?: string | null;
+}
+
+/**
+ * Response from updating a project
+ */
+export interface UpdateProjectResponse {
+  id: number;
+  name: string;
+  description: string | null;
+  access: "private" | "limited" | "open" | null;
+  category: string | null;
+  updatedAt: string;
+}
+
+/**
  * Transforms API project list item to internal Project type
  */
 const transformProjectListItem = (data: ProjectListItem): Project => {
@@ -307,4 +331,29 @@ export const removeMemberFromProject = async (
   await axiosInstance.delete(
     ENDPOINTS.projects.removeMember(projectId, String(numericUserId))
   );
+};
+
+/**
+ * Updates a project.
+ * @param request - The update project request containing projectId and fields to update.
+ * @returns A promise that resolves to the updated project response.
+ */
+export const updateProject = async (
+  request: UpdateProjectRequest
+): Promise<UpdateProjectResponse> => {
+  const { projectId, ...updateData } = request;
+
+  // Build the request body with only defined fields
+  const body: Record<string, any> = {};
+  if (updateData.name !== undefined) body.name = updateData.name;
+  if (updateData.description !== undefined)
+    body.description = updateData.description;
+  if (updateData.access !== undefined) body.access = updateData.access;
+  if (updateData.category !== undefined) body.category = updateData.category;
+
+  const { data } = await axiosInstance.patch<UpdateProjectResponse>(
+    ENDPOINTS.projects.update(projectId),
+    body
+  );
+  return data;
 };

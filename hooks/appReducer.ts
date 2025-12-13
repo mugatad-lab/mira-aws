@@ -43,6 +43,7 @@ import { deleteTeam } from "./apis/teams/team";
 import {
   addMemberToProject,
   removeMemberFromProject,
+  updateProject,
 } from "./apis/projects/project";
 import { getQueryClient } from "@/lib/query-client";
 import { projectKeys } from "./apis/projects/keys";
@@ -3779,6 +3780,61 @@ export const useAppReducer = (initialState: AppState) => {
           );
         } catch (error) {
           console.error("Failed to remove member from project via API:", error);
+        }
+        break;
+      }
+      case "UPDATE_PROJECT": {
+        const project = action.payload;
+        if (!project?.id) break;
+
+        try {
+          const response = await updateProject({
+            projectId: project.id,
+            name: project.name,
+            description: project.description,
+            access: project.access,
+            category: project.category,
+          });
+          // Update the project detail cache with the response
+          const queryClient = getQueryClient();
+          queryClient.setQueryData(
+            projectKeys.get(project.id),
+            (oldData: Project | undefined) => {
+              if (!oldData) return oldData;
+              return {
+                ...oldData,
+                name: response.name,
+                description: response.description || undefined,
+                access: response.access || undefined,
+                category: response.category || undefined,
+                updatedAt: response.updatedAt,
+              };
+            }
+          );
+          // Also update the list cache
+          queryClient.setQueryData(
+            projectKeys.lists(),
+            (oldData: { projects: Project[]; total: number } | undefined) => {
+              if (!oldData) return oldData;
+              return {
+                ...oldData,
+                projects: oldData.projects.map((p) =>
+                  p.id === project.id
+                    ? {
+                        ...p,
+                        name: response.name,
+                        description: response.description || undefined,
+                        access: response.access || undefined,
+                        category: response.category || undefined,
+                        updatedAt: response.updatedAt,
+                      }
+                    : p
+                ),
+              };
+            }
+          );
+        } catch (error) {
+          console.error("Failed to update project via API:", error);
         }
         break;
       }
