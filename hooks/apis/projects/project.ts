@@ -40,6 +40,7 @@ interface ProjectListItem {
   key: string;
   description: string | null;
   isActive: boolean;
+  category: string | null;
   lead: ProjectLeadSummary | null;
   memberCount: number;
   ticketCount: number;
@@ -55,6 +56,7 @@ interface ProjectDetailResponse {
   description: string | null;
   isActive: boolean;
   access: "private" | "limited" | "open" | null;
+  category: string | null;
   lead: ProjectLeadDetail | null;
   members: ProjectMember[];
   boards: ProjectBoard[];
@@ -143,6 +145,7 @@ const transformProjectListItem = (data: ProjectListItem): Project => {
     key: data.key,
     description: data.description || undefined,
     isActive: data.isActive,
+    category: data.category || undefined,
     lead: {
       id: String(data.lead?.id || ""),
       name: leadName,
@@ -180,6 +183,7 @@ const transformProjectDetail = (data: ProjectDetailResponse): Project => {
     description: data.description || undefined,
     isActive: data.isActive,
     access: data.access || undefined,
+    category: data.category || undefined,
     iconUrl: data.iconUrl || undefined,
     lead: {
       id: String(data.lead?.id || ""),

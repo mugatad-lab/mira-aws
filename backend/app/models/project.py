@@ -29,6 +29,7 @@ class Project(Base, TimestampMixin):
     key: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)  # e.g., "MIRA"
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # e.g., "software", "business", "marketing"
     status: Mapped[ProjectStatus] = mapped_column(Enum(ProjectStatus), default=ProjectStatus.ACTIVE, nullable=False)
     lead_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     

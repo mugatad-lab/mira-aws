@@ -80,6 +80,7 @@ def list_projects(
             name=project.name,
             description=project.description,
             isActive=(project.status == ProjectStatus.ACTIVE),
+            category=project.category,
             lead=lead,
             memberCount=member_count,
             ticketCount=ticket_count,
@@ -135,6 +136,7 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
         description=project.description,
         isActive=(project.status == ProjectStatus.ACTIVE),
         access=None,  # Not stored in DB yet, can be added later
+        category=project.category,
         lead=lead,
         members=members,
         boards=boards_list,

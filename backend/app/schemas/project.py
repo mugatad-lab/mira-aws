@@ -27,6 +27,7 @@ class ProjectUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
     access: Optional[str] = None  # "open" or "private"
+    category: Optional[str] = None  # e.g., "software", "business", "marketing"
 
 
 class UserSummary(BaseModel):
@@ -64,6 +65,7 @@ class ProjectListRead(ProjectBase):
     
     id: int
     isActive: bool
+    category: Optional[str] = None
     lead: Optional[UserSummary] = None
     memberCount: int
     ticketCount: int
@@ -77,6 +79,7 @@ class ProjectRead(ProjectBase):
     id: int
     isActive: bool
     access: Optional[str] = None
+    category: Optional[str] = None
     lead: Optional[UserSummary] = None
     members: List[ProjectMemberSummary] = []
     boards: List[BoardSummary] = []
