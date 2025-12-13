@@ -11,7 +11,7 @@ from app.models.user import User
 from app.models.organization import Organization
 from app.models.board import Board
 from app.models.ticket import Ticket
-from app.models.enums import ProjectStatus, UserRole
+from app.models.enums import ProjectStatus, UserRole, ProjectAccess
 from app.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
@@ -135,7 +135,7 @@ def get_project(project_id: int, db: Session = Depends(get_db)):
         name=project.name,
         description=project.description,
         isActive=(project.status == ProjectStatus.ACTIVE),
-        access=None,  # Not stored in DB yet, can be added later
+        access=project.access.value.lower() if project.access else "open",
         category=project.category,
         lead=lead,
         members=members,
@@ -184,6 +184,14 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
             if not user:
                 raise HTTPException(status_code=404, detail=f"User with id {user_id} not found")
     
+    # Handle access level if provided
+    access_value = ProjectAccess.OPEN  # Default to OPEN
+    if hasattr(project_data, 'access') and project_data.access:
+        try:
+            access_value = ProjectAccess(project_data.access.upper())
+        except ValueError:
+            raise HTTPException(status_code=400, detail=f"Invalid access level: {project_data.access}")
+    
     # Create project
     project_dict = {
         "key": project_data.key,
@@ -192,7 +200,8 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
         "category": project_data.category,
         "organization_id": org.id,
         "lead_id": project_data.leadId,
-        "status": ProjectStatus.ACTIVE
+        "status": ProjectStatus.ACTIVE,
+        "access": access_value
     }
     project = Project(**project_dict)
     db.add(project)
@@ -243,9 +252,12 @@ def update_project(
     
     update_data = project_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
-        # Handle access field (not stored in DB yet, can be added later)
-        if field == "access":
-            continue  # Skip for now
+        # Handle access field - convert string to enum (frontend sends lowercase)
+        if field == "access" and value is not None:
+            try:
+                value = ProjectAccess(value.upper())
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid access level: {value}")
         setattr(project, field, value)
     
     db.commit()

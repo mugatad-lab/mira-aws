@@ -339,6 +339,47 @@ export const removeMemberFromProject = async (
 };
 
 /**
+ * Request body for updating a member's role in a project
+ */
+export interface UpdateMemberRoleRequest {
+  projectId: string;
+  userId: string;
+  role: string;
+}
+
+/**
+ * Response from updating a member's role
+ */
+export interface UpdateMemberRoleResponse {
+  id: number;
+  name: string;
+  role: string;
+  updatedAt: string;
+}
+
+/**
+ * Updates a member's role in a project.
+ * @param request - The update member role request containing projectId, userId, and new role.
+ * @returns A promise that resolves to the updated member response.
+ */
+export const updateMemberRole = async (
+  request: UpdateMemberRoleRequest
+): Promise<UpdateMemberRoleResponse> => {
+  const { projectId, userId, role } = request;
+  // Backend expects userId as integer
+  const numericUserId =
+    typeof userId === "number"
+      ? userId
+      : parseInt(String(userId).replace(/\D/g, ""), 10) || 0;
+
+  const { data } = await axiosInstance.patch<UpdateMemberRoleResponse>(
+    ENDPOINTS.projects.updateMemberRole(projectId, String(numericUserId)),
+    { role }
+  );
+  return data;
+};
+
+/**
  * Updates a project.
  * @param request - The update project request containing projectId and fields to update.
  * @returns A promise that resolves to the updated project response.

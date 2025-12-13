@@ -48,13 +48,20 @@ class UserRole(str, enum.Enum):
     """User role values."""
     ADMIN = "admin"
     MEMBER = "member"
-    GUEST = "guest"
+    VIEWER = "viewer"
 
 
 class ProjectStatus(str, enum.Enum):
     """Project status values."""
     ACTIVE = "active"
     ARCHIVED = "archived"
+
+
+class ProjectAccess(str, enum.Enum):
+    """Project access level values."""
+    PRIVATE = "private"
+    LIMITED = "limited"
+    OPEN = "open"
 
 
 class TeamMemberRole(str, enum.Enum):

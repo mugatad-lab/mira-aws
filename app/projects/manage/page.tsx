@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,6 +31,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   ChevronLeft,
   MoreHorizontal,
   Search,
@@ -45,13 +51,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/hooks/use-app-state";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 export default function ManageProjectsPage() {
   const router = useRouter();
@@ -63,9 +62,32 @@ export default function ManageProjectsPage() {
   const error = state.uiState.errors.projects;
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [productFilter, setProductFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [starredProjects, setStarredProjects] = useState<string[]>([]);
+  const [isStarredLoaded, setIsStarredLoaded] = useState(false);
+
+  // Load starred projects from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("starredProjects");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setStarredProjects(parsed);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to parse starred projects from localStorage:", e);
+    }
+    setIsStarredLoaded(true);
+  }, []);
+
+  // Persist starred projects to localStorage when changed (only after initial load)
+  useEffect(() => {
+    if (isStarredLoaded) {
+      localStorage.setItem("starredProjects", JSON.stringify(starredProjects));
+    }
+  }, [starredProjects, isStarredLoaded]);
 
   // Delete modal state
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -79,11 +101,7 @@ export default function ManageProjectsPage() {
       project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       project.key.toLowerCase().includes(searchTerm.toLowerCase());
 
-    // Product filter - currently all projects are "Team-managed software"
-    const matchesProduct =
-      productFilter === "all" || productFilter === "team-managed"; // All current projects are team-managed
-
-    return matchesSearch && matchesProduct;
+    return matchesSearch;
   });
 
   const handleNavigateToSettings = (projectId: string) => {
@@ -103,6 +121,28 @@ export default function ManageProjectsPage() {
         ? prev.filter((id) => id !== projectId)
         : [...prev, projectId]
     );
+  };
+
+  // Check if all filtered projects are starred
+  const allProjectsStarred =
+    filteredProjects &&
+    filteredProjects.length > 0 &&
+    filteredProjects.every((p) => starredProjects.includes(p.id));
+
+  const toggleAllStars = () => {
+    if (!filteredProjects || filteredProjects.length === 0) return;
+
+    if (allProjectsStarred) {
+      // Unstar all filtered projects
+      const filteredIds = filteredProjects.map((p) => p.id);
+      setStarredProjects((prev) =>
+        prev.filter((id) => !filteredIds.includes(id))
+      );
+    } else {
+      // Star all filtered projects
+      const filteredIds = filteredProjects.map((p) => p.id);
+      setStarredProjects((prev) => [...new Set([...prev, ...filteredIds])]);
+    }
   };
 
   const handleOpenDeleteDialog = (projectId: string) => {
@@ -240,20 +280,19 @@ export default function ManageProjectsPage() {
                 />
               </div>
 
-              <Select value={productFilter} onValueChange={setProductFilter}>
-                <SelectTrigger className="w-72 border-gray-300 h-11">
-                  <div className="flex items-center">
-                    <span>Filter by product</span>
-                  </div>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All products</SelectItem>
-                  <SelectItem value="team-managed">
-                    Team-managed software
-                  </SelectItem>
-                  <SelectItem value="product">Product Discovery</SelectItem>
-                </SelectContent>
-              </Select>
+              <TooltipProvider delayDuration={0}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="w-72 h-11 px-3 border border-gray-300 rounded-md bg-white flex items-center justify-between text-sm cursor-not-allowed opacity-60">
+                      <span>Filter by product</span>
+                      <ChevronDown className="h-4 w-4 text-gray-400" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p>This feature is not yet implemented</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-sm overflow-hidden">
@@ -268,7 +307,23 @@ export default function ManageProjectsPage() {
                   <TableHeader>
                     <TableRow className="bg-gray-50 border-b border-gray-200">
                       <TableHead className="w-10">
-                        <Star className="h-4 w-4 text-gray-400" />
+                        <button
+                          onClick={toggleAllStars}
+                          className="focus:outline-none hover:scale-110 transition-transform"
+                          title={
+                            allProjectsStarred
+                              ? "Unstar all projects"
+                              : "Star all projects"
+                          }
+                        >
+                          <Star
+                            className={`h-4 w-4 ${
+                              allProjectsStarred
+                                ? "text-yellow-400 fill-yellow-400"
+                                : "text-gray-400 hover:text-yellow-400"
+                            }`}
+                          />
+                        </button>
                       </TableHead>
                       <TableHead>
                         <div className="flex items-center">

@@ -601,6 +601,18 @@ This document describes the REST API endpoints for the MIRA project management a
 
 ## Projects API
 
+### Project Access Levels
+
+Projects support three access levels that control who can view and edit project content:
+
+| Access Level | Value       | Description                                                                                                                                           |
+| ------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Private**  | `"private"` | Only admins and people added to the project can search for, view, create, or edit its issues.                                                         |
+| **Limited**  | `"limited"` | Anyone with access to the Mira site can search for, view, and comment on project issues. Only people added to the project can create and edit issues. |
+| **Open**     | `"open"`    | Anyone with access to the Mira site can search for, view, create, and edit project issues. (Default)                                                  |
+
+---
+
 ### List Projects
 
 **GET** `/api/v1/projects`
@@ -673,7 +685,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 "isActive": true,
 
-"access": "open",
+"access": "open", // "open" | "limited" | "private"
 
 "category": "software",
 
@@ -807,7 +819,7 @@ This document describes the REST API endpoints for the MIRA project management a
 
 "description": "New description",
 
-"access": "private",
+"access": "private", // Valid values: "open", "limited", "private"
 
 "category": "business"
 

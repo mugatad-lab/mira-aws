@@ -18,6 +18,7 @@ class ProjectCreate(ProjectBase):
     """Schema for creating a new project."""
     
     category: Optional[str] = None  # e.g., "software", "business", "marketing"
+    access: Optional[str] = None  # "open", "limited", or "private" - defaults to "open"
     leadId: Optional[int] = None
     memberIds: Optional[List[int]] = None
 
@@ -27,7 +28,7 @@ class ProjectUpdate(BaseModel):
     
     name: Optional[str] = None
     description: Optional[str] = None
-    access: Optional[str] = None  # "open" or "private"
+    access: Optional[str] = None  # "open", "limited", or "private"
     category: Optional[str] = None  # e.g., "software", "business", "marketing"
 
 
