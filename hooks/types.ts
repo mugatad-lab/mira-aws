@@ -907,6 +907,7 @@ export type AppAction =
         name: string;
         key: string;
         description?: string;
+        category?: string;
         lead: User;
         members?: User[];
       };

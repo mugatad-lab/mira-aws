@@ -86,6 +86,7 @@ export interface CreateProjectRequest {
   name: string;
   key: string;
   description?: string;
+  category?: string;
   leadId?: number;
   memberIds?: number[];
 }

@@ -17,6 +17,7 @@ class ProjectBase(BaseModel):
 class ProjectCreate(ProjectBase):
     """Schema for creating a new project."""
     
+    category: Optional[str] = None  # e.g., "software", "business", "marketing"
     leadId: Optional[int] = None
     memberIds: Optional[List[int]] = None
 

@@ -189,6 +189,7 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
         "key": project_data.key,
         "name": project_data.name,
         "description": project_data.description,
+        "category": project_data.category,
         "organization_id": org.id,
         "lead_id": project_data.leadId,
         "status": ProjectStatus.ACTIVE

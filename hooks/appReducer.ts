@@ -1600,6 +1600,7 @@ const reducer = (state: AppState, action: AppAction): AppState => {
         name: action.payload.name,
         key: action.payload.key,
         description: action.payload.description,
+        category: action.payload.category,
         members: action.payload.members || [],
         boards: [],
         sprints: [],
@@ -3688,7 +3689,8 @@ export const useAppReducer = (initialState: AppState) => {
         await deleteUser(action.payload);
         break;
       case "CREATE_PROJECT": {
-        const { name, key, description, lead, members } = action.payload;
+        const { name, key, description, category, lead, members } =
+          action.payload;
         // Get the lead user ID
         const leadId = lead
           ? typeof lead.id === "number"
@@ -3707,6 +3709,7 @@ export const useAppReducer = (initialState: AppState) => {
             name,
             key,
             description,
+            category,
             leadId,
             memberIds,
           });
