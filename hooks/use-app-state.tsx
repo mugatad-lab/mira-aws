@@ -152,10 +152,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       tickets: apiTickets?.tickets ?? [],
       users: apiUsers?.users ?? [],
       teams: apiTeams?.teams ?? [],
-      projects:
-        apiProjects?.projects?.length > 0
-          ? apiProjects.projects
-          : state.jiraState.projects,
+      projects: apiProjects?.projects ?? [],
     },
   };
 

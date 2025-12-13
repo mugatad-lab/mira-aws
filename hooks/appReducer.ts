@@ -3702,8 +3702,7 @@ export const useAppReducer = (initialState: AppState) => {
             leadId,
             memberIds,
           });
-          // Dispatch ADD_PROJECT with the API response to update local state
-          baseDispatch({ type: "ADD_PROJECT", payload: createdProject });
+          // The useGetProjectsQuery in use-app-state will auto-refetch after mutation invalidates the cache
           return createdProject; // Return the created project for navigation
         } catch (error) {
           console.error("Failed to create project via API:", error);
