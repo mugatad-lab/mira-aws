@@ -280,3 +280,31 @@ export const addMemberToProject = async (
   );
   return data;
 };
+
+/**
+ * Request body for removing a member from a project
+ */
+export interface RemoveMemberFromProjectRequest {
+  projectId: string;
+  userId: string;
+}
+
+/**
+ * Removes a member from a project.
+ * @param request - The remove member request containing projectId and userId.
+ * @returns A promise that resolves when the member is removed.
+ */
+export const removeMemberFromProject = async (
+  request: RemoveMemberFromProjectRequest
+): Promise<void> => {
+  const { projectId, userId } = request;
+  // Backend expects userId as integer
+  const numericUserId =
+    typeof userId === "number"
+      ? userId
+      : parseInt(String(userId).replace(/\D/g, ""), 10) || 0;
+
+  await axiosInstance.delete(
+    ENDPOINTS.projects.removeMember(projectId, String(numericUserId))
+  );
+};
