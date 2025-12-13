@@ -811,6 +811,17 @@ Projects support three access levels that control who can view and edit project 
 
 **PATCH** `/api/v1/projects/{projectId}`
 
+**Headers** (required for changing access level):
+
+| Header      | Description                                                                       |
+| ----------- | --------------------------------------------------------------------------------- |
+| `X-User-Id` | The ID of the user making the request. Required when changing the `access` field. |
+
+**Authorization**:
+
+- Changing the `access` field requires the user to be a **project admin**.
+- Other fields (name, description, category) can be updated without admin privileges.
+
 **Request Body**:
 
 {
@@ -842,6 +853,11 @@ Projects support three access levels that control who can view and edit project 
 "updatedAt": "2024-01-02T14:30:00Z"
 
 }
+
+**Error Responses**:
+
+- `401 Unauthorized`: X-User-Id header not provided when trying to change access level
+- `403 Forbidden`: User is not a project admin (when trying to change access level)
 
 ---
 

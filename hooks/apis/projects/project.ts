@@ -121,6 +121,8 @@ export interface UpdateProjectRequest {
   access?: "private" | "limited" | "open";
   category?: string;
   iconUrl?: string | null;
+  /** User ID of the requester (required when changing access level) */
+  userId?: string | number;
 }
 
 /**
@@ -383,11 +385,14 @@ export const updateMemberRole = async (
  * Updates a project.
  * @param request - The update project request containing projectId and fields to update.
  * @returns A promise that resolves to the updated project response.
+ *
+ * Note: Changing the access level requires the userId to be provided.
+ * Only project admins can change the access level.
  */
 export const updateProject = async (
   request: UpdateProjectRequest
 ): Promise<UpdateProjectResponse> => {
-  const { projectId, ...updateData } = request;
+  const { projectId, userId, ...updateData } = request;
 
   // Build the request body with only defined fields
   const body: Record<string, any> = {};
@@ -397,9 +402,20 @@ export const updateProject = async (
   if (updateData.access !== undefined) body.access = updateData.access;
   if (updateData.category !== undefined) body.category = updateData.category;
 
+  // Build headers - include X-User-Id if userId is provided (required for access changes)
+  const headers: Record<string, string> = {};
+  if (userId !== undefined) {
+    const numericUserId =
+      typeof userId === "number"
+        ? userId
+        : parseInt(String(userId).replace(/\D/g, ""), 10) || 0;
+    headers["X-User-Id"] = String(numericUserId);
+  }
+
   const { data } = await axiosInstance.patch<UpdateProjectResponse>(
     ENDPOINTS.projects.update(projectId),
-    body
+    body,
+    { headers }
   );
   return data;
 };

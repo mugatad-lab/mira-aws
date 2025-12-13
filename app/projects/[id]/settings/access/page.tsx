@@ -69,6 +69,8 @@ export default function ProjectAccessPage({ params }: PageProps) {
     "private" | "limited" | "open"
   >(currentAccess);
 
+  const currentUser = state.jiraState.currentUser;
+
   const applyAccessChange = async () => {
     if (!project || selectedAccess === currentAccess) return;
 
@@ -77,6 +79,7 @@ export default function ProjectAccessPage({ params }: PageProps) {
       await updateProject({
         projectId: project.id,
         access: selectedAccess,
+        userId: currentUser?.id, // Required for admin authorization
       });
 
       // Invalidate the project query to refetch updated data
