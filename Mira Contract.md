@@ -1553,7 +1553,9 @@ Projects support three access levels that control who can view and edit project 
 
 "name": "In Review",
 
-"type": "in-progress"
+"type": "in-progress",
+
+"order": 2
 
 }
 
@@ -1572,6 +1574,126 @@ Projects support three access levels that control who can view and edit project 
 "updatedAt": "2024-01-02T14:30:00Z"
 
 }
+
+---
+
+### Create Board Columns (Batch)
+
+**POST** `/api/v1/boards/{boardId}/columns/batch`
+
+Creates multiple board columns in a single request. This is more efficient than creating columns individually and avoids race conditions.
+
+**Request Body**:
+
+{
+
+"columns": \[
+
+    {
+
+      "name": "To Do",
+
+      "type": "todo",
+
+      "order": 0
+
+    },
+
+    {
+
+      "name": "In Progress",
+
+      "type": "in-progress",
+
+      "order": 1
+
+    },
+
+    {
+
+      "name": "Testing",
+
+      "type": "testing",
+
+      "order": 2
+
+    },
+
+    {
+
+      "name": "Done",
+
+      "type": "done",
+
+      "order": 3
+
+    }
+
+\]
+
+}
+
+**Response** `201 Created`:
+
+\[
+
+{
+
+    "id": "COL-1",
+
+    "name": "To Do",
+
+    "type": "todo",
+
+    "createdAt": "2024-01-02T14:30:00Z",
+
+    "updatedAt": "2024-01-02T14:30:00Z"
+
+},
+
+{
+
+    "id": "COL-2",
+
+    "name": "In Progress",
+
+    "type": "in-progress",
+
+    "createdAt": "2024-01-02T14:30:00Z",
+
+    "updatedAt": "2024-01-02T14:30:00Z"
+
+},
+
+{
+
+    "id": "COL-3",
+
+    "name": "Testing",
+
+    "type": "testing",
+
+    "createdAt": "2024-01-02T14:30:00Z",
+
+    "updatedAt": "2024-01-02T14:30:00Z"
+
+},
+
+{
+
+    "id": "COL-4",
+
+    "name": "Done",
+
+    "type": "done",
+
+    "createdAt": "2024-01-02T14:30:00Z",
+
+    "updatedAt": "2024-01-02T14:30:00Z"
+
+}
+
+\]
 
 ---
 

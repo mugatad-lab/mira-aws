@@ -6,6 +6,7 @@ import {
   updateBoard,
   deleteBoard,
   createBoardColumn,
+  createBoardColumnsBatch,
   updateBoardColumn,
   deleteBoardColumn,
 } from "./board";
@@ -69,6 +70,26 @@ export const useCreateBoardColumnMutation = () => {
       boardId: string;
       column: CreateBoardColumnRequest;
     }) => createBoardColumn(boardId, column),
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: boardKeys.get(variables.boardId),
+      });
+      queryClient.invalidateQueries({ queryKey: boardKeys.all });
+    },
+  });
+};
+
+export const useCreateBoardColumnsBatchMutation = () => {
+  const queryClient = getQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      boardId,
+      columns,
+    }: {
+      boardId: string;
+      columns: CreateBoardColumnRequest[];
+    }) => createBoardColumnsBatch(boardId, columns),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({
         queryKey: boardKeys.get(variables.boardId),
