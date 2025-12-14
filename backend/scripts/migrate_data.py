@@ -27,6 +27,7 @@ from app.models import (
     Ticket,
 )
 from app.models.team import TeamMember
+from app.models.enums import BoardType
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -210,36 +211,64 @@ def migrate_projects(db: Session):
 
 
 def migrate_boards(db: Session):
-    """Migrate boards"""
+    """Migrate boards and ensure all projects have at least one board"""
     print("Migrating boards...")
     fixture_file = FIXTURES_DIR / "boards.json"
     
-    if not fixture_file.exists():
+    boards_migrated = 0
+    if fixture_file.exists():
+        with open(fixture_file) as f:
+            boards_data = json.load(f)
+
+        for board_data in boards_data:
+            # Handle swimlanes as JSON
+            swimlanes_json = board_data.get("swimlanes")
+            if swimlanes_json and isinstance(swimlanes_json, (list, dict)):
+                swimlanes_json = json.dumps(swimlanes_json)
+
+            board = Board(
+                id=board_data["id"],
+                project_id=board_data["project_id"],
+                name=board_data["name"],
+                type=board_data.get("type", "scrum"),
+                is_default=board_data.get("is_default", False),
+                swimlanes_json=swimlanes_json,
+                created_at=parse_datetime(board_data.get("created_at")),
+                updated_at=parse_datetime(board_data.get("updated_at")),
+            )
+            db.merge(board)
+            boards_migrated += 1
+        db.commit()
+        print(f"  ✅ Migrated {boards_migrated} boards from fixtures")
+    else:
         print(f"  ⚠️  Fixture file not found: {fixture_file}")
-        return
     
-    with open(fixture_file) as f:
-        boards_data = json.load(f)
-
-    for board_data in boards_data:
-        # Handle swimlanes as JSON
-        swimlanes_json = board_data.get("swimlanes")
-        if swimlanes_json and isinstance(swimlanes_json, (list, dict)):
-            swimlanes_json = json.dumps(swimlanes_json)
-
-        board = Board(
-            id=board_data["id"],
-            project_id=board_data["project_id"],
-            name=board_data["name"],
-            type=board_data.get("type", "scrum"),
-            is_default=board_data.get("is_default", False),
-            swimlanes_json=swimlanes_json,
-            created_at=parse_datetime(board_data.get("created_at")),
-            updated_at=parse_datetime(board_data.get("updated_at")),
-        )
-        db.merge(board)
-    db.commit()
-    print(f"  ✅ Migrated {len(boards_data)} boards")
+    # Ensure all projects have at least one board
+    print("Ensuring all projects have default boards...")
+    all_projects = db.query(Project).all()
+    boards_created = 0
+    
+    for project in all_projects:
+        # Check if project already has any boards
+        existing_boards = db.query(Board).filter(Board.project_id == project.id).count()
+        
+        if existing_boards == 0:
+            # Create a default board for this project
+            default_board = Board(
+                name=f"{project.name} Board",
+                project_id=project.id,
+                type=BoardType.SCRUM,
+                description=f"Default board for {project.name}",
+                is_default=True
+            )
+            db.add(default_board)
+            boards_created += 1
+    
+    if boards_created > 0:
+        db.commit()
+        print(f"  ✅ Created {boards_created} default boards for projects without boards")
+    else:
+        print(f"  ✅ All projects already have boards")
 
 
 def migrate_sprints(db: Session):
