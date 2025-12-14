@@ -162,7 +162,7 @@ export default function SearchDropdown({
       query: debouncedSearchQuery,
       limit: 50, // Get more results for filtering
     },
-    debouncedSearchQuery.trim().length >= MIN_SEARCH_TEXT_QUERY_LENGTH // Only search if query is at least 2 characters
+    debouncedSearchQuery.trim().length >= MIN_SEARCH_TEXT_QUERY_LENGTH // Only search if query is at least 1 characters
   );
 
   // Transform API search results to frontend SearchResult format
