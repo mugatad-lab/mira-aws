@@ -24,6 +24,7 @@ This document describes the REST API endpoints for the MIRA project management a
 - [Work Logs API](#work-logs-api)
 - [Attachments API](#attachments-api)
 - [History API](#history-api)
+- [Search API](#search-api) 
 - [Common Types](#common-types)
 
 ---
@@ -3287,6 +3288,104 @@ file: \[binary data\]
 \],
 
 "total": 1
+
+}
+
+---
+
+## Search API
+
+### Global Search
+
+**GET** `/api/v1/search`
+
+**Query Parameters**:
+
+- `q` (required): Search query string  
+- `types` (optional): Comma-separated list of types to search (ticket, project, user, team, epic). If not specified, searches all types.  
+- `limit` (optional): Maximum number of results per type (default: 20, min: 1, max: 100)
+
+**Response** `200 OK`:
+
+{
+
+  "query": "authentication",
+
+  "results": \[
+
+    {
+
+      "id": "TICKET-123",
+
+      "type": "ticket",
+
+      "title": "Implement user authentication",
+
+      "description": "Add OAuth2 support",
+
+      "url": "/tickets/123"
+
+    },
+
+    {
+
+      "id": "PRJ-1",
+
+      "type": "project",
+
+      "title": "E-Commerce Platform",
+
+      "description": "Online shopping platform with authentication",
+
+      "url": "/projects/1"
+
+    },
+
+    {
+
+      "id": "USR-1",
+
+      "type": "user",
+
+      "title": "John Doe",
+
+      "description": "john@example.com",
+
+      "url": "/users/1"
+
+    },
+
+    {
+
+      "id": "TEAM-1",
+
+      "type": "team",
+
+      "title": "Backend Team",
+
+      "description": "Server-side development team",
+
+      "url": "/teams/1"
+
+    },
+
+    {
+
+      "id": "EPC-1",
+
+      "type": "epic",
+
+      "title": "User Authentication System",
+
+      "description": "Complete authentication system",
+
+      "url": "/epics/1"
+
+    }
+
+  \],
+
+  "total": 5
 
 }
 

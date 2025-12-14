@@ -284,6 +284,61 @@ export interface Status extends BaseEntity {
   isDefault?: boolean;
 }
 
+/**
+ * API Response Types for Statuses
+ */
+
+// Status item from API
+export interface StatusResponse {
+  id: number;
+  name: string;
+  category: StatusCategory;
+  color: string | null;
+  order: number | null;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// List response
+export interface StatusListResponse {
+  statuses: StatusResponse[];
+  total: number;
+}
+
+/**
+ * Request body for creating a status
+ */
+export interface CreateStatusRequest {
+  name: string;
+  category: StatusCategory;
+  color?: ColorHex;
+  order?: number;
+}
+
+/**
+ * Request body for updating a status
+ */
+export interface UpdateStatusRequest {
+  statusId: string;
+  name?: string;
+  category?: StatusCategory;
+  color?: ColorHex;
+  order?: number;
+}
+
+/**
+ * Response from updating a status
+ */
+export interface UpdateStatusResponse {
+  id: number;
+  name: string;
+  category?: StatusCategory;
+  color?: string;
+  order?: number;
+  updatedAt: string;
+}
+
 // Projects
 export interface Project extends BaseEntity {
   name: string;
@@ -470,6 +525,35 @@ export interface SearchResult {
   description?: string;
   entity: Ticket | Project | User | Comment | Team | Epic;
   matchedFields: string[];
+}
+
+/**
+ * Backend search result item structure
+ */
+export interface SearchResultItem {
+  id: string;
+  type: "ticket" | "project" | "user" | "team" | "epic";
+  title: string;
+  description?: string;
+  url?: string;
+}
+
+/**
+ * Backend search response structure
+ */
+export interface SearchResponse {
+  query: string;
+  results: SearchResultItem[];
+  total: number;
+}
+
+/**
+ * Search parameters
+ */
+export interface SearchParams {
+  query: string;
+  types?: string[];
+  limit?: number;
 }
 
 // Request/Response Types - Only keeping the ones that are actually used

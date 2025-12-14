@@ -48,6 +48,19 @@ export const ENDPOINTS = {
     update: (id: string) => `/users/${id}`,
     delete: (id: string) => `/users/${id}`,
   },
+  search: {
+    query: (q: string, types?: string, limit?: number) => {
+      const params = new URLSearchParams();
+      params.append("q", q);
+      if (types) {
+        params.append("types", types);
+      }
+      if (limit) {
+        params.append("limit", limit.toString());
+      }
+      return `/search?${params.toString()}`;
+    },
+  },
   boards: {
     all: "/boards",
     create: "/boards",
@@ -60,5 +73,12 @@ export const ENDPOINTS = {
       `/boards/${boardId}/columns/${columnId}`,
     deleteColumn: (boardId: string, columnId: string) =>
       `/boards/${boardId}/columns/${columnId}`,
+  },
+  statuses: {
+    all: "/statuses",
+    create: "/statuses",
+    get: (id: string) => `/statuses/${id}`,
+    update: (id: string) => `/statuses/${id}`,
+    delete: (id: string) => `/statuses/${id}`,
   },
 };
