@@ -1500,6 +1500,6 @@ export const initialJiraState: JiraState = {
   pages: dummyPages,
   customFields: [],
   availableFieldTypes: availableFieldTypes,
-  epics: dummyEpics,
+  epics: [],
   currentUser: dummyUsers[0],
 };

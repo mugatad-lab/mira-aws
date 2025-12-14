@@ -12,7 +12,7 @@ import BacklogView from '@/components/dashboard/backlog-view';
 import TicketDetailsPane from '@/components/dashboard/ticket-details-pane';
 import BacklogInsights from '@/components/dashboard/backlog-insights';
 import { Button } from '@/components/ui/button';
-import { useCreateEpicMutation, useUpdateEpicMutation, useDeleteEpicMutation } from '@/hooks/apis/epics/mutations';
+
 import {
   Dialog,
   DialogContent,
@@ -122,9 +122,6 @@ export default function BacklogPage() {
   const pathname = usePathname();
 
   const { state, dispatch } = useAppState();
-  const createEpicMutation = useCreateEpicMutation();
-  const updateEpicMutation = useUpdateEpicMutation();
-  const deleteEpicMutation = useDeleteEpicMutation();
   const project = state.jiraState.projects.find(p => p.id === projectId) || null;
   const isLoading = state.uiState.loading.tickets;
   const showEpicPanel = !!state.uiState.epicPanelVisible;
@@ -168,33 +165,12 @@ export default function BacklogPage() {
   const handleCreateEpic = () => setCreatingEpic(true);
   const commitCreateEpic = () => {
     const name = newEpicName.trim();
-    if (!name || !project) return;
+    if (!name) return;
+    // Create an Epic tied to the current project
+    if (project) {
+      dispatch({ type: 'CREATE_EPIC', payload: { name, projectId: project.id } });
 
-    // Determine reporter (current user preferred, fallback to first user)
-    const reporter = (state.jiraState as any).currentUser || state.jiraState.users[0];
-    const reporterId = reporter?.id || state.jiraState.users[0]?.id;
-
-    if (!reporterId) {
-      // No users available; skip backend call but keep UI state clean
-      setNewEpicName('');
-      setCreatingEpic(false);
-      return;
     }
-
-    createEpicMutation.mutate(
-      {
-        name,
-        projectId: project.id,
-        reporterId: reporterId,
-      },
-      {
-        onSuccess: (createdEpic) => {
-          // Optimistically add to local state for immediate UI response
-          dispatch({ type: 'ADD_EPIC', payload: createdEpic });
-        },
-      }
-    );
-
     setNewEpicName('');
     setCreatingEpic(false);
   };
@@ -231,7 +207,7 @@ export default function BacklogPage() {
       dueDate: toISO(editDueDate),
     };
 
-    updateEpicMutation.mutate({ id: editingEpicId, updates });
+    // updateEpicMutation.mutate({ id: editingEpicId, updates });
 
     // Optimistic UI update
     dispatch({
@@ -255,7 +231,7 @@ export default function BacklogPage() {
     if (!epic) return;
     const ok = window.confirm(`Delete epic "${epic.name}"? This cannot be undone.`);
     if (!ok) return;
-    deleteEpicMutation.mutate(epicId);
+    // deleteEpicMutation.mutate(epicId);
     dispatch({ type: 'DELETE_EPIC', payload: epicId });
   };
   

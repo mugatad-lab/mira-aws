@@ -57,6 +57,12 @@ import {
   useDeleteBoardColumnMutation,
 } from "./apis/boards/mutations";
 
+import { useCreateProjectMutation } from "./apis/projects/mutations";
+import { useCreateEpicMutation, useUpdateEpicMutation, useDeleteEpicMutation } from '@/hooks/apis/epics/mutations';
+import { deleteTeam } from "./apis/teams/team";
+import { addMemberToProject } from "./apis/projects/project";
+import { getQueryClient } from "@/lib/query-client";
+import { projectKeys } from "./apis/projects/keys";
 // import { createTicket } from "./apis/tickets/ticket";
 
 // Initial states are imported from separate files
@@ -3374,53 +3380,53 @@ const reducer = (state: AppState, action: AppAction): AppState => {
           epics: [...(state.jiraState.epics || []), action.payload],
         },
       };
-    case "UPDATE_EPIC":
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          epics: (state.jiraState.epics || []).map((epic) =>
-            epic.id === action.payload.id ? action.payload : epic
-          ),
-        },
-      };
-    case "DELETE_EPIC":
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          epics: (state.jiraState.epics || []).filter(
-            (epic) => epic.id !== action.payload
-          ),
-          // Also remove epic association from all tickets
-          tickets: state.jiraState.tickets.map((ticket) =>
-            ticket.epicId === action.payload
-              ? {
-                  ...ticket,
-                  epic: undefined,
-                  updatedAt: new Date().toISOString(),
-                }
-              : ticket
-          ),
-        },
-      };
-    case "CREATE_EPIC": {
-      const newEpic: Epic = {
-        id: `EPC-${(state.jiraState.epics?.length || 0) + 1}`,
-        name: action.payload.name,
-        projectId: action.payload.projectId,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        tickets: [],
-      };
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          epics: [...(state.jiraState.epics || []), newEpic],
-        },
-      };
-    }
+    // case "UPDATE_EPIC":
+    //   return {
+    //     ...state,
+    //     jiraState: {
+    //       ...state.jiraState,
+    //       epics: (state.jiraState.epics || []).map((epic) =>
+    //         epic.id === action.payload.id ? action.payload : epic
+    //       ),
+    //     },
+    //   };
+    // case "DELETE_EPIC":
+    //   return {
+    //     ...state,
+    //     jiraState: {
+    //       ...state.jiraState,
+    //       epics: (state.jiraState.epics || []).filter(
+    //         (epic) => epic.id !== action.payload
+    //       ),
+    //       // Also remove epic association from all tickets
+    //       tickets: state.jiraState.tickets.map((ticket) =>
+    //         ticket.epicId === action.payload
+    //           ? {
+    //               ...ticket,
+    //               epic: undefined,
+    //               updatedAt: new Date().toISOString(),
+    //             }
+    //           : ticket
+    //       ),
+    //     },
+    //   };
+    // case "CREATE_EPIC": {
+    //   const newEpic: Epic = {
+    //     id: `EPC-${(state.jiraState.epics?.length || 0) + 1}`,
+    //     name: action.payload.name,
+    //     projectId: action.payload.projectId,
+    //     createdAt: new Date().toISOString(),
+    //     updatedAt: new Date().toISOString(),
+    //     tickets: [],
+    //   };
+    //   return {
+    //     ...state,
+    //     jiraState: {
+    //       ...state.jiraState,
+    //       epics: [...(state.jiraState.epics || []), newEpic],
+    //     },
+    //   };
+    // }
     case "ASSIGN_TICKET_TO_EPIC":
       return {
         ...state,
@@ -3631,6 +3637,9 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: deleteBoard } = useDeleteBoardMutation();
   const { mutateAsync: updateBoardColumn } = useUpdateBoardColumnMutation();
   const { mutateAsync: deleteBoardColumn } = useDeleteBoardColumnMutation();
+  const { mutateAsync: createEpicMutation } = useCreateEpicMutation();
+  const { mutateAsync: updateEpicMutation } = useUpdateEpicMutation();
+  const { mutateAsync: deleteEpicMutation } = useDeleteEpicMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -3953,6 +3962,58 @@ export const useAppReducer = (initialState: AppState) => {
           throw error;
         }
         break;
+      }
+      // Epics: centralize API mutations here
+      case "CREATE_EPIC": {
+        const { name, projectId, description } = action.payload as any;
+        const reporterId = (state.jiraState.currentUser?.id || state.jiraState.users[0]?.id) ?? "1";
+        try {
+          const createdEpic = await createEpicMutation({
+            name,
+            description,
+            projectId,
+            reporterId,
+          });
+          // Update local state with server epic (preserves server ID)
+          baseDispatch({ type: "ADD_EPIC", payload: createdEpic });
+          return createdEpic;
+        } catch (error) {
+          console.error("Failed to create epic via API:", error);
+          throw error;
+        }
+      }
+      case "UPDATE_EPIC": {
+        const { id, name, description, startDate, dueDate } = action.payload as any;
+        if (!id) {
+          break;
+        }
+        try {
+          const updates: any = {};
+          if (name !== undefined) updates.name = name;
+          if (description !== undefined) updates.description = description;
+          if (startDate !== undefined) updates.startDate = startDate;
+          if (dueDate !== undefined) updates.dueDate = dueDate;
+
+          const updatedEpic = await updateEpicMutation({ id, updates });
+          // Reflect server response in state
+          baseDispatch({ type: "UPDATE_EPIC", payload: updatedEpic });
+          return updatedEpic;
+        } catch (error) {
+          console.error("Failed to update epic via API:", error);
+          throw error;
+        }
+      }
+      case "DELETE_EPIC": {
+        const epicId = action.payload as any;
+        try {
+          await deleteEpicMutation(epicId);
+          // Remove from local state after successful delete
+          baseDispatch({ type: "DELETE_EPIC", payload: epicId });
+          return;
+        } catch (error) {
+          console.error("Failed to delete epic via API:", error);
+          throw error;
+        }
       }
     }
 
