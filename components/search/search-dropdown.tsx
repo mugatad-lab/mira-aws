@@ -23,6 +23,7 @@ import {
   useSearchQuery,
 } from "@/hooks/apis/search/queries";
 import { SearchResultItem } from "@/hooks/apis/search/search";
+import { hexToRgba } from "@/lib/utils";
 
 interface SearchDropdownProps {
   isOpen: boolean;
@@ -766,6 +767,14 @@ export default function SearchDropdown({
 
   const getTypeIcon = getTicketTypeIcon; // For backward compatibility
 
+  // Helper function to get status color from status category
+  const getStatusColor = (
+    statusCategory: StatusCategory | string
+  ): string | null => {
+    const status = statuses.find((s) => s.category === statusCategory);
+    return status?.color || null;
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -959,23 +968,32 @@ export default function SearchDropdown({
                                         </span>
                                       </div>
                                     )}
-                                  <span
-                                    className={`px-2 py-1 text-xs rounded-full ${
-                                      ticket.status === StatusCategory.Done
-                                        ? "bg-green-100 text-green-800"
-                                        : ticket.status ===
-                                          StatusCategory.InProgress
-                                        ? "bg-blue-100 text-blue-800"
-                                        : ticket.status ===
-                                          StatusCategory.Testing
-                                        ? "bg-yellow-100 text-yellow-800"
-                                        : ticket.status === StatusCategory.Bugs
-                                        ? "bg-red-100 text-red-800"
-                                        : "bg-gray-100 text-gray-800"
-                                    }`}
-                                  >
-                                    {getStatusDisplayName(ticket.status)}
-                                  </span>
+                                  {(() => {
+                                    const statusColor = getStatusColor(
+                                      ticket.status
+                                    );
+                                    return (
+                                      <span
+                                        className="px-2 py-1 text-xs rounded-full"
+                                        style={
+                                          statusColor
+                                            ? {
+                                                color: statusColor,
+                                                backgroundColor: hexToRgba(
+                                                  statusColor,
+                                                  0.2
+                                                ),
+                                              }
+                                            : {
+                                                color: "#374151",
+                                                backgroundColor: "#f3f4f6",
+                                              }
+                                        }
+                                      >
+                                        {getStatusDisplayName(ticket.status)}
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                               );
                             })()}
