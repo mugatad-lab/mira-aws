@@ -188,7 +188,8 @@ export default function MainDashboard() {
   const currentBoard = useMemo(() => {
     if (!currentProjectId) return boards[0]; // Fallback to first board if no project context
     return (
-      boards.find((board) => +board.projectId === +currentProjectId) || boards[0]
+      boards.find((board) => +board.projectId === +currentProjectId) ||
+      boards[0]
     );
   }, [boards, currentProjectId]);
   const hasActiveSprint =
@@ -776,6 +777,22 @@ export default function MainDashboard() {
     });
   };
 
+  // Sync local ticket references when modals are opened via TicketModalRTK menu
+  // NOTE: These hooks must be called before any early returns to maintain consistent hook order
+  useEffect(() => {
+    if (cloneModalOpen) {
+      setTicketToClone(selectedTicket || null);
+    } else {
+      setTicketToClone(null);
+    }
+  }, [cloneModalOpen, selectedTicket]);
+
+  useEffect(() => {
+    if (deleteModalOpen && !ticketToDelete) {
+      setTicketToDelete(selectedTicket || null);
+    }
+  }, [deleteModalOpen, selectedTicket, ticketToDelete]);
+
   // Show loading state
   if (state.uiState.loading.tickets) {
     return (
@@ -988,21 +1005,6 @@ export default function MainDashboard() {
       },
     });
   };
-
-  // Sync local ticket references when modals are opened via TicketModalRTK menu
-  useEffect(() => {
-    if (cloneModalOpen) {
-      setTicketToClone(selectedTicket || null);
-    } else {
-      setTicketToClone(null);
-    }
-  }, [cloneModalOpen, selectedTicket]);
-
-  useEffect(() => {
-    if (deleteModalOpen && !ticketToDelete) {
-      setTicketToDelete(selectedTicket || null);
-    }
-  }, [deleteModalOpen, selectedTicket, ticketToDelete]);
 
   // Content-only for project routes; avoid duplicating layout. Only render header/controls here
   // when not on dedicated board/backlog pages, since those pages have their own layout wrappers.
