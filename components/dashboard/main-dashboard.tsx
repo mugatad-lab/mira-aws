@@ -188,7 +188,8 @@ export default function MainDashboard() {
   const currentBoard = useMemo(() => {
     if (!currentProjectId) return boards[0]; // Fallback to first board if no project context
     return (
-      boards.find((board) => +board.projectId === +currentProjectId) || boards[0]
+      boards.find((board) => +board.projectId === +currentProjectId) ||
+      boards[0]
     );
   }, [boards, currentProjectId]);
   const hasActiveSprint =
@@ -776,24 +777,6 @@ export default function MainDashboard() {
     });
   };
 
-  // Show loading state
-  if (state.uiState.loading.tickets) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        Loading tickets...
-      </div>
-    );
-  }
-
-  // Show error state
-  if (state.uiState.errors.tickets) {
-    return (
-      <div className="flex items-center justify-center h-full text-red-500">
-        Error loading tickets. Please try again.
-      </div>
-    );
-  }
-
   // Map column IDs to StatusCategory enum values
   const mapColumnToStatus = (columnId: string): StatusCategory => {
     switch (columnId) {
@@ -1003,6 +986,24 @@ export default function MainDashboard() {
       setTicketToDelete(selectedTicket || null);
     }
   }, [deleteModalOpen, selectedTicket, ticketToDelete]);
+
+  // Show loading state
+  if (state.uiState.loading.tickets) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        Loading tickets...
+      </div>
+    );
+  }
+
+  // Show error state
+  if (state.uiState.errors.tickets) {
+    return (
+      <div className="flex items-center justify-center h-full text-red-500">
+        Error loading tickets. Please try again.
+      </div>
+    );
+  }
 
   // Content-only for project routes; avoid duplicating layout. Only render header/controls here
   // when not on dedicated board/backlog pages, since those pages have their own layout wrappers.
