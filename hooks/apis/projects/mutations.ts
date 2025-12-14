@@ -11,6 +11,8 @@ import {
   updateProject,
   UpdateProjectRequest,
   deleteProject,
+  updateMemberRole,
+  UpdateMemberRoleRequest,
 } from "./project";
 
 /**
@@ -25,6 +27,25 @@ export const useCreateProjectMutation = () => {
     onSuccess: () => {
       // Invalidate projects list to refetch with the new project
       queryClient.invalidateQueries({ queryKey: projectKeys.all });
+    },
+  });
+};
+
+/**
+ * Hook to update a project member's role.
+ * @returns The mutation result for updating a member's role.
+ */
+export const useUpdateProjectMemberRoleMutation = () => {
+  const queryClient = getQueryClient();
+
+  return useMutation({
+    mutationFn: (request: UpdateMemberRoleRequest) => updateMemberRole(request),
+    onSuccess: (_data, variables) => {
+      // Invalidate both project list and specific project detail
+      queryClient.invalidateQueries({ queryKey: projectKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: projectKeys.get(variables.projectId),
+      });
     },
   });
 };

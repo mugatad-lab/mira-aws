@@ -229,7 +229,7 @@ export function getUserRoleInProject(
   project: Project,
   userId: string
 ): UserRole | null {
-  const member = project.members?.find((member) => member.id === userId);
+  const member = project.members?.find((member) => +member.id === +userId);
   return member?.role || null;
 }
 

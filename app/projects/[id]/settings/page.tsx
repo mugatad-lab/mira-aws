@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/hooks/use-app-state";
 import {
@@ -37,6 +36,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Save, Trash2 } from "lucide-react";
 
 interface PageProps {
   params: {

@@ -44,8 +44,17 @@ import {
   useRemoveMemberFromProjectMutation,
   useUpdateProjectMutation,
   useDeleteProjectMutation,
+  useUpdateProjectMemberRoleMutation,
 } from "./apis/projects/mutations";
-import { deleteTeam } from "./apis/teams/team";
+import {
+  useCreateBoardMutation,
+  useCreateBoardColumnMutation,
+  useUpdateBoardMutation,
+  useDeleteBoardMutation,
+  useUpdateBoardColumnMutation,
+  useDeleteBoardColumnMutation,
+} from "./apis/boards/mutations";
+
 // import { createTicket } from "./apis/tickets/ticket";
 
 // Initial states are imported from separate files
@@ -166,6 +175,14 @@ const reducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         uiState: { ...state.uiState, currentProject: action.payload },
+      };
+    case "SET_ADD_PEOPLE_PROJECT":
+      return {
+        ...state,
+        uiState: {
+          ...state.uiState,
+          selectedProjectForAddPeople: action.payload,
+        },
       };
     case "SET_CURRENT_BOARD":
       return {
@@ -3601,6 +3618,15 @@ export const useAppReducer = (initialState: AppState) => {
     useRemoveMemberFromProjectMutation();
   const { mutateAsync: updateProject } = useUpdateProjectMutation();
   const { mutateAsync: deleteProject } = useDeleteProjectMutation();
+  const { mutateAsync: updateProjectMemberRole } =
+    useUpdateProjectMemberRoleMutation();
+
+  const { mutateAsync: createBoard } = useCreateBoardMutation();
+  const { mutateAsync: createBoardColumn } = useCreateBoardColumnMutation();
+  const { mutateAsync: updateBoard } = useUpdateBoardMutation();
+  const { mutateAsync: deleteBoard } = useDeleteBoardMutation();
+  const { mutateAsync: updateBoardColumn } = useUpdateBoardColumnMutation();
+  const { mutateAsync: deleteBoardColumn } = useDeleteBoardColumnMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -3691,6 +3717,20 @@ export const useAppReducer = (initialState: AppState) => {
       case "DELETE_USER":
         await deleteUser(action.payload);
         break;
+      case "UPDATE_USER_ROLE_IN_PROJECT": {
+        const { projectId, userId, newRole } = action.payload;
+        try {
+          await updateProjectMemberRole({
+            projectId,
+            userId,
+            role: newRole,
+          });
+        } catch (error) {
+          console.error("Failed to update project member role via API:", error);
+          throw error;
+        }
+        break;
+      }
       case "CREATE_PROJECT": {
         const { name, key, description, category, lead, members } =
           action.payload;
@@ -3716,7 +3756,6 @@ export const useAppReducer = (initialState: AppState) => {
             leadId,
             memberIds,
           });
-          // The mutation's onSuccess already invalidates the projects cache
           return createdProject; // Return the created project for navigation
         } catch (error) {
           console.error("Failed to create project via API:", error);
@@ -3781,6 +3820,108 @@ export const useAppReducer = (initialState: AppState) => {
         } catch (error) {
           console.error("Failed to delete project via API:", error);
           throw error; // Re-throw so the component can handle the error
+        }
+        break;
+      }
+
+      case "ADD_BOARD": {
+        const board = action.payload;
+        try {
+          const newBoard = await createBoard({
+            name: board.name,
+            projectId: board.projectId,
+            description: board.description,
+            type: "scrum",
+          });
+
+          // Create default columns
+          const defaultColumns = [
+            { name: "To Do", type: "todo" },
+            { name: "In Progress", type: "in-progress" },
+            { name: "Testing", type: "testing" },
+            { name: "Done", type: "done" },
+          ];
+
+          const createdColumnsPromises = [];
+          for (const col of defaultColumns) {
+            const newCol = createBoardColumn({
+              boardId: newBoard.id,
+              column: col,
+            });
+            createdColumnsPromises.push(newCol);
+          }
+          await Promise.all(createdColumnsPromises);
+        } catch (error) {
+          console.error("Failed to lazily create board:", error);
+        }
+        break;
+      }
+      case "UPDATE_BOARD": {
+        try {
+          await updateBoard({
+            id: action.payload.id,
+            updates: {
+              name: action.payload.name,
+              description: action.payload.description,
+            },
+          });
+        } catch (error) {
+          console.error("Failed to update board via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "DELETE_BOARD": {
+        try {
+          await deleteBoard(action.payload);
+        } catch (error) {
+          console.error("Failed to delete board via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "CREATE_BOARD_COLUMN": {
+        const { boardId, name, type } = action.payload;
+        try {
+          await createBoardColumn({
+            boardId,
+            column: {
+              name,
+              type,
+            },
+          });
+        } catch (error) {
+          console.error("Failed to create board column via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "UPDATE_BOARD_COLUMN": {
+        const { boardId, updates, columnId } = action.payload;
+        try {
+          await updateBoardColumn({
+            boardId,
+            columnId,
+            updates: {
+              name: updates.name,
+            },
+          });
+        } catch (error) {
+          console.error("Failed to update board column via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "DELETE_BOARD_COLUMN": {
+        const { boardId, columnId } = action.payload;
+        try {
+          await deleteBoardColumn({
+            boardId,
+            columnId,
+          });
+        } catch (error) {
+          console.error("Failed to delete board column via API:", error);
+          throw error;
         }
         break;
       }

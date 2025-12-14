@@ -521,6 +521,28 @@ export interface UpdateUserRequest {
   isActive?: boolean;
 }
 
+export interface CreateBoardRequest {
+  name: string;
+  projectId: string;
+  description?: string;
+  type?: string;
+}
+
+export interface UpdateBoardRequest {
+  name?: string;
+  description?: string;
+}
+
+export interface CreateBoardColumnRequest {
+  name: string;
+  type: string;
+}
+
+export interface UpdateBoardColumnRequest {
+  name?: string;
+  type?: string;
+}
+
 // App State Types
 export interface UIState {
   // Sidebar state
