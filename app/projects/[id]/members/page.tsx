@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/hooks/use-app-state";
-import { type User } from "@/hooks/types";
+import { type User, UserRole } from "@/hooks/types";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -113,7 +113,7 @@ export default function ProjectMembersPage({ params }: PageProps) {
         ...selectedUser,
         role: role as any,
       };
-      await dispatch({
+      dispatch({
         type: "ADD_MEMBER_TO_PROJECT",
         payload: { projectId: project.id, member },
       });
@@ -301,18 +301,40 @@ export default function ProjectMembersPage({ params }: PageProps) {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center">
-                            <span
-                              className={`h-2 w-2 rounded-full mr-2 ${
-                                member.role === "admin"
-                                  ? "bg-blue-500"
-                                  : member.role === "member"
-                                  ? "bg-green-500"
-                                  : "bg-gray-400"
-                              }`}
-                            />
-                            {member.role}
-                          </div>
+                          <Select
+                            defaultValue={
+                              member.role === UserRole.Admin
+                                ? "Admin"
+                                : member.role === UserRole.Viewer
+                                ? "Viewer"
+                                : "Member"
+                            }
+                            onValueChange={(val) => {
+                              const newRole =
+                                val === "Admin"
+                                  ? UserRole.Admin
+                                  : val === "Viewer"
+                                  ? UserRole.Viewer
+                                  : UserRole.Member;
+                              dispatch({
+                                type: "UPDATE_USER_ROLE_IN_PROJECT",
+                                payload: {
+                                  projectId: project.id,
+                                  userId: member.id,
+                                  newRole,
+                                },
+                              });
+                            }}
+                          >
+                            <SelectTrigger className="w-[110px] h-8">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Member">Member</SelectItem>
+                              <SelectItem value="Admin">Admin</SelectItem>
+                              <SelectItem value="Viewer">Viewer</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </TableCell>
                         <TableCell>{member.email}</TableCell>
                         <TableCell>
@@ -327,15 +349,6 @@ export default function ProjectMembersPage({ params }: PageProps) {
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  className="text-red-600 cursor-pointer"
-                                  onClick={() => handleRemoveMember(member)}
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Remove
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
                             </DropdownMenu>
                           )}
                         </TableCell>

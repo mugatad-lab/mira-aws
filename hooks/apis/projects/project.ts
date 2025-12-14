@@ -46,6 +46,7 @@ interface ProjectListItem {
   ticketCount: number;
   createdAt: string;
   updatedAt: string;
+  members: ProjectMember[];
 }
 
 // Detail response
@@ -166,7 +167,23 @@ const transformProjectListItem = (data: ProjectListItem): Project => {
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
     },
-    members: [],
+    members: (data.members || []).map((member) => ({
+      id: String(member.id),
+      name: member.name,
+      display_name: member.name,
+      email: member.email,
+      avatar: "",
+      initials: member.name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2),
+      role: (member.role as UserRole) || UserRole.Member,
+      isActive: true,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    })),
     boards: [],
     sprints: [],
     createdAt: data.createdAt,

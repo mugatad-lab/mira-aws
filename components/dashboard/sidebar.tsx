@@ -45,11 +45,7 @@ export default function Sidebar({ collapsed }: SidebarProps) {
   const isProjectsLoading = state.uiState.loading.projects;
 
   const selectedProjectId = state.uiState.currentProject?.id || "PRJ-1";
-  const project =
-    state.uiState.currentProject ||
-    projects.find((p) => p.id === selectedProjectId) ||
-    null;
-  const router = useRouter();
+
   const pathname = usePathname();
 
   // Extract current project ID from path if available
