@@ -56,7 +56,10 @@ def list_boards(
             columns.append(BoardColumnSummary(
                 id=column.id,
                 name=column.name,
-                type=column.type
+                type=column.type,
+                color=column.color,
+                order=column.order,
+                isDefault=column.is_default
             ))
         
         # Count active sprints
@@ -134,7 +137,10 @@ def get_board(board_id: int, db: Session = Depends(get_db)):
         columns.append(BoardColumnSummary(
             id=column.id,
             name=column.name,
-            type=column.type
+            type=column.type,
+            color=column.color,
+            order=column.order,
+            isDefault=column.is_default
         ))
     
     return BoardRead(
@@ -222,7 +228,9 @@ def create_board_column(
         board_id=board_id,
         name=column_data.name,
         type=column_data.type,
-        order=column_data.order
+        order=column_data.order,
+        color=column_data.color,
+        is_default=column_data.isDefault
     )
     db.add(column)
     db.commit()
@@ -232,6 +240,9 @@ def create_board_column(
         id=column.id,
         name=column.name,
         type=column.type,
+        color=column.color,
+        order=column.order,
+        isDefault=column.is_default,
         createdAt=column.created_at,
         updatedAt=column.updated_at
     )
@@ -256,7 +267,9 @@ def create_board_columns_batch(
             board_id=board_id,
             name=column_data.name,
             type=column_data.type,
-            order=column_data.order if column_data.order is not None else idx
+            order=column_data.order if column_data.order is not None else idx + 1,
+            color=column_data.color,
+            is_default=column_data.isDefault
         )
         db.add(column)
         created_columns.append(column)
@@ -273,6 +286,9 @@ def create_board_columns_batch(
             id=column.id,
             name=column.name,
             type=column.type,
+            color=column.color,
+            order=column.order,
+            isDefault=column.is_default,
             createdAt=column.created_at,
             updatedAt=column.updated_at
         )
@@ -302,8 +318,11 @@ def update_board_column(
         raise HTTPException(status_code=404, detail="Board column not found")
     
     update_data = column_data.model_dump(exclude_unset=True)
+    # Map camelCase to snake_case for database fields
+    field_mapping = {"isDefault": "is_default"}
     for field, value in update_data.items():
-        setattr(column, field, value)
+        db_field = field_mapping.get(field, field)
+        setattr(column, db_field, value)
     
     db.commit()
     db.refresh(column)
@@ -312,6 +331,9 @@ def update_board_column(
         id=column.id,
         name=column.name,
         type=column.type,
+        color=column.color,
+        order=column.order,
+        isDefault=column.is_default,
         createdAt=column.created_at,
         updatedAt=column.updated_at
     )
@@ -363,6 +385,9 @@ def get_board_columns(
             id=column.id,
             name=column.name,
             type=column.type,
+            color=column.color,
+            order=column.order,
+            isDefault=column.is_default,
             createdAt=column.created_at,
             updatedAt=column.updated_at
         )

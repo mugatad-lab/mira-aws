@@ -23,6 +23,7 @@ import {
   TicketType,
   PageStatus,
   type Vote,
+  DEFAULT_BOARD_COLUMN_COLORS,
 } from "./types";
 import { initialJiraState } from "./ini-jira-state";
 import { initialUIState } from "./ini-ui-state";
@@ -3837,12 +3838,36 @@ export const useAppReducer = (initialState: AppState) => {
             type: "scrum",
           });
 
-          // Create default columns using batch endpoint
+          // Create default columns using batch endpoint with default colors
           const defaultColumns = [
-            { name: "To Do", type: "todo", order: 0 },
-            { name: "In Progress", type: "in-progress", order: 1 },
-            { name: "Testing", type: "testing", order: 2 },
-            { name: "Done", type: "done", order: 3 },
+            {
+              name: "To Do",
+              type: "todo",
+              order: 1,
+              color: DEFAULT_BOARD_COLUMN_COLORS[0],
+              isDefault: false,
+            },
+            {
+              name: "In Progress",
+              type: "in-progress",
+              order: 2,
+              color: DEFAULT_BOARD_COLUMN_COLORS[1],
+              isDefault: false,
+            },
+            {
+              name: "Testing",
+              type: "testing",
+              order: 3,
+              color: DEFAULT_BOARD_COLUMN_COLORS[2],
+              isDefault: false,
+            },
+            {
+              name: "Done",
+              type: "done",
+              order: 4,
+              color: DEFAULT_BOARD_COLUMN_COLORS[3],
+              isDefault: false,
+            },
           ];
 
           await createBoardColumnsBatch({
@@ -3879,13 +3904,16 @@ export const useAppReducer = (initialState: AppState) => {
         break;
       }
       case "CREATE_BOARD_COLUMN": {
-        const { boardId, name, type } = action.payload;
+        const { boardId, name, type, order, color, isDefault } = action.payload;
         try {
           await createBoardColumn({
             boardId,
             column: {
               name,
               type,
+              order,
+              color,
+              isDefault: isDefault ?? false,
             },
           });
         } catch (error) {
@@ -3902,6 +3930,9 @@ export const useAppReducer = (initialState: AppState) => {
             columnId,
             updates: {
               name: updates.name,
+              color: updates.color,
+              order: updates.order,
+              isDefault: updates.isDefault,
             },
           });
         } catch (error) {

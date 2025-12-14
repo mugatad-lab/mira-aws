@@ -43,6 +43,9 @@ class BoardColumnSummary(BaseModel):
     id: int
     name: str
     type: str
+    color: Optional[str] = None
+    order: int = 1
+    isDefault: bool = False
     
     model_config = ConfigDict(from_attributes=True)
 
@@ -84,6 +87,8 @@ class BoardColumnCreate(BaseModel):
     name: str
     type: str
     order: Optional[int] = None
+    color: Optional[str] = None
+    isDefault: bool = False
 
 
 class BoardColumnBatchCreate(BaseModel):
@@ -96,6 +101,9 @@ class BoardColumnUpdate(BaseModel):
     """Schema for updating a board column."""
     
     name: Optional[str] = None
+    color: Optional[str] = None
+    order: Optional[int] = None
+    isDefault: Optional[bool] = None
 
 
 class BoardColumnRead(BaseModel):
@@ -104,6 +112,9 @@ class BoardColumnRead(BaseModel):
     id: int
     name: str
     type: str
+    color: Optional[str] = None
+    order: int = 1
+    isDefault: bool = False
     createdAt: datetime
     updatedAt: datetime
     

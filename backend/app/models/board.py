@@ -45,7 +45,9 @@ class BoardColumn(Base, TimestampMixin):
     board_id: Mapped[int] = mapped_column(Integer, ForeignKey("boards.id"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     type: Mapped[str] = mapped_column(String(50), nullable=False)  # "todo", "in-progress", "done", etc.
-    order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)  # For ordering columns
+    order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)  # For ordering columns
+    color: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)  # Hex color code for the column
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)  # Whether this is a default column
     
     # Relationships
     board: Mapped["Board"] = relationship("Board", back_populates="columns")

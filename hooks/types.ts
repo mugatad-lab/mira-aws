@@ -386,6 +386,9 @@ export interface Board extends BaseEntity {
 export interface BoardColumn extends BaseEntity {
   name: string;
   type: string;
+  color?: string;
+  order?: number;
+  isDefault?: boolean;
 }
 
 // Backlogs
@@ -621,11 +624,24 @@ export interface CreateBoardColumnRequest {
   name: string;
   type: string;
   order?: number;
+  color?: string;
+  isDefault?: boolean;
 }
+
+// Default colors for initial 4 board columns
+export const DEFAULT_BOARD_COLUMN_COLORS = [
+  "#6B7280", // Gray - for backlog/todo
+  "#3B82F6", // Blue - for in-progress
+  "#F59E0B", // Amber - for review/testing
+  "#10B981", // Green - for done
+] as const;
 
 export interface UpdateBoardColumnRequest {
   name?: string;
   type?: string;
+  color?: string;
+  order?: number;
+  isDefault?: boolean;
 }
 
 // App State Types
@@ -1080,6 +1096,9 @@ export type AppAction =
         name: string;
         type: string;
         id?: string;
+        order?: number;
+        color?: string;
+        isDefault?: boolean;
         createdAt?: string;
         updatedAt?: string;
       };
