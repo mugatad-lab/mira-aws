@@ -23,6 +23,7 @@ import {
   useSearchQuery,
 } from "@/hooks/apis/search/queries";
 import { SearchResultItem } from "@/hooks/apis/search/search";
+import { useGetStatusesQuery } from "@/hooks/apis/statuses";
 
 interface SearchDropdownProps {
   isOpen: boolean;
@@ -68,54 +69,37 @@ export default function SearchDropdown({
   const modalRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
-  // Get board columns for dynamic status options
-  const currentBoard = state.jiraState.boards[0]; // or get the current project's board
-  const boardColumns = currentBoard?.boardColumns || [];
+  //TODO: Move this API at better place
+  const { data: allStatuses } = useGetStatusesQuery();
 
-  // Helper function to convert board column type to display name
-  const getStatusDisplayName = (status: string): string => {
-    const customColumn = boardColumns.find((col) => col.type === status);
-    if (customColumn) {
-      return customColumn.name;
+  // Get statuses from API
+  const statuses = allStatuses?.statuses || [];
+
+  // Helper function to get display name from status category
+  const getStatusDisplayName = (
+    statusCategory: StatusCategory | string
+  ): string => {
+    // Find status by category
+    const status = statuses.find((s) => s.category === statusCategory);
+    if (status) {
+      return status.name;
     }
-    // Fallback to hardcoded text
-    switch (status) {
-      case "in-progress":
-        return "In Progress";
-      case "todo":
-        return "To Do";
-      case "testing":
-        return "Testing";
-      case "bugs":
-        return "Bugs";
-      case "done":
-        return "Done";
-      default:
-        return status;
-    }
+    // Fallback to hardcoded text for backward compatibility
+    return String(statusCategory);
   };
 
-  // Create dynamic status filters and mapping
+  // Create dynamic status filters from statuses data
   const statusFilters =
-    boardColumns.length > 0
-      ? boardColumns.map((column) => getStatusDisplayName(column.type))
-      : ["To Do", "In Progress", "Done", "Testing", "Bugs"];
+    statuses.length > 0 ? statuses.map((status) => status.name) : [];
 
-  // Create dynamic mapping between display names and actual status values
+  // Create dynamic mapping between display names and actual status category values
   const statusDisplayToEnum: Record<string, StatusCategory> =
-    boardColumns.length > 0
-      ? boardColumns.reduce((acc, column) => {
-          const displayName = getStatusDisplayName(column.type);
-          acc[displayName] = column.type as StatusCategory;
+    statuses.length > 0
+      ? statuses.reduce((acc, status) => {
+          acc[status.name] = status.category;
           return acc;
         }, {} as Record<string, StatusCategory>)
-      : {
-          "To Do": StatusCategory.Todo,
-          "In Progress": StatusCategory.InProgress,
-          Done: StatusCategory.Done,
-          Testing: StatusCategory.Testing,
-          Bugs: StatusCategory.Bugs,
-        };
+      : {};
 
   // Get recently viewed items from state
   const recentlyViewedItems = state.uiState.search.recentlyViewed;
@@ -981,20 +965,20 @@ export default function SearchDropdown({
                                     )}
                                   <span
                                     className={`px-2 py-1 text-xs rounded-full ${
-                                      ticket.status === "done"
+                                      ticket.status === StatusCategory.Done
                                         ? "bg-green-100 text-green-800"
-                                        : ticket.status === "in-progress"
+                                        : ticket.status ===
+                                          StatusCategory.InProgress
                                         ? "bg-blue-100 text-blue-800"
-                                        : ticket.status === "testing"
+                                        : ticket.status ===
+                                          StatusCategory.Testing
                                         ? "bg-yellow-100 text-yellow-800"
-                                        : ticket.status === "bugs"
+                                        : ticket.status === StatusCategory.Bugs
                                         ? "bg-red-100 text-red-800"
                                         : "bg-gray-100 text-gray-800"
                                     }`}
                                   >
-                                    {ticket.status
-                                      .replace("-", " ")
-                                      .replace(/\b\w/g, (l) => l.toUpperCase())}
+                                    {getStatusDisplayName(ticket.status)}
                                   </span>
                                 </div>
                               );
