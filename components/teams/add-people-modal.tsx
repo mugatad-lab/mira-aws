@@ -219,7 +219,6 @@ export function AddPeopleModal({
       )
     );
   };
-  console.log({ selectedTeam, teams });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md bg-white">

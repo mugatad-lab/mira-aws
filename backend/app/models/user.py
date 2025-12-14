@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.models.project import ProjectMember, Project
     from app.models.ticket import Ticket
     from app.models.epic import Epic
+    from app.models.comment import Comment
 
 
 class User(Base, TimestampMixin):
@@ -35,6 +36,7 @@ class User(Base, TimestampMixin):
     assigned_epics: Mapped[list["Epic"]] = relationship("Epic", foreign_keys="Epic.assignee_id", back_populates="assignee")
     reported_epics: Mapped[list["Epic"]] = relationship("Epic", foreign_keys="Epic.reporter_id", back_populates="reporter")
     led_projects: Mapped[list["Project"]] = relationship("Project", foreign_keys="Project.lead_id", back_populates="lead")
+    authored_comments: Mapped[list["Comment"]] = relationship("Comment", foreign_keys="Comment.author_id", back_populates="author")
     
     def __repr__(self):
         return f"<User(id={self.id}, email='{self.email}', display_name='{self.display_name}')>"

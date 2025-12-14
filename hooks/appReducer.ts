@@ -38,7 +38,23 @@ import {
   useUpdateUserMutation,
   useDeleteUserMutation,
 } from "./apis/users/mutations";
-import { deleteTeam } from "./apis/teams/team";
+import {
+  useCreateProjectMutation,
+  useAddMemberToProjectMutation,
+  useRemoveMemberFromProjectMutation,
+  useUpdateProjectMutation,
+  useDeleteProjectMutation,
+  useUpdateProjectMemberRoleMutation,
+} from "./apis/projects/mutations";
+import {
+  useCreateBoardMutation,
+  useCreateBoardColumnMutation,
+  useUpdateBoardMutation,
+  useDeleteBoardMutation,
+  useUpdateBoardColumnMutation,
+  useDeleteBoardColumnMutation,
+} from "./apis/boards/mutations";
+
 // import { createTicket } from "./apis/tickets/ticket";
 
 // Initial states are imported from separate files
@@ -159,6 +175,14 @@ const reducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         uiState: { ...state.uiState, currentProject: action.payload },
+      };
+    case "SET_ADD_PEOPLE_PROJECT":
+      return {
+        ...state,
+        uiState: {
+          ...state.uiState,
+          selectedProjectForAddPeople: action.payload,
+        },
       };
     case "SET_CURRENT_BOARD":
       return {
@@ -1591,6 +1615,7 @@ const reducer = (state: AppState, action: AppAction): AppState => {
         name: action.payload.name,
         key: action.payload.key,
         description: action.payload.description,
+        category: action.payload.category,
         members: action.payload.members || [],
         boards: [],
         sprints: [],
@@ -3587,6 +3612,21 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: deleteUser } = useDeleteUserMutation();
   const { mutateAsync: addMemberToTeam } = useAddMemberToTeamMutation();
   const { mutateAsync: deleteTeam } = useDeleteTeamMutation();
+  const { mutateAsync: createProject } = useCreateProjectMutation();
+  const { mutateAsync: addMemberToProject } = useAddMemberToProjectMutation();
+  const { mutateAsync: removeMemberFromProject } =
+    useRemoveMemberFromProjectMutation();
+  const { mutateAsync: updateProject } = useUpdateProjectMutation();
+  const { mutateAsync: deleteProject } = useDeleteProjectMutation();
+  const { mutateAsync: updateProjectMemberRole } =
+    useUpdateProjectMemberRoleMutation();
+
+  const { mutateAsync: createBoard } = useCreateBoardMutation();
+  const { mutateAsync: createBoardColumn } = useCreateBoardColumnMutation();
+  const { mutateAsync: updateBoard } = useUpdateBoardMutation();
+  const { mutateAsync: deleteBoard } = useDeleteBoardMutation();
+  const { mutateAsync: updateBoardColumn } = useUpdateBoardColumnMutation();
+  const { mutateAsync: deleteBoardColumn } = useDeleteBoardColumnMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -3677,6 +3717,214 @@ export const useAppReducer = (initialState: AppState) => {
       case "DELETE_USER":
         await deleteUser(action.payload);
         break;
+      case "UPDATE_USER_ROLE_IN_PROJECT": {
+        const { projectId, userId, newRole } = action.payload;
+        try {
+          await updateProjectMemberRole({
+            projectId,
+            userId,
+            role: newRole,
+          });
+        } catch (error) {
+          console.error("Failed to update project member role via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "CREATE_PROJECT": {
+        const { name, key, description, category, lead, members } =
+          action.payload;
+        // Get the lead user ID
+        const leadId = lead
+          ? typeof lead.id === "number"
+            ? lead.id
+            : parseInt(String(lead.id).replace(/\D/g, "")) || 1
+          : 1;
+        // Get member IDs
+        const memberIds = members?.map((m) =>
+          typeof m.id === "number"
+            ? m.id
+            : parseInt(String(m.id).replace(/\D/g, "")) || 1
+        ) || [leadId];
+
+        try {
+          const createdProject = await createProject({
+            name,
+            key,
+            description,
+            category,
+            leadId,
+            memberIds,
+          });
+          return createdProject; // Return the created project for navigation
+        } catch (error) {
+          console.error("Failed to create project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+      }
+      case "ADD_MEMBER_TO_PROJECT": {
+        const { projectId, member } = action.payload;
+        try {
+          const response = await addMemberToProject({
+            projectId,
+            userId: member.id,
+            role: member.role?.toLowerCase() || "member",
+          });
+          // The mutation's onSuccess already invalidates the projects cache
+          return response;
+        } catch (error) {
+          console.error("Failed to add member to project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+      }
+      case "REMOVE_MEMBER_FROM_PROJECT": {
+        const { projectId, memberId } = action.payload;
+        try {
+          await removeMemberFromProject({
+            projectId,
+            userId: memberId,
+          });
+          // The mutation's onSuccess already invalidates the projects cache
+        } catch (error) {
+          console.error("Failed to remove member from project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+        break;
+      }
+      case "UPDATE_PROJECT": {
+        const project = action.payload;
+        if (!project?.id) break;
+
+        try {
+          const response = await updateProject({
+            projectId: project.id,
+            name: project.name,
+            description: project.description,
+            access: project.access,
+            category: project.category,
+          });
+          // The mutation's onSuccess already invalidates the projects cache
+          return response;
+        } catch (error) {
+          console.error("Failed to update project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+      }
+      case "DELETE_PROJECT": {
+        const projectId = action.payload;
+        if (!projectId) break;
+
+        try {
+          await deleteProject(projectId);
+          // The mutation's onSuccess already invalidates the projects cache
+        } catch (error) {
+          console.error("Failed to delete project via API:", error);
+          throw error; // Re-throw so the component can handle the error
+        }
+        break;
+      }
+
+      case "ADD_BOARD": {
+        const board = action.payload;
+        try {
+          const newBoard = await createBoard({
+            name: board.name,
+            projectId: board.projectId,
+            description: board.description,
+            type: "scrum",
+          });
+
+          // Create default columns
+          const defaultColumns = [
+            { name: "To Do", type: "todo" },
+            { name: "In Progress", type: "in-progress" },
+            { name: "Testing", type: "testing" },
+            { name: "Done", type: "done" },
+          ];
+
+          const createdColumnsPromises = [];
+          for (const col of defaultColumns) {
+            const newCol = createBoardColumn({
+              boardId: newBoard.id,
+              column: col,
+            });
+            createdColumnsPromises.push(newCol);
+          }
+          await Promise.all(createdColumnsPromises);
+        } catch (error) {
+          console.error("Failed to lazily create board:", error);
+        }
+        break;
+      }
+      case "UPDATE_BOARD": {
+        try {
+          await updateBoard({
+            id: action.payload.id,
+            updates: {
+              name: action.payload.name,
+              description: action.payload.description,
+            },
+          });
+        } catch (error) {
+          console.error("Failed to update board via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "DELETE_BOARD": {
+        try {
+          await deleteBoard(action.payload);
+        } catch (error) {
+          console.error("Failed to delete board via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "CREATE_BOARD_COLUMN": {
+        const { boardId, name, type } = action.payload;
+        try {
+          await createBoardColumn({
+            boardId,
+            column: {
+              name,
+              type,
+            },
+          });
+        } catch (error) {
+          console.error("Failed to create board column via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "UPDATE_BOARD_COLUMN": {
+        const { boardId, updates, columnId } = action.payload;
+        try {
+          await updateBoardColumn({
+            boardId,
+            columnId,
+            updates: {
+              name: updates.name,
+            },
+          });
+        } catch (error) {
+          console.error("Failed to update board column via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "DELETE_BOARD_COLUMN": {
+        const { boardId, columnId } = action.payload;
+        try {
+          await deleteBoardColumn({
+            boardId,
+            columnId,
+          });
+        } catch (error) {
+          console.error("Failed to delete board column via API:", error);
+          throw error;
+        }
+        break;
+      }
     }
 
     baseDispatch(action);

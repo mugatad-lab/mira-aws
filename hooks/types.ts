@@ -296,6 +296,7 @@ export interface Project extends BaseEntity {
   lead: User;
   iconUrl?: string; // Optional project avatar/icon URL (can be data URL)
   access?: "private" | "limited" | "open";
+  category?: string; // Project category (e.g., "software", "business", "marketing")
 }
 
 // Epics are first-class work containers, separate from labels
@@ -518,6 +519,28 @@ export interface UpdateUserRequest {
   name?: string;
   role?: string;
   isActive?: boolean;
+}
+
+export interface CreateBoardRequest {
+  name: string;
+  projectId: string;
+  description?: string;
+  type?: string;
+}
+
+export interface UpdateBoardRequest {
+  name?: string;
+  description?: string;
+}
+
+export interface CreateBoardColumnRequest {
+  name: string;
+  type: string;
+}
+
+export interface UpdateBoardColumnRequest {
+  name?: string;
+  type?: string;
 }
 
 // App State Types
@@ -906,6 +929,7 @@ export type AppAction =
         name: string;
         key: string;
         description?: string;
+        category?: string;
         lead: User;
         members?: User[];
       };

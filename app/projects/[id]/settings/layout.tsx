@@ -7,7 +7,7 @@ import { useAccessControl } from "@/hooks/use-access-control";
 import AccessDenied from "@/components/access-control/access-denied";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 interface SettingsLayoutProps {
   children: ReactNode;
@@ -23,13 +23,12 @@ export default function SettingsLayout({
   const projectId = resolvedParams.id;
   const { state, dispatch } = useAppState();
   const pathname = usePathname();
+  const router = useRouter();
 
   // Get project information
   const project =
     state.jiraState.projects.find((p) => p.id === projectId) ||
     state.uiState.currentProject;
-
-  console.log("Project:", { p: state.jiraState.projects });
 
   // Check project access with real-time monitoring
   const {
@@ -107,13 +106,13 @@ export default function SettingsLayout({
         {/* Top breadcrumb navigation */}
         <div className="px-6 py-4 border-b border-gray-200 flex items-center">
           <div className="flex items-center">
-            <Link
-              href={`/projects/${projectId}/board`}
-              className="flex items-center text-blue-600 text-sm"
+            <button
+              onClick={() => router.back()}
+              className="flex items-center text-blue-600 text-sm hover:underline"
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
               <span>Back to project</span>
-            </Link>
+            </button>
             <div className="mx-4 text-gray-400 text-sm flex items-center">
               <span>Projects</span>
               <span className="mx-2">/</span>

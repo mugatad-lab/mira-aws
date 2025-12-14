@@ -13,6 +13,9 @@ if TYPE_CHECKING:
     from app.models.sprint import Sprint
     from app.models.epic import Epic
     from app.models.user import User
+    from app.models.backlog import Backlog
+    from app.models.comment import Comment
+    from app.models.ticket_label import TicketLabel
 
 
 class Ticket(Base, TimestampMixin):
@@ -25,6 +28,7 @@ class Ticket(Base, TimestampMixin):
     board_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("boards.id"), nullable=True, index=True)
     sprint_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("sprints.id"), nullable=True, index=True)
     epic_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("epics.id"), nullable=True, index=True)
+    backlog_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("backlogs.id"), nullable=True, index=True)
     
     # Ticket key is project-specific (e.g., MIRA-123)
     # We store sequence_num and derive full key in application layer
@@ -48,8 +52,11 @@ class Ticket(Base, TimestampMixin):
     board: Mapped[Optional["Board"]] = relationship("Board", back_populates="tickets")
     sprint: Mapped[Optional["Sprint"]] = relationship("Sprint", back_populates="tickets")
     epic: Mapped[Optional["Epic"]] = relationship("Epic", foreign_keys="Ticket.epic_id", back_populates="tickets")
+    backlog: Mapped[Optional["Backlog"]] = relationship("Backlog", back_populates="tickets")
     reporter: Mapped["User"] = relationship("User", foreign_keys="Ticket.reporter_id", back_populates="reported_tickets")
     assignee: Mapped[Optional["User"]] = relationship("User", foreign_keys="Ticket.assignee_id", back_populates="assigned_tickets")
+    comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="ticket", cascade="all, delete-orphan")
+    label_associations: Mapped[list["TicketLabel"]] = relationship("TicketLabel", back_populates="ticket", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Ticket(id={self.id}, summary='{self.summary[:30]}...', status='{self.status}')>"

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 from app.database import Base
 from app.models.mixins import TimestampMixin
-from app.models.enums import ProjectStatus, UserRole
+from app.models.enums import ProjectStatus, UserRole, ProjectAccess
 
 if TYPE_CHECKING:
     from app.models.organization import Organization
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.models.board import Board
     from app.models.ticket import Ticket
     from app.models.epic import Epic
+    from app.models.backlog import Backlog
 
 
 class Project(Base, TimestampMixin):
@@ -29,7 +30,9 @@ class Project(Base, TimestampMixin):
     key: Mapped[str] = mapped_column(String(20), unique=True, nullable=False, index=True)  # e.g., "MIRA"
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # e.g., "software", "business", "marketing"
     status: Mapped[ProjectStatus] = mapped_column(Enum(ProjectStatus), default=ProjectStatus.ACTIVE, nullable=False)
+    access: Mapped[ProjectAccess] = mapped_column(Enum(ProjectAccess), default=ProjectAccess.OPEN, nullable=False)
     lead_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     
     # Relationships
@@ -40,6 +43,7 @@ class Project(Base, TimestampMixin):
     tickets: Mapped[list["Ticket"]] = relationship("Ticket", back_populates="project", cascade="all, delete-orphan")
     members: Mapped[list["ProjectMember"]] = relationship("ProjectMember", back_populates="project", cascade="all, delete-orphan")
     epics: Mapped[list["Epic"]] = relationship("Epic", back_populates="project", cascade="all, delete-orphan")
+    backlogs: Mapped[list["Backlog"]] = relationship("Backlog", back_populates="project", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Project(id={self.id}, key='{self.key}', name='{self.name}')>"

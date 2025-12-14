@@ -184,12 +184,11 @@ export default function MainDashboard() {
     };
     return colorMap[type] || "bg-gray-700";
   };
-
   // Get current board for the current project
   const currentBoard = useMemo(() => {
     if (!currentProjectId) return boards[0]; // Fallback to first board if no project context
     return (
-      boards.find((board) => board.projectId === currentProjectId) || boards[0]
+      boards.find((board) => +board.projectId === +currentProjectId) || boards[0]
     );
   }, [boards, currentProjectId]);
   const hasActiveSprint =

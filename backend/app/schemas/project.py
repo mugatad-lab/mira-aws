@@ -17,6 +17,8 @@ class ProjectBase(BaseModel):
 class ProjectCreate(ProjectBase):
     """Schema for creating a new project."""
     
+    category: Optional[str] = None  # e.g., "software", "business", "marketing"
+    access: Optional[str] = None  # "open", "limited", or "private" - defaults to "open"
     leadId: Optional[int] = None
     memberIds: Optional[List[int]] = None
 
@@ -26,7 +28,8 @@ class ProjectUpdate(BaseModel):
     
     name: Optional[str] = None
     description: Optional[str] = None
-    access: Optional[str] = None  # "open" or "private"
+    access: Optional[str] = None  # "open", "limited", or "private"
+    category: Optional[str] = None  # e.g., "software", "business", "marketing"
 
 
 class UserSummary(BaseModel):
@@ -64,8 +67,10 @@ class ProjectListRead(ProjectBase):
     
     id: int
     isActive: bool
+    category: Optional[str] = None
     lead: Optional[UserSummary] = None
     memberCount: int
+    members: List[ProjectMemberSummary] = []
     ticketCount: int
     createdAt: datetime
     updatedAt: datetime
@@ -77,6 +82,7 @@ class ProjectRead(ProjectBase):
     id: int
     isActive: bool
     access: Optional[str] = None
+    category: Optional[str] = None
     lead: Optional[UserSummary] = None
     members: List[ProjectMemberSummary] = []
     boards: List[BoardSummary] = []

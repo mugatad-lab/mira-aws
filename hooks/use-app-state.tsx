@@ -46,6 +46,8 @@ import {
 import { useGetTicketsQuery } from "@/hooks/apis/tickets/queries";
 import { useGetUsersQuery } from "@/hooks/apis/users/queries";
 import { useGetTeamsQuery } from "@/hooks/apis/teams/queries";
+import { useGetProjectsQuery } from "@/hooks/apis/projects/queries";
+import { useGetBoardsQuery } from "./apis/boards/queries";
 
 // Initial states are imported from separate files
 
@@ -124,36 +126,90 @@ const AppStateContext = createContext<{
 // Provider
 export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   const savedState = loadAppState();
-  const { state, dispatch } = useAppReducer(
-    savedState || initialState
-  );
-
-  // Persistence effect
-  useEffect(() => {
-    try {
-      saveAppState(state);
-    } catch (error) {
-      console.warn("Failed to save state to localStorage:", error);
-    }
-  }, [state]);
+  const { state, dispatch } = useAppReducer(savedState || initialState);
 
   // API Hooks Hijack
-  const { data: apiTickets = { tickets: [], total: 0 } } = useGetTicketsQuery();
-  const { data: apiUsers = { users: [], total: 0 } } = useGetUsersQuery();
-  const { data: apiTeams = { teams: [], total: 0 } } = useGetTeamsQuery();
-  console.log(apiTeams);
+  const {
+    data: apiTickets = { tickets: [], total: 0 },
+    isLoading: isTicketsLoading,
+    error: ticketsError,
+  } = useGetTicketsQuery();
+  const {
+    data: apiUsers = { users: [], total: 0 },
+    isLoading: isUsersLoading,
+    error: usersError,
+  } = useGetUsersQuery();
+  const {
+    data: apiTeams = { teams: [], total: 0 },
+    isLoading: isTeamsLoading,
+    error: teamsError,
+  } = useGetTeamsQuery();
+  const {
+    data: apiProjects = { projects: [], total: 0 },
+    isLoading: isProjectsLoading,
+    error: projectsError,
+  } = useGetProjectsQuery();
+  const {
+    data: apiBoards = { boards: [], total: 0 },
+    isLoading: isBoardsLoading,
+    error: boardsError,
+  } = useGetBoardsQuery();
 
   // Derived state merging API data
   const derivedState: AppState = {
     ...state,
+    uiState: {
+      ...state.uiState,
+      loading: {
+        ...state.uiState.loading,
+        tickets: isTicketsLoading,
+        projects: isProjectsLoading,
+        global:
+          isTicketsLoading ||
+          isUsersLoading ||
+          isTeamsLoading ||
+          isProjectsLoading ||
+          isBoardsLoading,
+      },
+      errors: {
+        ...state.uiState.errors,
+        tickets: ticketsError ? (ticketsError as Error).message : null,
+        projects: projectsError ? (projectsError as Error).message : null,
+        global:
+          (ticketsError as Error)?.message ||
+          (usersError as Error)?.message ||
+          (teamsError as Error)?.message ||
+          (projectsError as Error)?.message ||
+          (boardsError as Error)?.message ||
+          null,
+      },
+    },
     jiraState: {
       ...state.jiraState,
       // If API returns data, use it. Otherwise fallback to local state (which might be initial or saved)
       tickets: apiTickets?.tickets ?? [],
       users: apiUsers?.users ?? [],
       teams: apiTeams?.teams ?? [],
+      projects: apiProjects?.projects ?? [],
+      boards: apiBoards?.boards ?? [],
+      currentUser: apiUsers.users[0] || {
+        id: "1234",
+        name: "Dummy User",
+        email: "dummy@dummy.com",
+        avatar: "",
+        role: "Admin",
+      },
     },
   };
+
+  // Persistence effect - save derivedState (includes API data) to localStorage
+  useEffect(() => {
+    try {
+      saveAppState(derivedState);
+    } catch (error) {
+      console.warn("Failed to save state to localStorage:", error);
+    }
+  }, [derivedState]);
 
   // Auto-sync middleware setup
   // const autoSyncRef = useRef<AutoSyncMiddleware | null>(null);

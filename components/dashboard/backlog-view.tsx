@@ -470,11 +470,9 @@ export default function BacklogView({
     );
     if (existing) return existing;
 
-    let board: Board;
-
     // Create a board with default columns for the project so sprint creation works
     const now = new Date().toISOString();
-    board = {
+    const board = {
       id: `BOARD-${state.jiraState.boards.length + 1}`,
       name: `${currentProject.name} Board`,
       projectId: currentProject.id,

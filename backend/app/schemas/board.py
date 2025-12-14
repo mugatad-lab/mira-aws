@@ -54,6 +54,8 @@ class BoardListRead(BoardBase):
     projectId: int
     columnCount: int
     activeSprintCount: int
+    boardColumns: List[BoardColumnSummary] = []
+    sprints: List[SprintSummary] = []
     createdAt: datetime
     updatedAt: datetime
 
