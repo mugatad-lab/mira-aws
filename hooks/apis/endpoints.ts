@@ -73,4 +73,11 @@ export const ENDPOINTS = {
     deleteColumn: (boardId: string, columnId: string) =>
       `/boards/${boardId}/columns/${columnId}`,
   },
+  statuses: {
+    all: "/statuses",
+    create: "/statuses",
+    get: (id: string) => `/statuses/${id}`,
+    update: (id: string) => `/statuses/${id}`,
+    delete: (id: string) => `/statuses/${id}`,
+  },
 };
