@@ -24,7 +24,7 @@ This document describes the REST API endpoints for the MIRA project management a
 - [Work Logs API](#work-logs-api)
 - [Attachments API](#attachments-api)
 - [History API](#history-api)
-- [Search API](#search-api) 
+- [Search API](#search-api)
 - [Common Types](#common-types)
 
 ---
@@ -1555,7 +1555,11 @@ Projects support three access levels that control who can view and edit project 
 
 "type": "in-progress",
 
-"order": 2
+"order": 2,
+
+"color": "#3B82F6",
+
+"isDefault": false
 
 }
 
@@ -1568,6 +1572,12 @@ Projects support three access levels that control who can view and edit project 
 "name": "In Review",
 
 "type": "in-progress",
+
+"color": "#3B82F6",
+
+"order": 2,
+
+"isDefault": false,
 
 "createdAt": "2024-01-02T14:30:00Z",
 
@@ -1595,7 +1605,11 @@ Creates multiple board columns in a single request. This is more efficient than 
 
       "type": "todo",
 
-      "order": 0
+      "order": 1,
+
+      "color": "#6B7280",
+
+      "isDefault": false
 
     },
 
@@ -1605,7 +1619,11 @@ Creates multiple board columns in a single request. This is more efficient than 
 
       "type": "in-progress",
 
-      "order": 1
+      "order": 2,
+
+      "color": "#3B82F6",
+
+      "isDefault": false
 
     },
 
@@ -1615,7 +1633,11 @@ Creates multiple board columns in a single request. This is more efficient than 
 
       "type": "testing",
 
-      "order": 2
+      "order": 3,
+
+      "color": "#F59E0B",
+
+      "isDefault": false
 
     },
 
@@ -1625,7 +1647,11 @@ Creates multiple board columns in a single request. This is more efficient than 
 
       "type": "done",
 
-      "order": 3
+      "order": 4,
+
+      "color": "#10B981",
+
+      "isDefault": false
 
     }
 
@@ -1645,6 +1671,12 @@ Creates multiple board columns in a single request. This is more efficient than 
 
     "type": "todo",
 
+    "color": "#6B7280",
+
+    "order": 1,
+
+    "isDefault": false,
+
     "createdAt": "2024-01-02T14:30:00Z",
 
     "updatedAt": "2024-01-02T14:30:00Z"
@@ -1658,6 +1690,12 @@ Creates multiple board columns in a single request. This is more efficient than 
     "name": "In Progress",
 
     "type": "in-progress",
+
+    "color": "#3B82F6",
+
+    "order": 2,
+
+    "isDefault": false,
 
     "createdAt": "2024-01-02T14:30:00Z",
 
@@ -1673,6 +1711,12 @@ Creates multiple board columns in a single request. This is more efficient than 
 
     "type": "testing",
 
+    "color": "#F59E0B",
+
+    "order": 3,
+
+    "isDefault": false,
+
     "createdAt": "2024-01-02T14:30:00Z",
 
     "updatedAt": "2024-01-02T14:30:00Z"
@@ -1686,6 +1730,12 @@ Creates multiple board columns in a single request. This is more efficient than 
     "name": "Done",
 
     "type": "done",
+
+    "color": "#10B981",
+
+    "order": 4,
+
+    "isDefault": false,
 
     "createdAt": "2024-01-02T14:30:00Z",
 
@@ -1701,11 +1751,17 @@ Creates multiple board columns in a single request. This is more efficient than 
 
 **PATCH** `/api/v1/boards/{boardId}/columns/{columnId}`
 
-**Request Body**:
+**Request Body** (all fields optional):
 
 {
 
-"name": "Code Review"
+"name": "Code Review",
+
+"color": "#8B5CF6",
+
+"order": 3,
+
+"isDefault": false
 
 }
 
@@ -1718,6 +1774,14 @@ Creates multiple board columns in a single request. This is more efficient than 
 "name": "Code Review",
 
 "type": "in-progress",
+
+"color": "#8B5CF6",
+
+"order": 3,
+
+"isDefault": false,
+
+"createdAt": "2024-01-02T14:30:00Z",
 
 "updatedAt": "2024-01-02T14:30:00Z"
 
@@ -3301,17 +3365,17 @@ file: \[binary data\]
 
 **Query Parameters**:
 
-- `q` (required): Search query string  
-- `types` (optional): Comma-separated list of types to search (ticket, project, user, team, epic). If not specified, searches all types.  
+- `q` (required): Search query string
+- `types` (optional): Comma-separated list of types to search (ticket, project, user, team, epic). If not specified, searches all types.
 - `limit` (optional): Maximum number of results per type (default: 20, min: 1, max: 100)
 
 **Response** `200 OK`:
 
 {
 
-  "query": "authentication",
+"query": "authentication",
 
-  "results": \[
+"results": \[
 
     {
 
@@ -3383,9 +3447,9 @@ file: \[binary data\]
 
     }
 
-  \],
+\],
 
-  "total": 5
+"total": 5
 
 }
 

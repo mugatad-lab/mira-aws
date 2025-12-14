@@ -20,7 +20,7 @@ interface KanbanBoardProps {
   onDrop: (e: DragEvent, targetStatus: string, targetIndex?: number) => void;
   getTicketsByStatus: (status: string) => Ticket[];
   onCreateTicket?: (title: string, type: TicketType, status: string) => void;
-  onCreateColumn?: (columnName: string) => void;
+  onCreateColumn?: (columnName: string, color: string) => void;
   onArchiveTicket?: (ticket: Ticket) => void;
   onDeleteColumn?: (columnId: string) => void;
   onUpdateColumnName?: (columnId: string, newName: string) => void;
@@ -77,7 +77,10 @@ export default function KanbanBoard({
           />
         ))}
         {onCreateColumn && canEdit && (
-          <AddColumnButton onCreateColumn={onCreateColumn} />
+          <AddColumnButton
+            onCreateColumn={onCreateColumn}
+            usedColors={columns.map((col) => col.color).filter(Boolean)}
+          />
         )}
       </div>
     </div>

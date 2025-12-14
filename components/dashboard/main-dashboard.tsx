@@ -341,11 +341,18 @@ export default function MainDashboard() {
 
   // Helper functions
 
-  const handleCreateColumn = (columnName: string) => {
+  const handleCreateColumn = (columnName: string, color: string) => {
     if (!currentBoard) return;
 
     // Generate column type from name (lowercase, replace spaces with hyphens)
     const columnType = columnName.toLowerCase().replace(/\s+/g, "-");
+
+    // Get the next order number based on existing columns
+    const existingColumns = currentBoard.boardColumns || [];
+    const maxOrder = existingColumns.reduce(
+      (max, col) => Math.max(max, col.order || 0),
+      0
+    );
 
     dispatch({
       type: "CREATE_BOARD_COLUMN",
@@ -353,6 +360,9 @@ export default function MainDashboard() {
         boardId: currentBoard.id,
         name: columnName,
         type: columnType,
+        color: color,
+        order: maxOrder + 1,
+        isDefault: false,
       },
     });
   };
