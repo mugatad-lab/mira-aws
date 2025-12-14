@@ -23,7 +23,6 @@ import {
   useSearchQuery,
 } from "@/hooks/apis/search/queries";
 import { SearchResultItem } from "@/hooks/apis/search/search";
-import { useGetStatusesQuery } from "@/hooks/apis/statuses";
 
 interface SearchDropdownProps {
   isOpen: boolean;
@@ -69,11 +68,8 @@ export default function SearchDropdown({
   const modalRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
-  //TODO: Move this API at better place
-  const { data: allStatuses } = useGetStatusesQuery();
-
-  // Get statuses from API
-  const statuses = allStatuses?.statuses || [];
+  // Get statuses from global state (loaded on app init and saved to localStorage)
+  const statuses = state.jiraState.statuses || [];
 
   // Helper function to get display name from status category
   const getStatusDisplayName = (

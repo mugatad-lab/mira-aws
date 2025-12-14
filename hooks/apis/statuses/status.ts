@@ -1,61 +1,23 @@
 import { axiosInstance } from "@/lib/axios-instance";
 import { ENDPOINTS } from "../endpoints";
-import { Status, StatusCategory, ColorHex } from "@/hooks/types";
+import {
+  Status,
+  ColorHex,
+  StatusResponse,
+  StatusListResponse,
+  CreateStatusRequest,
+  UpdateStatusRequest,
+  UpdateStatusResponse,
+} from "@/hooks/types";
 
-/**
- * API Response Types for Statuses
- */
-
-// Status item from API
-interface StatusResponse {
-  id: number;
-  name: string;
-  category: StatusCategory;
-  color: string | null;
-  order: number | null;
-  isDefault: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// List response
-interface StatusListResponse {
-  statuses: StatusResponse[];
-  total: number;
-}
-
-/**
- * Request body for creating a status
- */
-export interface CreateStatusRequest {
-  name: string;
-  category: StatusCategory;
-  color?: ColorHex;
-  order?: number;
-}
-
-/**
- * Request body for updating a status
- */
-export interface UpdateStatusRequest {
-  statusId: string;
-  name?: string;
-  category?: StatusCategory;
-  color?: ColorHex;
-  order?: number;
-}
-
-/**
- * Response from updating a status
- */
-export interface UpdateStatusResponse {
-  id: number;
-  name: string;
-  category?: StatusCategory;
-  color?: string;
-  order?: number;
-  updatedAt: string;
-}
+// Re-export types for convenience
+export type {
+  StatusResponse,
+  StatusListResponse,
+  CreateStatusRequest,
+  UpdateStatusRequest,
+  UpdateStatusResponse,
+} from "@/hooks/types";
 
 /**
  * Transforms API status response to internal Status type

@@ -48,6 +48,7 @@ import { useGetUsersQuery } from "@/hooks/apis/users/queries";
 import { useGetTeamsQuery } from "@/hooks/apis/teams/queries";
 import { useGetProjectsQuery } from "@/hooks/apis/projects/queries";
 import { useGetBoardsQuery } from "./apis/boards/queries";
+import { useGetStatusesQuery } from "./apis/statuses/queries";
 
 // Initial states are imported from separate files
 
@@ -154,6 +155,11 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     isLoading: isBoardsLoading,
     error: boardsError,
   } = useGetBoardsQuery();
+  const {
+    data: apiStatuses = { statuses: [], total: 0 },
+    isLoading: isStatusesLoading,
+    error: statusesError,
+  } = useGetStatusesQuery();
 
   // Derived state merging API data
   const derivedState: AppState = {
@@ -169,7 +175,8 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
           isUsersLoading ||
           isTeamsLoading ||
           isProjectsLoading ||
-          isBoardsLoading,
+          isBoardsLoading ||
+          isStatusesLoading,
       },
       errors: {
         ...state.uiState.errors,
@@ -181,6 +188,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
           (teamsError as Error)?.message ||
           (projectsError as Error)?.message ||
           (boardsError as Error)?.message ||
+          (statusesError as Error)?.message ||
           null,
       },
     },
@@ -192,6 +200,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       teams: apiTeams?.teams ?? [],
       projects: apiProjects?.projects ?? [],
       boards: apiBoards?.boards ?? [],
+      statuses: apiStatuses?.statuses ?? state.jiraState.statuses ?? [],
       currentUser: apiUsers.users[0] || {
         id: "1234",
         name: "Dummy User",
