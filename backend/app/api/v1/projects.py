@@ -83,6 +83,18 @@ def list_projects(
             ProjectMember.project_id == project.id
         ).scalar() or 0
         
+        # Get members list
+        members = []
+        for member in project.members:
+            user = db.query(User).filter(User.id == member.user_id).first()
+            if user:
+                members.append(ProjectMemberSummary(
+                    id=user.id,
+                    name=user.display_name,
+                    email=user.email,
+                    role=member.role.value
+                ))
+        
         # Count tickets
         ticket_count = db.query(func.count(Ticket.id)).filter(
             Ticket.project_id == project.id
@@ -97,6 +109,7 @@ def list_projects(
             category=project.category,
             lead=lead,
             memberCount=member_count,
+            members=members,
             ticketCount=ticket_count,
             createdAt=project.created_at,
             updatedAt=project.updated_at

@@ -70,6 +70,7 @@ class ProjectListRead(ProjectBase):
     category: Optional[str] = None
     lead: Optional[UserSummary] = None
     memberCount: int
+    members: List[ProjectMemberSummary] = []
     ticketCount: int
     createdAt: datetime
     updatedAt: datetime

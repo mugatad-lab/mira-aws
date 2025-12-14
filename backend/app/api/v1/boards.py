@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from typing import Optional
+from typing import Optional, List
 
 from app.database import get_db
 from app.models.board import Board, BoardColumn
@@ -49,11 +49,39 @@ def list_boards(
             BoardColumn.board_id == board.id
         ).scalar() or 0
         
+        # Get board columns
+        columns = []
+        for column in board.columns:
+            columns.append(BoardColumnSummary(
+                id=column.id,
+                name=column.name,
+                type=column.type
+            ))
+        
         # Count active sprints
         active_sprint_count = db.query(func.count(Sprint.id)).filter(
             Sprint.board_id == board.id,
             Sprint.status == SprintStatus.ACTIVE
         ).scalar() or 0
+        
+        # Get all sprints (not just active)
+        sprints = []
+        for sprint in board.sprints:
+            # Map status enum to string
+            status_str = sprint.status.value if hasattr(sprint.status, 'value') else str(sprint.status)
+            status_map = {
+                "planned": "upcoming",
+                "active": "in-progress",
+                "completed": "completed",
+                "closed": "completed"
+            }
+            status_str = status_map.get(status_str, status_str)
+            
+            sprints.append(SprintSummary(
+                id=sprint.id,
+                name=sprint.name,
+                status=status_str
+            ))
         
         boards_list.append(BoardListRead(
             id=board.id,
@@ -63,6 +91,8 @@ def list_boards(
             projectId=board.project_id,
             columnCount=column_count,
             activeSprintCount=active_sprint_count,
+            boardColumns=columns,
+            sprints=sprints,
             createdAt=board.created_at,
             updatedAt=board.updated_at
         ))
@@ -265,3 +295,31 @@ def delete_board_column(
     db.delete(column)
     db.commit()
     return None
+
+
+@router.get("/boards/{board_id}/columns", response_model=List[BoardColumnRead])
+def get_board_columns(
+    board_id: int,
+    db: Session = Depends(get_db),
+):
+    """Get all columns for a board."""
+    # Verify board exists
+    board = db.query(Board).filter(Board.id == board_id).first()
+    if not board:
+        raise HTTPException(status_code=404, detail="Board not found")
+    
+    # Get all columns for this board, ordered by order field
+    columns = db.query(BoardColumn).filter(
+        BoardColumn.board_id == board_id
+    ).order_by(BoardColumn.order.asc().nulls_last(), BoardColumn.id.asc()).all()
+    
+    return [
+        BoardColumnRead(
+            id=column.id,
+            name=column.name,
+            type=column.type,
+            createdAt=column.created_at,
+            updatedAt=column.updated_at
+        )
+        for column in columns
+    ]
