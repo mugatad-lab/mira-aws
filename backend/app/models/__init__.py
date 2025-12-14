@@ -8,6 +8,11 @@ from app.models.board import Board, BoardColumn
 from app.models.sprint import Sprint
 from app.models.ticket import Ticket
 from app.models.epic import Epic
+from app.models.backlog import Backlog
+from app.models.label import Label
+from app.models.status import Status
+from app.models.comment import Comment
+from app.models.ticket_label import TicketLabel
 
 __all__ = [
     "User",
@@ -21,5 +26,10 @@ __all__ = [
     "Sprint",
     "Ticket",
     "Epic",
+    "Backlog",
+    "Label",
+    "Status",
+    "Comment",
+    "TicketLabel",
 ]
 

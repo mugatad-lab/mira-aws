@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.models.board import Board
     from app.models.ticket import Ticket
     from app.models.epic import Epic
+    from app.models.backlog import Backlog
 
 
 class Project(Base, TimestampMixin):
@@ -42,6 +43,7 @@ class Project(Base, TimestampMixin):
     tickets: Mapped[list["Ticket"]] = relationship("Ticket", back_populates="project", cascade="all, delete-orphan")
     members: Mapped[list["ProjectMember"]] = relationship("ProjectMember", back_populates="project", cascade="all, delete-orphan")
     epics: Mapped[list["Epic"]] = relationship("Epic", back_populates="project", cascade="all, delete-orphan")
+    backlogs: Mapped[list["Backlog"]] = relationship("Backlog", back_populates="project", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Project(id={self.id}, key='{self.key}', name='{self.name}')>"

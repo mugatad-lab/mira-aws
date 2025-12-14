@@ -76,7 +76,7 @@ async def health_check():
 
 
 # API routers
-from app.api.v1 import users, organizations, teams, projects, boards, sprints, tickets, epics, search
+from app.api.v1 import users, organizations, teams, projects, boards, sprints, tickets, epics, search, backlogs, labels, statuses, comments
 
 app.include_router(users.router, prefix=API_V1_PREFIX, tags=["users"])
 app.include_router(organizations.router, prefix=API_V1_PREFIX, tags=["organizations"])
@@ -87,4 +87,8 @@ app.include_router(sprints.router, prefix=API_V1_PREFIX, tags=["sprints"])
 app.include_router(tickets.router, prefix=API_V1_PREFIX, tags=["tickets"])
 app.include_router(epics.router, prefix=API_V1_PREFIX, tags=["epics"])
 app.include_router(search.router, prefix=API_V1_PREFIX, tags=["search"])
+app.include_router(backlogs.router, prefix=API_V1_PREFIX, tags=["backlogs"])
+app.include_router(labels.router, prefix=API_V1_PREFIX, tags=["labels"])
+app.include_router(statuses.router, prefix=API_V1_PREFIX, tags=["statuses"])
+app.include_router(comments.router, prefix=API_V1_PREFIX, tags=["comments"])
 
