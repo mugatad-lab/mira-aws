@@ -15,6 +15,7 @@ import {
   type Comment,
   type Team,
   type Epic,
+  SearchResult,
 } from "@/hooks/types";
 import { useAppState } from "@/hooks/use-app-state";
 import {
@@ -22,17 +23,6 @@ import {
   useSearchQuery,
 } from "@/hooks/apis/search/queries";
 import { SearchResultItem } from "@/hooks/apis/search/search";
-
-// Search result types
-export interface SearchResult {
-  id: string;
-  type: "ticket" | "project" | "user" | "comment" | "team" | "epic";
-  title: string;
-  subtitle?: string;
-  description?: string;
-  entity: Ticket | Project | User | Comment | Team | Epic;
-  matchedFields: string[];
-}
 
 interface SearchDropdownProps {
   isOpen: boolean;
