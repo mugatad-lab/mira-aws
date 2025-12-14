@@ -83,6 +83,13 @@ class BoardColumnCreate(BaseModel):
     
     name: str
     type: str
+    order: Optional[int] = None
+
+
+class BoardColumnBatchCreate(BaseModel):
+    """Schema for creating multiple board columns at once."""
+    
+    columns: List["BoardColumnCreate"]
 
 
 class BoardColumnUpdate(BaseModel):

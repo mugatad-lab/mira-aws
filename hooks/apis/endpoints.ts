@@ -55,6 +55,7 @@ export const ENDPOINTS = {
     update: (id: string) => `/boards/${id}`,
     delete: (id: string) => `/boards/${id}`,
     createColumn: (boardId: string) => `/boards/${boardId}/columns`,
+    createColumnsBatch: (boardId: string) => `/boards/${boardId}/columns/batch`,
     updateColumn: (boardId: string, columnId: string) =>
       `/boards/${boardId}/columns/${columnId}`,
     deleteColumn: (boardId: string, columnId: string) =>

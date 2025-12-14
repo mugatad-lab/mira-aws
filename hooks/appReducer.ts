@@ -49,6 +49,7 @@ import {
 import {
   useCreateBoardMutation,
   useCreateBoardColumnMutation,
+  useCreateBoardColumnsBatchMutation,
   useUpdateBoardMutation,
   useDeleteBoardMutation,
   useUpdateBoardColumnMutation,
@@ -3623,6 +3624,8 @@ export const useAppReducer = (initialState: AppState) => {
 
   const { mutateAsync: createBoard } = useCreateBoardMutation();
   const { mutateAsync: createBoardColumn } = useCreateBoardColumnMutation();
+  const { mutateAsync: createBoardColumnsBatch } =
+    useCreateBoardColumnsBatchMutation();
   const { mutateAsync: updateBoard } = useUpdateBoardMutation();
   const { mutateAsync: deleteBoard } = useDeleteBoardMutation();
   const { mutateAsync: updateBoardColumn } = useUpdateBoardColumnMutation();
@@ -3834,23 +3837,18 @@ export const useAppReducer = (initialState: AppState) => {
             type: "scrum",
           });
 
-          // Create default columns
+          // Create default columns using batch endpoint
           const defaultColumns = [
-            { name: "To Do", type: "todo" },
-            { name: "In Progress", type: "in-progress" },
-            { name: "Testing", type: "testing" },
-            { name: "Done", type: "done" },
+            { name: "To Do", type: "todo", order: 0 },
+            { name: "In Progress", type: "in-progress", order: 1 },
+            { name: "Testing", type: "testing", order: 2 },
+            { name: "Done", type: "done", order: 3 },
           ];
 
-          const createdColumnsPromises = [];
-          for (const col of defaultColumns) {
-            const newCol = createBoardColumn({
-              boardId: newBoard.id,
-              column: col,
-            });
-            createdColumnsPromises.push(newCol);
-          }
-          await Promise.all(createdColumnsPromises);
+          await createBoardColumnsBatch({
+            boardId: String(newBoard.id),
+            columns: defaultColumns,
+          });
         } catch (error) {
           console.error("Failed to lazily create board:", error);
         }

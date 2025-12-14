@@ -18,6 +18,7 @@ from app.schemas.board import (
     SprintSummary,
     BoardColumnSummary,
     BoardColumnCreate,
+    BoardColumnBatchCreate,
     BoardColumnUpdate,
     BoardColumnRead,
 )
@@ -220,7 +221,8 @@ def create_board_column(
     column = BoardColumn(
         board_id=board_id,
         name=column_data.name,
-        type=column_data.type
+        type=column_data.type,
+        order=column_data.order
     )
     db.add(column)
     db.commit()
@@ -233,6 +235,49 @@ def create_board_column(
         createdAt=column.created_at,
         updatedAt=column.updated_at
     )
+
+
+@router.post("/boards/{board_id}/columns/batch", response_model=List[BoardColumnRead], status_code=201)
+def create_board_columns_batch(
+    board_id: int,
+    batch_data: BoardColumnBatchCreate,
+    db: Session = Depends(get_db),
+):
+    """Create multiple board columns at once."""
+    # Verify board exists
+    board = db.query(Board).filter(Board.id == board_id).first()
+    if not board:
+        raise HTTPException(status_code=404, detail="Board not found")
+    
+    # Create all columns
+    created_columns = []
+    for idx, column_data in enumerate(batch_data.columns):
+        column = BoardColumn(
+            board_id=board_id,
+            name=column_data.name,
+            type=column_data.type,
+            order=column_data.order if column_data.order is not None else idx
+        )
+        db.add(column)
+        created_columns.append(column)
+    
+    # Commit all at once
+    db.commit()
+    
+    # Refresh all columns to get their IDs and timestamps
+    for column in created_columns:
+        db.refresh(column)
+    
+    return [
+        BoardColumnRead(
+            id=column.id,
+            name=column.name,
+            type=column.type,
+            createdAt=column.created_at,
+            updatedAt=column.updated_at
+        )
+        for column in created_columns
+    ]
 
 
 @router.patch("/boards/{board_id}/columns/{column_id}", response_model=BoardColumnRead)

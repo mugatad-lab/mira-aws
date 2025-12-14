@@ -63,6 +63,17 @@ export const createBoardColumn = async (
   return data;
 };
 
+export const createBoardColumnsBatch = async (
+  boardId: string,
+  columns: CreateBoardColumnRequest[]
+): Promise<BoardColumn[]> => {
+  const { data } = await axiosInstance.post(
+    ENDPOINTS.boards.createColumnsBatch(boardId),
+    { columns }
+  );
+  return data;
+};
+
 export const updateBoardColumn = async (
   boardId: string,
   columnId: string,

@@ -536,6 +536,7 @@ export interface UpdateBoardRequest {
 export interface CreateBoardColumnRequest {
   name: string;
   type: string;
+  order?: number;
 }
 
 export interface UpdateBoardColumnRequest {
