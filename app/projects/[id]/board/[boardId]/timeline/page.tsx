@@ -19,6 +19,10 @@ import { TicketType, StatusCategory, CreateTicketRequest } from "@/hooks/types";
 import EditEpicDatesModal from "@/components/ticket/edit-epic-dates-modal";
 import TicketModalRTK from "@/components/ticket/ticket-modal-rtk";
 import EpicModal from "@/components/ticket/epic-modal";
+import {
+  useUpdateEpicMutation,
+  useDeleteEpicMutation,
+} from "@/hooks/apis/epics/mutations";
 
 interface TimelineFilters {
   types: TicketType[];
@@ -39,6 +43,8 @@ type TimelineView = "today" | "weeks" | "months" | "quarters";
 
 export default function TimelinePage({ params }: TimelinePageProps) {
   const { state, dispatch } = useAppState();
+  const updateEpicMutation = useUpdateEpicMutation();
+  const deleteEpicMutation = useDeleteEpicMutation();
 
   const timelineFilters = useTimelineFilters() as TimelineFilters;
   const [selectedView, setSelectedView] = useState<TimelineView>("weeks");
@@ -645,6 +651,15 @@ export default function TimelinePage({ params }: TimelinePageProps) {
       updatedAt: new Date().toISOString(),
     };
 
+    // Persist to backend
+    updateEpicMutation.mutate({
+      id: epicId,
+      updates: {
+        startDate: startDate || undefined,
+        dueDate: dueDate || undefined,
+      },
+    });
+
     dispatch({
       type: "UPDATE_EPIC",
       payload: updatedEpic,
@@ -677,6 +692,16 @@ export default function TimelinePage({ params }: TimelinePageProps) {
 
   // Handle epic update
   const handleEpicUpdate = (updatedEpic: any) => {
+    // Persist to backend (patch allowed fields)
+    updateEpicMutation.mutate({
+      id: updatedEpic.id,
+      updates: {
+        name: updatedEpic.name,
+        description: updatedEpic.description,
+        startDate: updatedEpic.startDate,
+        dueDate: updatedEpic.dueDate,
+      },
+    });
     dispatch({
       type: "UPDATE_EPIC",
       payload: updatedEpic,
@@ -685,6 +710,8 @@ export default function TimelinePage({ params }: TimelinePageProps) {
 
   // Handle epic delete
   const handleEpicDelete = (epic: any) => {
+    // Persist deletion to backend
+    deleteEpicMutation.mutate(epic.id);
     dispatch({
       type: "DELETE_EPIC",
       payload: epic.id,
