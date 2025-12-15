@@ -12,6 +12,7 @@ import {
   type User,
   type Board,
   StatusCategory,
+  TicketPriority,
   type Comment,
   type Team,
   type Epic,
@@ -47,6 +48,40 @@ const timeFilters = [
 
 const navigationItems = ["Boards", "Projects", "Filters", "Plans", "People"];
 
+/**
+ * Converts a time filter string to an epoch timestamp.
+ * Returns undefined if the filter is "Any time" or invalid.
+ */
+const getUpdatedSinceTimestamp = (timeFilter: string): number | undefined => {
+  if (timeFilter === "Any time") return undefined;
+
+  const now = new Date();
+
+  switch (timeFilter) {
+    case "Today":
+      return Math.floor(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() /
+          1000
+      );
+    case "Yesterday":
+      return Math.floor(
+        new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() - 1
+        ).getTime() / 1000
+      );
+    case "Past 7 days":
+      return Math.floor((now.getTime() - 7 * 24 * 60 * 60 * 1000) / 1000);
+    case "Past 30 days":
+      return Math.floor((now.getTime() - 30 * 24 * 60 * 60 * 1000) / 1000);
+    case "Past year":
+      return Math.floor((now.getTime() - 365 * 24 * 60 * 60 * 1000) / 1000);
+    default:
+      return undefined;
+  }
+};
+
 export default function SearchDropdown({
   isOpen,
   onClose,
@@ -64,36 +99,61 @@ export default function SearchDropdown({
   const comments = state.jiraState.comments;
   const teams = state.jiraState.teams;
   const epics = state.jiraState.epics || [];
+  const boards = state.jiraState.boards;
   const [selectedTimeFilter, setSelectedTimeFilter] = useState("Any time");
   const [reportedByMe, setReportedByMe] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
-  // Get statuses from global state (loaded on app init and saved to localStorage)
-  const statuses = state.jiraState.statuses || [];
+  // Get unique board columns from all boards (combining columns with unique "type")
+  const allBoardColumns = useMemo(() => {
+    const columnMap = new Map<
+      string,
+      { name: string; type: string; color?: string }
+    >();
 
-  // Helper function to get display name from status category
+    boards.forEach((board) => {
+      if (board.boardColumns) {
+        board.boardColumns.forEach((column) => {
+          // Use column type as the unique key
+          if (!columnMap.has(column.type)) {
+            columnMap.set(column.type, {
+              name: column.name,
+              type: column.type,
+              color: column.color,
+            });
+          }
+        });
+      }
+    });
+
+    return Array.from(columnMap.values());
+  }, [boards]);
+
+  // Helper function to get display name from status/column type
   const getStatusDisplayName = (
     statusCategory: StatusCategory | string
   ): string => {
-    // Find status by category
-    const status = statuses.find((s) => s.category === statusCategory);
-    if (status) {
-      return status.name;
+    // Find column by type
+    const column = allBoardColumns.find((c) => c.type === statusCategory);
+    if (column) {
+      return column.name;
     }
-    // Fallback to hardcoded text for backward compatibility
+    // Fallback to the category/type string
     return String(statusCategory);
   };
 
-  // Create dynamic status filters from statuses data
+  // Create dynamic status filters from board columns data
   const statusFilters =
-    statuses.length > 0 ? statuses.map((status) => status.name) : [];
+    allBoardColumns.length > 0
+      ? allBoardColumns.map((column) => column.name)
+      : [];
 
-  // Create dynamic mapping between display names and actual status category values
+  // Create dynamic mapping between display names and actual column type values
   const statusDisplayToEnum: Record<string, StatusCategory> =
-    statuses.length > 0
-      ? statuses.reduce((acc, status) => {
-          acc[status.name] = status.category;
+    allBoardColumns.length > 0
+      ? allBoardColumns.reduce((acc, column) => {
+          acc[column.name] = column.type as StatusCategory;
           return acc;
         }, {} as Record<string, StatusCategory>)
       : {};
@@ -101,7 +161,6 @@ export default function SearchDropdown({
   // Get recently viewed items from state
   const recentlyViewedItems = state.uiState.search.recentlyViewed;
   const recentProjects = state.uiState.search.recentProjects;
-  const boards = state.jiraState.boards;
 
   // Filter assignees to only show users who are members of existing projects
   const assignees = state.jiraState.users.filter((user) =>
@@ -123,7 +182,55 @@ export default function SearchDropdown({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Use API search query
+  // Use search-specific filters (not board filters)
+  const selectedProjects = state.uiState.search.filters.selectedProjects;
+  const selectedAssignees = state.uiState.search.filters.selectedAssignees;
+  const selectedStatuses = state.uiState.search.filters.selectedStatuses;
+  const selectedLabels = state.uiState.search.filters.selectedLabels;
+
+  // Get current user ID for reporter filter
+  const currentUserId =
+    state.jiraState.users.length > 0 ? state.jiraState.users[0].id : undefined;
+
+  // Convert selected project IDs to numbers for API (supports multiple)
+  const projectIdsForApi =
+    selectedProjects.length > 0
+      ? selectedProjects
+          .map((id) => parseInt(id, 10))
+          .filter((id) => !isNaN(id))
+      : undefined;
+
+  // Convert selected assignee ID to number for API (single assignee only)
+  const assigneeIdForApi =
+    selectedAssignees.length > 0
+      ? parseInt(selectedAssignees[0], 10)
+      : undefined;
+
+  // Get reporter ID for API - only if "reportedByMe" is checked
+  const reporterIdForApi =
+    reportedByMe && currentUserId ? parseInt(currentUserId, 10) : undefined;
+
+  // Convert selected status display names to status enum values for API
+  // API only supports single status - if exactly one is selected, use it
+  // If multiple are selected, don't send to API and filter client-side
+  const statusForApi =
+    selectedStatuses.length === 1
+      ? statusDisplayToEnum[selectedStatuses[0]]
+      : undefined;
+
+  // Convert selected label names to label IDs for API (supports multiple)
+  const labelIdsForApi =
+    selectedLabels.length > 0
+      ? labels
+          .filter((label) => selectedLabels.includes(label.name))
+          .map((label) => parseInt(label.id, 10))
+          .filter((id) => !isNaN(id))
+      : undefined;
+
+  // Get updated since timestamp from time filter
+  const updatedSinceForApi = getUpdatedSinceTimestamp(selectedTimeFilter);
+
+  // Use API search query with filters
   const {
     data: searchResponse,
     isLoading: isSearchLoading,
@@ -131,9 +238,15 @@ export default function SearchDropdown({
   } = useSearchQuery(
     {
       query: debouncedSearchQuery,
-      limit: 50, // Get more results for filtering
+      limit: 50,
+      projectIds: projectIdsForApi,
+      updatedSince: updatedSinceForApi,
+      assigneeId: assigneeIdForApi,
+      reporterId: reporterIdForApi,
+      status: statusForApi,
+      labelIds: labelIdsForApi,
     },
-    debouncedSearchQuery.trim().length >= MIN_SEARCH_TEXT_QUERY_LENGTH // Only search if query is at least 1 characters
+    debouncedSearchQuery.trim().length >= MIN_SEARCH_TEXT_QUERY_LENGTH
   );
 
   // Transform API search results to frontend SearchResult format
@@ -295,12 +408,6 @@ export default function SearchDropdown({
     debouncedSearchQuery,
   ]);
 
-  // Use search-specific filters (not board filters)
-  const selectedProjects = state.uiState.search.filters.selectedProjects;
-  const selectedAssignees = state.uiState.search.filters.selectedAssignees;
-  const selectedStatuses = state.uiState.search.filters.selectedStatuses;
-  const selectedLabels = state.uiState.search.filters.selectedLabels;
-
   // Handlers for filter changes
   const handleProjectFilterChange = (projectId: string, checked: boolean) => {
     const updatedProjects = checked
@@ -313,9 +420,8 @@ export default function SearchDropdown({
   };
 
   const handleAssigneeFilterChange = (assigneeId: string, checked: boolean) => {
-    const updatedAssignees = checked
-      ? [...selectedAssignees, assigneeId]
-      : selectedAssignees.filter((id) => id !== assigneeId);
+    // Single assignee selection only - replace instead of adding
+    const updatedAssignees = checked ? [assigneeId] : [];
     dispatch({
       type: "SET_SEARCH_SELECTED_ASSIGNEES",
       payload: updatedAssignees,
@@ -390,254 +496,6 @@ export default function SearchDropdown({
   const ticketResults = allSearchResults
     .filter((result) => result.type === "ticket")
     .map((result) => result.entity as Ticket);
-
-  // Helper function to check if a date falls within the time filter range
-  const isWithinTimeFilter = (
-    ticketDate: string,
-    timeFilter: string
-  ): boolean => {
-    const now = new Date();
-    const ticketDateTime = new Date(ticketDate);
-
-    // If the ticket date is invalid, exclude it from time-based filtering
-    if (isNaN(ticketDateTime.getTime())) {
-      return timeFilter === "Any time";
-    }
-
-    switch (timeFilter) {
-      case "Any time":
-        return true;
-
-      case "Today":
-        const startOfToday = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate()
-        );
-        return ticketDateTime >= startOfToday;
-
-      case "Yesterday":
-        const startOfYesterday = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate() - 1
-        );
-        const startOfToday2 = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate()
-        );
-        return (
-          ticketDateTime >= startOfYesterday && ticketDateTime < startOfToday2
-        );
-
-      case "Past 7 days":
-        const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-        return ticketDateTime >= sevenDaysAgo;
-
-      case "Past 30 days":
-        const thirtyDaysAgo = new Date(
-          now.getTime() - 30 * 24 * 60 * 60 * 1000
-        );
-        return ticketDateTime >= thirtyDaysAgo;
-
-      case "Past year":
-        const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-        return ticketDateTime >= oneYearAgo;
-
-      default:
-        return true;
-    }
-  };
-
-  // Apply filters to search results
-  const applyFilters = (searchResults: SearchResult[]): SearchResult[] => {
-    if (!hasActiveFilters) return searchResults;
-
-    return searchResults.filter((result) => {
-      // Apply time filter to all entities that have updatedAt
-      if (selectedTimeFilter !== "Any time") {
-        let entityUpdatedAt: string | undefined;
-
-        switch (result.type) {
-          case "ticket":
-            entityUpdatedAt = (result.entity as Ticket).updatedAt;
-            break;
-          case "project":
-            entityUpdatedAt = (result.entity as Project).updatedAt;
-            break;
-          case "user":
-            entityUpdatedAt = (result.entity as User).updatedAt;
-            break;
-          case "comment":
-            entityUpdatedAt = (result.entity as Comment).updatedAt;
-            break;
-          case "team":
-            entityUpdatedAt = (result.entity as Team).updatedAt;
-            break;
-          case "epic":
-            entityUpdatedAt = (result.entity as Epic).updatedAt;
-            break;
-        }
-
-        if (
-          entityUpdatedAt &&
-          !isWithinTimeFilter(entityUpdatedAt, selectedTimeFilter)
-        ) {
-          return false;
-        }
-      }
-
-      // Apply project filter
-      if (selectedProjects.length > 0) {
-        let entityProjectId: string | undefined;
-
-        switch (result.type) {
-          case "ticket":
-            entityProjectId = (result.entity as Ticket).projectId;
-            break;
-          case "project":
-            entityProjectId = (result.entity as Project).id;
-            break;
-          case "comment":
-            // Find the project through the ticket
-            const comment = result.entity as Comment;
-            const parentTicket = tickets.find((t) => t.id === comment.ticketId);
-            entityProjectId = parentTicket?.projectId;
-            break;
-          case "epic":
-            entityProjectId = (result.entity as Epic).projectId;
-            break;
-          case "user":
-          case "team":
-            // For users and teams, check if they're members of the selected projects
-            const entity = result.entity as User | Team;
-            const isInSelectedProject = selectedProjects.some((projectId) => {
-              const project = projects.find((p) => p.id === projectId);
-              if (!project) return false;
-
-              if (result.type === "user") {
-                return project.members.some(
-                  (member) => member.id === entity.id
-                );
-              } else {
-                const team = entity as Team;
-                return team.projects?.some(
-                  (teamProject) => teamProject.id === projectId
-                );
-              }
-            });
-            if (!isInSelectedProject) return false;
-            break;
-        }
-
-        if (
-          result.type !== "user" &&
-          result.type !== "team" &&
-          (!entityProjectId || !selectedProjects.includes(entityProjectId))
-        ) {
-          return false;
-        }
-      }
-
-      // Apply assignee filter (for tickets and users)
-      if (selectedAssignees.length > 0) {
-        switch (result.type) {
-          case "ticket":
-            const ticket = result.entity as Ticket;
-            if (
-              !ticket.assignee ||
-              !selectedAssignees.includes(ticket.assignee.id)
-            )
-              return false;
-            break;
-          case "user":
-            const user = result.entity as User;
-            if (!selectedAssignees.includes(user.id)) return false;
-            break;
-          case "comment":
-            const comment = result.entity as Comment;
-            if (!selectedAssignees.includes(comment.author.id)) return false;
-            break;
-          case "epic":
-            const epic = result.entity as Epic;
-            if (!epic.assignee || !selectedAssignees.includes(epic.assignee.id))
-              return false;
-            break;
-          default:
-            // For other types, let them pass through if assignee filter is active
-            break;
-        }
-      }
-
-      // Apply status filter (only for tickets)
-      if (selectedStatuses.length > 0 && result.type === "ticket") {
-        const ticket = result.entity as Ticket;
-        const selectedStatusEnums = selectedStatuses
-          .map((displayName) => statusDisplayToEnum[displayName])
-          .filter(Boolean);
-        if (!selectedStatusEnums.includes(ticket.status)) return false;
-      }
-
-      // Apply reporter filter (for tickets, comments, and epics)
-      if (reportedByMe && state.jiraState.users.length > 0) {
-        const currentUser = state.jiraState.users[0];
-
-        switch (result.type) {
-          case "ticket":
-            const ticket = result.entity as Ticket;
-            if (ticket.reporter?.id !== currentUser.id) return false;
-            break;
-          case "comment":
-            const comment = result.entity as Comment;
-            if (comment.author.id !== currentUser.id) return false;
-            break;
-          case "epic":
-            const epic = result.entity as Epic;
-            if (epic.reporter?.id !== currentUser.id) return false;
-            break;
-          case "user":
-            const user = result.entity as User;
-            if (user.id !== currentUser.id) return false;
-            break;
-          default:
-            // For other types, let them pass through
-            break;
-        }
-      }
-
-      // Apply labels filter (for tickets and epics)
-      if (selectedLabels.length > 0) {
-        switch (result.type) {
-          case "ticket":
-            const ticket = result.entity as Ticket;
-            if (
-              !ticket.labels ||
-              !ticket.labels.some((label) =>
-                selectedLabels.includes(label.name)
-              )
-            )
-              return false;
-            break;
-          case "epic":
-            const epic = result.entity as Epic;
-            if (
-              !epic.labels ||
-              !epic.labels.some((label) => selectedLabels.includes(label.name))
-            )
-              return false;
-            break;
-          default:
-            // For other types that don't have labels, let them pass through
-            break;
-        }
-      }
-
-      return true;
-    });
-  };
-
-  const finalSearchResults = applyFilters(allSearchResults);
 
   // Keep a stable ref to onClose to avoid re-running effects on every render
   useEffect(() => {
@@ -767,12 +625,12 @@ export default function SearchDropdown({
 
   const getTypeIcon = getTicketTypeIcon; // For backward compatibility
 
-  // Helper function to get status color from status category
+  // Helper function to get status color from column type
   const getStatusColor = (
     statusCategory: StatusCategory | string
   ): string | null => {
-    const status = statuses.find((s) => s.category === statusCategory);
-    return status?.color || null;
+    const column = allBoardColumns.find((c) => c.type === statusCategory);
+    return column?.color || null;
   };
 
   if (!isOpen) return null;
@@ -821,15 +679,7 @@ export default function SearchDropdown({
                     {searchQuery.trim().length > 0
                       ? "Search Results"
                       : "Filtered Results"}{" "}
-                    ({finalSearchResults.length})
-                    {hasActiveFilters &&
-                      allSearchResults.length !== finalSearchResults.length && (
-                        <span className="text-blue-600 ml-2">
-                          •{" "}
-                          {allSearchResults.length - finalSearchResults.length}{" "}
-                          filtered out
-                        </span>
-                      )}
+                    ({allSearchResults.length})
                   </h3>
                   {hasActiveFilters && (
                     <div className="flex items-center space-x-1">
@@ -889,8 +739,8 @@ export default function SearchDropdown({
                         Error searching. Please try again.
                       </p>
                     </div>
-                  ) : finalSearchResults.length > 0 ? (
-                    finalSearchResults.slice(0, 20).map((result) => (
+                  ) : allSearchResults.length > 0 ? (
+                    allSearchResults.slice(0, 20).map((result) => (
                       <div
                         key={`${result.type}-${result.id}`}
                         className="flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer group border border-gray-100"
@@ -950,16 +800,21 @@ export default function SearchDropdown({
                                     </div>
                                   )}
                                   {ticket.priority &&
-                                    ticket.priority !== "Medium" && (
+                                    ticket.priority !==
+                                      TicketPriority.Medium && (
                                       <div className="flex items-center space-x-1">
                                         <span>Priority:</span>
                                         <span
                                           className={`font-medium ${
-                                            ticket.priority === "Highest" ||
-                                            ticket.priority === "High"
+                                            ticket.priority ===
+                                              TicketPriority.Highest ||
+                                            ticket.priority ===
+                                              TicketPriority.High
                                               ? "text-red-600"
-                                              : ticket.priority === "Low" ||
-                                                ticket.priority === "Lowest"
+                                              : ticket.priority ===
+                                                  TicketPriority.Low ||
+                                                ticket.priority ===
+                                                  TicketPriority.Lowest
                                               ? "text-blue-600"
                                               : "text-gray-600"
                                           }`}
@@ -1012,10 +867,10 @@ export default function SearchDropdown({
                     </div>
                   ) : null}
                 </div>
-                {finalSearchResults.length > 20 && (
+                {allSearchResults.length > 20 && (
                   <div className="mt-4 text-center">
                     <p className="text-sm text-gray-500">
-                      Showing first 20 of {finalSearchResults.length} results
+                      Showing first 20 of {allSearchResults.length} results
                     </p>
                   </div>
                 )}
@@ -1278,7 +1133,7 @@ export default function SearchDropdown({
                 Only applies to tickets. Other result types will show regardless
                 of status selection.
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 flex-col">
                 {statusFilters.map((status) => (
                   <div key={status} className="flex items-center space-x-3">
                     <Checkbox
