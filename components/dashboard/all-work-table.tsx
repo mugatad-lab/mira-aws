@@ -348,8 +348,8 @@ export default function AllWorkTable({
         priority: TicketPriority.Medium,
         assignee: createAssignee || undefined,
         reporter: reporter || undefined,
-        project,
-        board,
+        projectId: project.id,
+        boardId: board.id,
         sprintId: activeSprint?.id, // Assign to active sprint if one exists
         dueDate: dueTimestamp,
       } as any,

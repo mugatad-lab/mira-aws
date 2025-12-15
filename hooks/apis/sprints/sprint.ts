@@ -54,7 +54,7 @@ const transformSprint = (data: any): Sprint => ({
   startDate: data.startDate || data.start_date,
   endDate: data.endDate || data.end_date,
   boardId:
-    toId(data.board?.id) || "",
+    toId(data.boardId) || "",
   tickets: Array.isArray(data.tickets) ? data.tickets : [],
   status: normalizeStatus(data.status),
   createdAt: data.createdAt || new Date().toISOString(),

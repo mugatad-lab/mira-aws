@@ -28,7 +28,10 @@ import {
 import { initialJiraState } from "./ini-jira-state";
 import { initialUIState } from "./ini-ui-state";
 import * as React from "react";
-import { useCreateTicketMutation } from "./apis/tickets/mutations";
+import {
+  useAssignTicketToEpicMutation,
+  useCreateTicketMutation,
+} from "./apis/tickets/mutations";
 import {
   useAddMemberToTeamMutation,
   useCreateTeamMutation,
@@ -66,7 +69,11 @@ import {
 } from "./apis/sprints/mutations";
 
 // import { useCreateProjectMutation } from "./apis/projects/mutations";
-import { useCreateEpicMutation, useUpdateEpicMutation, useDeleteEpicMutation } from '@/hooks/apis/epics/mutations';
+import {
+  useCreateEpicMutation,
+  useUpdateEpicMutation,
+  useDeleteEpicMutation,
+} from "@/hooks/apis/epics/mutations";
 import { deleteTeam } from "./apis/teams/team";
 import { addMemberToProject } from "./apis/projects/project";
 import { getQueryClient } from "@/lib/query-client";
@@ -3653,6 +3660,7 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: deleteSprint } = useDeleteSprintMutation();
   const { mutateAsync: startSprint } = useStartSprintMutation();
   const { mutateAsync: completeSprint } = useCompleteSprintMutation();
+  const { mutateAsync: assignTicketToEpic } = useAssignTicketToEpicMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -3675,16 +3683,49 @@ export const useAppReducer = (initialState: AppState) => {
           parentId,
         } = action.payload;
 
+        // Extract and convert assignee ID
+        const assigneeId = assignee
+          ? typeof assignee.id === "number"
+            ? assignee.id
+            : parseInt(String(assignee.id).replace(/\D/g, "")) || undefined
+          : undefined;
+
+        // Extract and convert reporter ID
+        const reporterId = reporter
+          ? typeof reporter.id === "number"
+            ? reporter.id
+            : parseInt(String(reporter.id).replace(/\D/g, "")) || undefined
+          : undefined;
+
+        // Convert project ID to number
+        const numericProjectId =
+          typeof projectId === "number"
+            ? projectId
+            : parseInt(String(projectId).replace(/\D/g, "")) || 1;
+
+        // Convert board ID to number
+        const numericBoardId =
+          typeof boardId === "number"
+            ? boardId
+            : parseInt(String(boardId).replace(/\D/g, "")) || 1;
+
+        // Convert sprint ID to number if provided
+        const numericSprintId = sprintId
+          ? typeof sprintId === "number"
+            ? sprintId
+            : parseInt(String(sprintId).replace(/\D/g, "")) || undefined
+          : undefined;
+
         const apiPayload = {
           title,
           description,
           type,
           priority: priority ?? TicketPriority.Medium,
-          assignee_id: 1,
-          reporter_id: 2,
-          project_id: 1,
-          board_id: 1,
-          sprint_id: 1,
+          assignee_id: assigneeId,
+          reporter_id: reporterId,
+          project_id: numericProjectId,
+          board_id: numericBoardId,
+          sprint_id: numericSprintId,
           parent_id: parentId,
           story_points: storyPoints,
           due_date: dueDate,
@@ -3694,12 +3735,19 @@ export const useAppReducer = (initialState: AppState) => {
           status: status ?? StatusCategory.InProgress,
         };
 
-        await createTicket(apiPayload);
+        const createdTicket = await createTicket(apiPayload);
         /**
          * TODO
          * - Update parent ticket's subtasks array if this is a subtask through API
          *
          */
+        return createdTicket; // Return the created ticket with its server-generated ID
+      }
+      case "ASSIGN_TICKET_TO_EPIC": {
+        await assignTicketToEpic({
+          id: action.payload.ticketId,
+          epicId: action.payload.epicId,
+        });
         break;
       }
       case "CREATE_TEAM":
@@ -3979,7 +4027,9 @@ export const useAppReducer = (initialState: AppState) => {
       // Epics: centralize API mutations here
       case "CREATE_EPIC": {
         const { name, projectId, description } = action.payload as any;
-        const reporterId = (state.jiraState.currentUser?.id || state.jiraState.users[0]?.id) ?? "1";
+        const reporterId =
+          (state.jiraState.currentUser?.id || state.jiraState.users[0]?.id) ??
+          "1";
         try {
           const createdEpic = await createEpicMutation({
             name,
@@ -3995,7 +4045,8 @@ export const useAppReducer = (initialState: AppState) => {
         }
       }
       case "UPDATE_EPIC": {
-        const { id, name, description, startDate, dueDate } = action.payload as any;
+        const { id, name, description, startDate, dueDate } =
+          action.payload as any;
         if (!id) {
           break;
         }
@@ -4034,41 +4085,46 @@ export const useAppReducer = (initialState: AppState) => {
             return Number.isFinite(n) && n > 0;
           };
           let targetBoardId: string | null = null;
+          targetBoardId = String(parseInt(String(board.id), 10));
+          // // Prefer a numeric board id from payload/currentBoard
+          // if (board?.id && isNumericId(board.id)) {
+          //   targetBoardId = String(parseInt(String(board.id), 10));
+          // } else if (
+          //   state.uiState.currentBoard?.id &&
+          //   isNumericId(state.uiState.currentBoard.id)
+          // ) {
+          //   targetBoardId = String(
+          //     parseInt(String(state.uiState.currentBoard.id), 10)
+          //   );
+          // } else {
+          //   // Try to find an existing board for the current project that has a numeric id
+          //   const projectId =
+          //     board?.projectId ||
+          //     state.uiState.currentProject?.id ||
+          //     state.jiraState.projects[0]?.id;
+          //   const existing = state.jiraState.boards.find(
+          //     (b) => b.projectId === projectId && isNumericId(b.id)
+          //   );
+          //   if (existing) {
+          //     targetBoardId = String(parseInt(String(existing.id), 10));
+          //   } else if (projectId) {
+          //     // Create a real board tied to the project so sprint creation can succeed
+          //     const numericProjectId = isNumericId(projectId)
+          //       ? String(parseInt(String(projectId), 10))
+          //       : String(
+          //           parseInt(String(state.jiraState.projects[0]?.id || 1), 10)
+          //         );
+          //     const newBoard = await createBoard({
+          //       name: "Board",
+          //       projectId: numericProjectId,
+          //       description: "",
+          //       type: "scrum",
+          //     });
+          //     // add new board to local state immediately so sprint appears without waiting for refetch
 
-          // Prefer a numeric board id from payload/currentBoard
-          if (board?.id && isNumericId(board.id)) {
-            targetBoardId = String(parseInt(String(board.id), 10));
-          } else if (state.uiState.currentBoard?.id && isNumericId(state.uiState.currentBoard.id)) {
-            targetBoardId = String(parseInt(String(state.uiState.currentBoard.id), 10));
-          } else {
-            // Try to find an existing board for the current project that has a numeric id
-            const projectId =
-              board?.projectId ||
-              state.uiState.currentProject?.id ||
-              state.jiraState.projects[0]?.id;
-            const existing = state.jiraState.boards.find(
-              (b) => b.projectId === projectId && isNumericId(b.id)
-            );
-            if (existing) {
-              targetBoardId = String(parseInt(String(existing.id), 10));
-            } else if (projectId) {
-              // Create a real board tied to the project so sprint creation can succeed
-              const numericProjectId = isNumericId(projectId)
-                ? String(parseInt(String(projectId), 10))
-                : String(
-                    parseInt(String(state.jiraState.projects[0]?.id || 1), 10)
-                  );
-              const newBoard = await createBoard({
-                name: "Board",
-                projectId: numericProjectId,
-                description: "",
-                type: "scrum",
-              });
-              // add new board to local state immediately so sprint appears without waiting for refetch
-              
-              targetBoardId = String(parseInt(String(newBoard.id), 10));
-            }
-          }
+          //     targetBoardId = String(parseInt(String(newBoard.id), 10));
+          //   }
+          // }
 
           if (!targetBoardId)
             throw new Error("No board available to create sprint");
@@ -4080,7 +4136,7 @@ export const useAppReducer = (initialState: AppState) => {
             endDate,
             boardId: targetBoardId,
           });
-          baseDispatch({ type: "ADD_SPRINT", payload: created });
+          // baseDispatch({ type: "ADD_SPRINT", payload: created });
           return created;
         } catch (error) {
           console.error("Failed to create sprint via API:", error);
@@ -4094,7 +4150,8 @@ export const useAppReducer = (initialState: AppState) => {
           const updates: any = {};
           if (sprint.name !== undefined) updates.name = sprint.name;
           if (sprint.goal !== undefined) updates.goal = sprint.goal;
-          if (sprint.startDate !== undefined) updates.startDate = sprint.startDate;
+          if (sprint.startDate !== undefined)
+            updates.startDate = sprint.startDate;
           if (sprint.endDate !== undefined) updates.endDate = sprint.endDate;
           if (sprint.status !== undefined) updates.status = sprint.status;
           const updated = await updateSprint({ id: sprint.id, updates });
@@ -4112,7 +4169,10 @@ export const useAppReducer = (initialState: AppState) => {
         } catch (error) {
           // If an invalid, non-numeric id (e.g. UI temp id) is passed, skip throwing
           // so a subsequent dispatch with the real server id can proceed.
-          console.warn("Skipping DELETE_SPRINT API call due to invalid id:", id);
+          console.warn(
+            "Skipping DELETE_SPRINT API call due to invalid id:",
+            id
+          );
         }
         return;
       }
