@@ -607,7 +607,7 @@ export default function CreateTicketModal({
         : undefined;
 
       // Use first user as fallback if no reporter is selected
-      const finalReporter = selectedReporterUser || state.jiraState.users[0];
+      const finalReporter = selectedReporterUser || state.jiraState.currentUser;
 
       if (!finalReporter) {
         toast({
@@ -669,28 +669,6 @@ export default function CreateTicketModal({
         selectedSprint = activeSprints[0];
       }
 
-      // Map frontend IDs to backend integer IDs
-      const backendProjectId = await mapProjectId(selectedProject.id);
-      const backendBoardId = await mapBoardId(boardForTicket.id);
-      const backendReporterId = await mapUserId(finalReporter.id);
-      const backendAssigneeId = selectedAssigneeUser
-        ? await mapUserId(selectedAssigneeUser.id)
-        : null;
-      const backendSprintId = selectedSprint
-        ? await mapSprintId(selectedSprint.id)
-        : null;
-
-      if (!backendReporterId) {
-        toast({
-          title: "Error",
-          description:
-            "Unable to map reporter ID to backend. Please ensure users are synced.",
-          variant: "destructive",
-        });
-        setIsCreating(false);
-        return;
-      }
-
       // Map frontend enum values to backend enum values
       const mapPriority = (priority: TicketPriority): string => {
         const mapping: Record<TicketPriority, string> = {
@@ -716,66 +694,15 @@ export default function CreateTicketModal({
         return mapping[type] || "task";
       };
 
-      const mapStatus = (status: string): string => {
-        const mapping: Record<string, string> = {
-          todo: "backlog",
-          "in-progress": "in-progress",
-          done: "done",
-          testing: "in-review",
-          bugs: "blocked",
-        };
-        return mapping[status] || "backlog";
-      };
-
-      // Prepare backend API request
-      const backendRequest = {
-        summary: summaryValue,
-        description: descriptionValue || undefined,
-        type: mapTicketType(workTypeValue),
-        priority: mapPriority(priorityValue),
-        project_id: backendProjectId,
-        board_id: backendBoardId || undefined,
-        sprint_id: backendSprintId || undefined,
-        reporter_id: backendReporterId,
-        assignee_id: backendAssigneeId || undefined,
-        status: mapStatus(statusValue),
-        story_points: storyPointsValue
-          ? parseFloat(storyPointsValue)
-          : undefined,
-      };
-
-      console.log("🚀 Calling backend API to create ticket:", backendRequest);
-
-      // Call backend API
-      const backendResponse = await api.post<{
-        id: number;
-        sequence_num: number;
-        summary: string;
-        description?: string;
-        type: string;
-        priority: string;
-        status: string;
-        project_id: number;
-        board_id?: number;
-        sprint_id?: number;
-        reporter_id: number;
-        assignee_id?: number;
-        story_points?: number;
-        created_at: string;
-        updated_at: string;
-      }>(`/api/v1/projects/${backendProjectId}/tickets`, backendRequest);
-
-      console.log("✅ Backend API response:", backendResponse);
-
       // Prepare ticket request data for local state (to maintain compatibility)
       const ticketRequest = {
         title: summaryValue,
         description: descriptionValue,
-        priority: priorityValue,
-        type: workTypeValue,
+        type: mapTicketType(workTypeValue) as TicketType,
+        priority: mapPriority(priorityValue) as TicketPriority,
         status: statusValue as any, // Include the selected status
         assignee: selectedAssigneeUser,
-        reporter: selectedReporterUser as User,
+        reporter: finalReporter,
         projectId: selectedProject.id,
         boardId: boardForTicket.id,
         sprintId: selectedSprint?.id,
@@ -798,13 +725,10 @@ export default function CreateTicketModal({
             : undefined,
       };
 
-      // Also update local state to keep UI in sync
-      console.log("🚀 Updating local state with CREATE_TICKET");
       dispatch({
         type: "CREATE_TICKET",
         payload: ticketRequest,
       });
-      console.log("🚀 CREATE_TICKET dispatched successfully");
 
       // Handle linked work items after ticket creation
       if (linkedWorkItems.length > 0) {

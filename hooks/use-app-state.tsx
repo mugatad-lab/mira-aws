@@ -215,10 +215,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       statuses: apiStatuses?.statuses ?? state.jiraState.statuses ?? [],
       // Prefer API sprints, but if they haven't populated yet (immediately after a create),
       // fall back to local state so the new sprint appears instantly
-      sprints:
-        (apiSprints?.sprints && apiSprints.sprints.length > 0
-          ? apiSprints.sprints
-          : state.jiraState.sprints) ?? [],
+      sprints: apiSprints.sprints,
       currentUser: apiUsers.users[0] || {
         id: "1234",
         name: "Dummy User",
