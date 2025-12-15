@@ -691,7 +691,10 @@ export default function TimelinePage({ params }: TimelinePageProps) {
   // Handle epic delete
   const handleEpicDelete = (epic: any) => {
     // Persist deletion to backend
-    
+    dispatch({
+      type: "DELETE_EPIC",
+      payload: epic.id,
+    });
     setEpicModalOpen(false);
     setSelectedEpicForView(null);
   };
