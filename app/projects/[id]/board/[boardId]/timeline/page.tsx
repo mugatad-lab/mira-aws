@@ -20,6 +20,7 @@ import EditEpicDatesModal from "@/components/ticket/edit-epic-dates-modal";
 import TicketModalRTK from "@/components/ticket/ticket-modal-rtk";
 import EpicModal from "@/components/ticket/epic-modal";
 
+
 interface TimelineFilters {
   types: TicketType[];
   statuses: StatusCategory[];
@@ -39,7 +40,6 @@ type TimelineView = "today" | "weeks" | "months" | "quarters";
 
 export default function TimelinePage({ params }: TimelinePageProps) {
   const { state, dispatch } = useAppState();
-
   const timelineFilters = useTimelineFilters() as TimelineFilters;
   const [selectedView, setSelectedView] = useState<TimelineView>("weeks");
   const [expandedEpics, setExpandedEpics] = useState<Set<string>>(new Set());
@@ -421,7 +421,7 @@ export default function TimelinePage({ params }: TimelinePageProps) {
   };
 
   // Handle saving the new ticket
-  const handleSaveTicket = (epicId: string) => {
+  const handleSaveTicket = async (epicId: string) => {
     console.log("handleSaveTicket called for epic:", epicId);
     console.log(
       "Current state tickets length:",
@@ -476,71 +476,52 @@ export default function TimelinePage({ params }: TimelinePageProps) {
     const startDate = new Date();
     const endDate = new Date();
     endDate.setMonth(endDate.getMonth() + 3);
-    // Create the new ticket
-    const newTicket: CreateTicketRequest = {
-      title: ticketTitle,
-      description: "",
-      type: ticketType as any, // Convert string to TicketType enum
-      priority: "medium" as any,
-      status: "todo" as any,
-      assignee: state.jiraState.currentUser,
-      reporter: state.jiraState.currentUser || state.jiraState.users[0],
-      projectId: project.id,
-      boardId: board.id,
-      // epic: epic, // Note: CreateTicketRequest doesn't have epic field, will need to handle separately
-      startDate: startDate.toISOString(),
-      dueDate: endDate.toISOString(),
-    };
 
-    // Generate the ticket ID that will be created (project-specific numbering)
-    const projectTickets = state.jiraState.tickets.filter(
-      (t) => t.projectId === project.id
-    );
-    const newTicketId = `TICKET-${projectTickets.length + 1}`;
-
-    // Dispatch action to create the ticket
-    dispatch({
-      type: "CREATE_TICKET",
-      payload: {
-        title: newTicket.title,
-        description: newTicket.description,
-        type: newTicket.type,
-        status: newTicket.status,
-        priority: newTicket.priority,
-        assignee: newTicket.assignee,
-        reporter: newTicket.reporter || state.jiraState.users[0],
-        projectId: newTicket.projectId,
-        boardId: newTicket.boardId,
-        startDate: newTicket.startDate,
-        dueDate: newTicket.dueDate,
-      },
-    });
-
-    // Immediately update the epic to include this new ticket ID
-    const updatedEpic = {
-      ...epic,
-      tickets: [...(epic.tickets || []), newTicketId],
-      updatedAt: new Date().toISOString(),
-    };
-
-    dispatch({
-      type: "UPDATE_EPIC",
-      payload: updatedEpic,
-    });
-
-    // Also assign the ticket to the epic (for the ticket's epic property)
-    setTimeout(() => {
-      dispatch({
-        type: "ASSIGN_TICKET_TO_EPIC",
+    try {
+      // Dispatch action to create the ticket
+      // Note: appReducer expects camelCase fields and converts to snake_case for API
+      const createdTicket = (await dispatch({
+        type: "CREATE_TICKET",
         payload: {
-          ticketId: newTicketId,
-          epicId: epic.id,
+          title: ticketTitle,
+          description: "",
+          type: ticketType as any,
+          priority: "medium" as any,
+          status: "todo" as any,
+          assignee: state.jiraState.currentUser,
+          reporter: state.jiraState.currentUser || state.jiraState.users[0],
+          projectId: project.id,
+          boardId: board.id,
+          startDate: startDate.toISOString(),
+          dueDate: endDate.toISOString(),
         },
-      });
-    }, 50); // Small delay to ensure ticket is created first
+      })) as any; // Type cast since dispatch can return different types
 
-    // Reset state
-    handleCancelTicket();
+      console.log("Ticket created successfully:", createdTicket);
+
+      // Assign the newly created ticket to the epic
+      if (createdTicket && createdTicket.id) {
+        try {
+          dispatch({
+            type: "ASSIGN_TICKET_TO_EPIC",
+            payload: {
+              ticketId: createdTicket.id,
+              epicId: epic.id,
+            },
+          });
+          console.log("Ticket assigned to epic successfully");
+        } catch (epicError) {
+          console.error("Failed to assign ticket to epic:", epicError);
+          // Continue - the ticket is created, just not assigned to the epic
+        }
+      }
+
+      // Reset state
+      handleCancelTicket();
+    } catch (error) {
+      console.error("Failed to create ticket:", error);
+      handleCancelTicket();
+    }
   };
 
   // Handle canceling ticket creation
@@ -677,6 +658,8 @@ export default function TimelinePage({ params }: TimelinePageProps) {
 
   // Handle epic update
   const handleEpicUpdate = (updatedEpic: any) => {
+    // Persist to backend (patch allowed fields)
+
     dispatch({
       type: "UPDATE_EPIC",
       payload: updatedEpic,
@@ -685,6 +668,7 @@ export default function TimelinePage({ params }: TimelinePageProps) {
 
   // Handle epic delete
   const handleEpicDelete = (epic: any) => {
+    // Persist deletion to backend
     dispatch({
       type: "DELETE_EPIC",
       payload: epic.id,
@@ -1475,181 +1459,214 @@ export default function TimelinePage({ params }: TimelinePageProps) {
   useEffect(() => {
     const updateView = async () => {
       try {
-        const { gantt } = await import('dhtmlx-gantt')
-        if (gantt.$container) { // Check if Gantt is initialized
-          await configureGanttView()
-          gantt.render()
+        const { gantt } = await import("dhtmlx-gantt");
+        if (gantt.$container) {
+          // Check if Gantt is initialized
+          await configureGanttView();
+          gantt.render();
         }
       } catch (error) {
-        console.error('Error updating Gantt view:', error)
+        console.error("Error updating Gantt view:", error);
       }
-    }
-    updateView()
-  }, [selectedView])
+    };
+    updateView();
+  }, [selectedView]);
 
   // Update Gantt when data changes
   useEffect(() => {
     const updateData = async () => {
       try {
-        const { gantt } = await import('dhtmlx-gantt')
-        if (gantt.$container) { // Check if Gantt is initialized
-          const ganttData = convertTicketsToGanttData()
-          gantt.clearAll()
+        const { gantt } = await import("dhtmlx-gantt");
+        if (gantt.$container) {
+          // Check if Gantt is initialized
+          const ganttData = convertTicketsToGanttData();
+          gantt.clearAll();
 
           const staticMarkerDate = new Date(2024, 2, 5); // Month is 0-indexed (April is 3)
-        gantt.addMarker({
-          start_date: staticMarkerDate,
-          css: "gantt_static_marker", // Custom CSS class for styling
-          text: "Today" // Text label (optional, will be hidden by default with our CSS)
-        });
-          gantt.parse(ganttData)
+          gantt.addMarker({
+            start_date: staticMarkerDate,
+            css: "gantt_static_marker", // Custom CSS class for styling
+            text: "Today", // Text label (optional, will be hidden by default with our CSS)
+          });
+          gantt.parse(ganttData);
 
           // Re-register global functions after gantt refresh
-          ;(window as any).handleSaveTicketClick = (epicId: string) => {
-            console.log('Global handleSaveTicketClick called for epic:', epicId)
-            handleSaveTicket(epicId)
-          }
-
-          ;(window as any).handleCancelTicketClick = () => {
-            console.log('Global handleCancelTicketClick called')
-            handleCancelTicket()
-          }
+          (window as any).handleSaveTicketClick = (epicId: string) => {
+            console.log(
+              "Global handleSaveTicketClick called for epic:",
+              epicId
+            );
+            handleSaveTicket(epicId);
+          };
+          (window as any).handleCancelTicketClick = () => {
+            console.log("Global handleCancelTicketClick called");
+            handleCancelTicket();
+          };
         }
       } catch (error) {
-        console.error('Error updating Gantt data:', error)
+        console.error("Error updating Gantt data:", error);
       }
-    }
-         updateData()
-   }, [filteredEpics, expandedEpics, timelineFilters, searchQuery, state.jiraState.epics, state.jiraState.tickets, creatingTicketForEpic])
+    };
+    updateData();
+  }, [
+    filteredEpics,
+    expandedEpics,
+    timelineFilters,
+    searchQuery,
+    state.jiraState.epics,
+    state.jiraState.tickets,
+    creatingTicketForEpic,
+  ]);
 
   // Handle gantt refresh when isCreatingEpic changes
   useEffect(() => {
-    console.log('useEffect triggered - isCreatingEpic:', isCreatingEpic, 'isGanttInitialized:', isGanttInitialized.current);
+    console.log(
+      "useEffect triggered - isCreatingEpic:",
+      isCreatingEpic,
+      "isGanttInitialized:",
+      isGanttInitialized.current
+    );
 
     // Update the ref so the template function can access the current value
-    isCreatingEpicRef.current = isCreatingEpic
+    isCreatingEpicRef.current = isCreatingEpic;
 
     if (isGanttInitialized.current) {
-      console.log('isCreatingEpic changed to:', isCreatingEpic, 'refreshing gantt');
-      const ganttData = convertTicketsToGanttData()
-      import('dhtmlx-gantt').then(({ gantt }) => {
-        gantt.clearAll()
+      console.log(
+        "isCreatingEpic changed to:",
+        isCreatingEpic,
+        "refreshing gantt"
+      );
+      const ganttData = convertTicketsToGanttData();
+      import("dhtmlx-gantt").then(({ gantt }) => {
+        gantt.clearAll();
 
         const staticMarkerDate = new Date(2024, 2, 5); // Month is 0-indexed (April is 3)
         gantt.addMarker({
           start_date: staticMarkerDate,
           css: "gantt_static_marker", // Custom CSS class for styling
-          text: "Today" // Text label (optional, will be hidden by default with our CSS)
+          text: "Today", // Text label (optional, will be hidden by default with our CSS)
         });
-        gantt.parse(ganttData)
+        gantt.parse(ganttData);
 
         // If we're now in creating mode, focus the input field
         if (isCreatingEpic) {
           setTimeout(() => {
-            const input = document.getElementById('epic-name-input') as HTMLInputElement
+            const input = document.getElementById(
+              "epic-name-input"
+            ) as HTMLInputElement;
 
-            console.log('Looking for input element:', { input });
+            console.log("Looking for input element:", { input });
 
             if (input) {
-              input.focus()
+              input.focus();
               // Handle Enter and Escape keys
-              input.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  handleSaveEpic()
-                } else if (e.key === 'Escape') {
-                  e.preventDefault()
-                  handleCancelEpic()
+              input.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleSaveEpic();
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  handleCancelEpic();
                 }
-              })
+              });
 
               // Handle blur event to save when clicking outside
-              input.addEventListener('blur', (e) => {
+              input.addEventListener("blur", (e) => {
                 // Small delay to allow other click events to process first
                 setTimeout(() => {
                   if (input.value.trim()) {
-                    handleSaveEpic()
+                    handleSaveEpic();
                   } else {
-                    handleCancelEpic()
+                    handleCancelEpic();
                   }
-                }, 100)
-              })
+                }, 100);
+              });
             }
-          }, 100)
+          }, 100);
         }
-      })
+      });
     }
-  }, [isCreatingEpic, handleSaveEpic, handleCancelEpic])
+  }, [isCreatingEpic, handleSaveEpic, handleCancelEpic]);
 
   // Handle gantt refresh when creatingTicketForEpic changes
   useEffect(() => {
-    console.log('useEffect triggered - creatingTicketForEpic:', creatingTicketForEpic, 'isGanttInitialized:', isGanttInitialized.current);
+    console.log(
+      "useEffect triggered - creatingTicketForEpic:",
+      creatingTicketForEpic,
+      "isGanttInitialized:",
+      isGanttInitialized.current
+    );
 
     // Update the ref so the template function can access the current value
-    creatingTicketForEpicRef.current = creatingTicketForEpic
+    creatingTicketForEpicRef.current = creatingTicketForEpic;
 
     if (isGanttInitialized.current) {
-      console.log('creatingTicketForEpic changed to:', creatingTicketForEpic, 'refreshing gantt');
-      const ganttData = convertTicketsToGanttData()
-      import('dhtmlx-gantt').then(({ gantt }) => {
-        gantt.clearAll()
+      console.log(
+        "creatingTicketForEpic changed to:",
+        creatingTicketForEpic,
+        "refreshing gantt"
+      );
+      const ganttData = convertTicketsToGanttData();
+      import("dhtmlx-gantt").then(({ gantt }) => {
+        gantt.clearAll();
         const staticMarkerDate = new Date(2024, 2, 5); // Month is 0-indexed (April is 3)
         gantt.addMarker({
           start_date: staticMarkerDate,
           css: "gantt_static_marker", // Custom CSS class for styling
-          text: "Today" // Text label (optional, will be hidden by default with our CSS)
+          text: "Today", // Text label (optional, will be hidden by default with our CSS)
         });
-        gantt.parse(ganttData)
+        gantt.parse(ganttData);
 
         // Re-register global functions after gantt refresh
-        ;(window as any).handleSaveTicketClick = (epicId: string) => {
-          console.log('Global handleSaveTicketClick called for epic:', epicId)
-          handleSaveTicket(epicId)
-        }
-
-        ;(window as any).handleCancelTicketClick = () => {
-          console.log('Global handleCancelTicketClick called')
-          handleCancelTicket()
-        }
+        (window as any).handleSaveTicketClick = (epicId: string) => {
+          console.log("Global handleSaveTicketClick called for epic:", epicId);
+          handleSaveTicket(epicId);
+        };
+        (window as any).handleCancelTicketClick = () => {
+          console.log("Global handleCancelTicketClick called");
+          handleCancelTicket();
+        };
 
         // If we're now in creating mode, focus the input field
         if (creatingTicketForEpic) {
           setTimeout(() => {
-            const input = document.getElementById(`ticket-title-input-${creatingTicketForEpic}`) as HTMLInputElement
+            const input = document.getElementById(
+              `ticket-title-input-${creatingTicketForEpic}`
+            ) as HTMLInputElement;
 
-            console.log('Looking for ticket input element:', { input });
+            console.log("Looking for ticket input element:", { input });
 
             if (input) {
-              input.focus()
-              console.log('Focused ticket input element');
+              input.focus();
+              console.log("Focused ticket input element");
 
               // Add event listeners for Enter and Escape keys
               const handleKeyDown = (e: KeyboardEvent) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  handleSaveTicket(creatingTicketForEpic)
-                } else if (e.key === 'Escape') {
-                  e.preventDefault()
-                  handleCancelTicket()
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleSaveTicket(creatingTicketForEpic);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  handleCancelTicket();
                 }
-              }
+              };
 
-              input.addEventListener('keydown', handleKeyDown)
+              input.addEventListener("keydown", handleKeyDown);
 
               // Clean up event listener when input loses focus or component unmounts
               const cleanup = () => {
-                input.removeEventListener('keydown', handleKeyDown)
-              }
+                input.removeEventListener("keydown", handleKeyDown);
+              };
 
-              input.addEventListener('blur', cleanup, { once: true })
+              input.addEventListener("blur", cleanup, { once: true });
             } else {
-              console.log('Ticket input element not found');
+              console.log("Ticket input element not found");
             }
-          }, 100)
+          }, 100);
         }
-      })
+      });
     }
-  }, [creatingTicketForEpic, handleSaveTicket, handleCancelTicket])
+  }, [creatingTicketForEpic, handleSaveTicket, handleCancelTicket]);
 
   return (
     <div className="h-full bg-white">

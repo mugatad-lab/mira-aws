@@ -1489,7 +1489,7 @@ export const initialJiraState: JiraState = {
   projects: [],
   users: [],
   boards: [],
-  sprints: dummySprints,
+  sprints: [],
   backlogs: [],
   labels: dummyLabels,
   statuses: dummyStatuses,
@@ -1500,6 +1500,6 @@ export const initialJiraState: JiraState = {
   pages: dummyPages,
   customFields: [],
   availableFieldTypes: availableFieldTypes,
-  epics: dummyEpics,
+  epics: [],
   currentUser: dummyUsers[0],
 };

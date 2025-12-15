@@ -89,6 +89,15 @@ export const ENDPOINTS = {
       return `/search?${params.toString()}`;
     },
   },
+  sprints: {
+    all: "/sprints",
+    create: "/sprints",
+    get: (id: string) => `/sprints/${id}`,
+    update: (id: string) => `/sprints/${id}`,
+    delete: (id: string) => `/sprints/${id}`,
+    start: (id: string) => `/sprints/${id}/start`,
+    complete: (id: string) => `/sprints/${id}/complete`,
+  },
   boards: {
     all: "/boards",
     create: "/boards",
@@ -108,5 +117,12 @@ export const ENDPOINTS = {
     get: (id: string) => `/statuses/${id}`,
     update: (id: string) => `/statuses/${id}`,
     delete: (id: string) => `/statuses/${id}`,
+  },
+  epics: {
+    all: "/epics",
+    create: "/epics",
+    get: (id: string | number) => `/epics/${id}`,
+    update: (id: string | number) => `/epics/${id}`,
+    delete: (id: string | number) => `/epics/${id}`,
   },
 };

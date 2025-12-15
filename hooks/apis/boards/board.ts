@@ -9,6 +9,25 @@ import {
   UpdateBoardColumnRequest,
 } from "@/hooks/types";
 
+const toId = (v: any): string =>
+  v === undefined || v === null ? "" : String(v);
+
+const transformBoardColumn = (c: any): BoardColumn => ({
+  ...(c || {}),
+  id: toId(c?.id),
+});
+
+const transformBoard = (b: any): Board => ({
+  ...(b || {}),
+  id: toId(b?.id),
+  projectId: toId(b?.projectId ?? b?.project_id ?? b?.project?.id),
+  boardColumns: Array.isArray(b?.boardColumns)
+    ? b.boardColumns.map(transformBoardColumn)
+    : Array.isArray(b?.columns)
+    ? b.columns.map(transformBoardColumn)
+    : [],
+});
+
 /**
  * Fetches a list of boards, optionally filtered.
  * @param filters - Optional filters to apply to the query.
@@ -20,19 +39,23 @@ export const getBoards = async (
   const { data } = await axiosInstance.get(ENDPOINTS.boards.all, {
     params: filters,
   });
-  return { boards: data.boards, total: data.total };
+  const boards = Array.isArray(data?.boards)
+    ? data.boards.map(transformBoard)
+    : [];
+  const total = typeof data?.total === "number" ? data.total : boards.length;
+  return { boards, total };
 };
 
 export const getBoardById = async (id: string): Promise<Board> => {
   const { data } = await axiosInstance.get(ENDPOINTS.boards.get(id));
-  return data;
+  return transformBoard(data);
 };
 
 export const createBoard = async (
   board: CreateBoardRequest
 ): Promise<Board> => {
   const { data } = await axiosInstance.post(ENDPOINTS.boards.create, board);
-  return data;
+  return transformBoard(data);
 };
 
 export const updateBoard = async (
@@ -43,7 +66,7 @@ export const updateBoard = async (
     ENDPOINTS.boards.update(id),
     updates
   );
-  return data;
+  return transformBoard(data);
 };
 
 export const deleteBoard = async (id: string): Promise<void> => {

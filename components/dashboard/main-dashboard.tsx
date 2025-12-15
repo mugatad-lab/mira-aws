@@ -201,6 +201,8 @@ export default function MainDashboard() {
     );
   const canCreate = baseCanCreate && hasActiveSprint;
 
+  console.log({ baseCanCreate, hasActiveSprint, currentBoard });
+
   // Map board columns to status columns format
   const statusColumns = useMemo(() => {
     return (

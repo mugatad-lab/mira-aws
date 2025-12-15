@@ -118,7 +118,8 @@ export default function BacklogView({
   const router = useRouter();
 
   // Get current user and their role in this project
-  const currentUser = state.jiraState.users[0]; // In a real app, this would come from auth
+  const currentUser = state.jiraState.users[0];
+  const sprints = state.jiraState.sprints;
   const currentProject = state.uiState.currentProject;
   const userRole =
     currentProject && currentUser
@@ -281,7 +282,7 @@ export default function BacklogView({
     console.log("🔄 BacklogView EFFECT triggered", {
       backlogItemsLen: backlogItems.length,
       currentBoardId: state.uiState.currentBoard?.id,
-      sprintsLen: state.jiraState.sprints.length,
+      sprintsLen: sprints.length,
     });
 
     // Use the filtered tickets directly from parent - these are already filtered!
@@ -289,13 +290,20 @@ export default function BacklogView({
 
     // Build sprints list from global state for current board, include even empty/started sprints
     const currentProject = state.uiState.currentProject;
+    const selectedBoardId = state.uiState.currentBoard?.id;
 
-    // Filter sprints by current project's boards to avoid showing dummy sprints from other projects
-    const sprintsForBoard = state.jiraState.sprints.filter((s) => {
-      if (!currentProject || !s.boardId) return false;
-
+    // Prefer exact board match; fallback to project match (numeric normalization to tolerate differing ID formats)
+    const sprintsForBoard = sprints.filter((s) => {
+      if (!s.boardId) return false;
+      if (selectedBoardId) {
+        return String(s.boardId) === String(selectedBoardId);
+      }
       const board = state.jiraState.boards.find((b) => b.id === s.boardId);
-      return board?.projectId === currentProject.id;
+      const normalize = (v: any) => String(v ?? "").replace(/\D/g, "");
+      return (
+        !!currentProject &&
+        normalize(board?.projectId) === normalize(currentProject.id)
+      );
     });
 
     // Initialize ordered sprints based on global order
@@ -316,9 +324,7 @@ export default function BacklogView({
       if (sprintId) {
         let entry = sprintMap.get(sprintId);
         if (!entry) {
-          const globalSprint = state.jiraState.sprints.find(
-            (s) => s.id === sprintId
-          );
+          const globalSprint = sprints.find((s) => s.id === sprintId);
           entry = {
             id: sprintId,
             title: globalSprint?.name || `Sprint ${sprintId}`,
@@ -366,7 +372,8 @@ export default function BacklogView({
     // Use a stringified version of backlog items IDs and Sprint IDs to be stable against reference changes
     JSON.stringify(backlogItems.map((t) => t.id + t.sprintId)),
     state.uiState.currentBoard?.id,
-    state.jiraState.sprints.length,
+    sprints,
+    state.jiraState.boards.length,
   ]);
 
   // Helper: find an existing board for the current project or create one on-the-fly
@@ -518,30 +525,33 @@ export default function BacklogView({
   };
 
   // Handle the creation of a new sprint
-  const handleCreateSprint = () => {
+  const handleCreateSprint = async () => {
     const name = `SCRUM Sprint ${internalSprints.length + 1}`;
     const now = new Date().toISOString();
 
     // Use project-specific board (create if missing)
     const board = getOrCreateProjectBoard();
-    const newSprintId = `SPR-${state.jiraState.sprints.length + 1}`;
-    dispatch({
-      type: "CREATE_SPRINT",
-      payload: { name, goal: "", startDate: now, endDate: now, board: board! },
-    });
 
-    // Maintain local UI sprint structure
-    const newSprint: BacklogItem = {
-      id: newSprintId,
-      title: name,
-      tickets: [],
-      boardId: board.id,
-      status: SprintStatus.Upcoming,
-    };
-    setInternalSprints((prevSprints: BacklogItem[]) => [
-      ...prevSprints,
-      newSprint,
-    ]);
+    try {
+      // Dispatch CREATE_SPRINT which calls the API and returns the created sprint
+      const createdSprint = (await dispatch({
+        type: "CREATE_SPRINT",
+        payload: {
+          name,
+          goal: "",
+          startDate: now,
+          endDate: now,
+          board: board!,
+        },
+      })) as any;
+
+      console.log("Sprint created successfully:", createdSprint);
+
+      // The useEffect will automatically pick up the new sprint from global state
+      // No need to manually update internalSprints here
+    } catch (error) {
+      console.error("Failed to create sprint:", error);
+    }
   };
 
   // Filter out tickets that have been moved to sprints
@@ -1223,9 +1233,6 @@ export default function BacklogView({
       dispatch({ type: "UPDATE_TICKET", payload: updated });
       onUpdateTicket(updated);
     });
-
-    // Remove the sprint from global state
-    dispatch({ type: "DELETE_SPRINT", payload: sprintToDelete.id });
 
     // Update local state: remove sprint and keep tickets in internalBacklogItems
     setInternalSprints((prev) =>
