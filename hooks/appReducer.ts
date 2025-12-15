@@ -4065,7 +4065,7 @@ export const useAppReducer = (initialState: AppState) => {
                 type: "scrum",
               });
               // add new board to local state immediately so sprint appears without waiting for refetch
-              baseDispatch({ type: "ADD_BOARD", payload: newBoard as any });
+              
               targetBoardId = String(parseInt(String(newBoard.id), 10));
             }
           }
@@ -4098,7 +4098,6 @@ export const useAppReducer = (initialState: AppState) => {
           if (sprint.endDate !== undefined) updates.endDate = sprint.endDate;
           if (sprint.status !== undefined) updates.status = sprint.status;
           const updated = await updateSprint({ id: sprint.id, updates });
-          baseDispatch({ type: "UPDATE_SPRINT", payload: updated });
           return updated;
         } catch (error) {
           console.error("Failed to update sprint via API:", error);
@@ -4110,7 +4109,6 @@ export const useAppReducer = (initialState: AppState) => {
         if (!id) break;
         try {
           await deleteSprint(id);
-          baseDispatch({ type: "DELETE_SPRINT", payload: id });
         } catch (error) {
           // If an invalid, non-numeric id (e.g. UI temp id) is passed, skip throwing
           // so a subsequent dispatch with the real server id can proceed.
@@ -4123,7 +4121,6 @@ export const useAppReducer = (initialState: AppState) => {
         if (!id) break;
         try {
           await startSprint(id);
-          baseDispatch({ type: "START_SPRINT", payload: id });
           return;
         } catch (error) {
           console.error("Failed to start sprint via API:", error);
