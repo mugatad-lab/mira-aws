@@ -3,19 +3,28 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import { type Ticket, type Sprint, SprintStatus, TicketType, HistoryAction, type User } from '@/hooks/types';
-import { X, Plus, AlertTriangle } from 'lucide-react';
+import { X, Plus, AlertTriangle, MoreHorizontal } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAppState } from '@/hooks/use-app-state';
 import BacklogView from '@/components/dashboard/backlog-view';
 import TicketDetailsPane from '@/components/dashboard/ticket-details-pane';
 import BacklogInsights from '@/components/dashboard/backlog-insights';
 import { Button } from '@/components/ui/button';
+
 import {
   Dialog,
   DialogContent,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 
 // Helper function to format field values for history display
 const formatValueForHistory = (value: any, field: string): string => {
@@ -160,9 +169,70 @@ export default function BacklogPage() {
     // Create an Epic tied to the current project
     if (project) {
       dispatch({ type: 'CREATE_EPIC', payload: { name, projectId: project.id } });
+
     }
     setNewEpicName('');
     setCreatingEpic(false);
+  };
+  
+  // Edit Epic modal state
+  const [editEpicOpen, setEditEpicOpen] = useState(false);
+  const [editingEpicId, setEditingEpicId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editStartDate, setEditStartDate] = useState('');
+  const [editDueDate, setEditDueDate] = useState('');
+
+  const openEditEpic = (epicId: string) => {
+    const epic = (state.jiraState.epics || []).find(e => e.id === epicId);
+    if (!epic) return;
+    setEditingEpicId(epic.id);
+    setEditName(epic.name || '');
+    setEditDescription(epic.description || '');
+    setEditStartDate(epic.startDate ? epic.startDate.split('T')[0] : '');
+    setEditDueDate(epic.dueDate ? epic.dueDate.split('T')[0] : '');
+    setEditEpicOpen(true);
+  };
+
+  const saveEditedEpic = () => {
+    if (!editingEpicId) return;
+    const epic = (state.jiraState.epics || []).find(e => e.id === editingEpicId);
+    if (!epic) return;
+
+    const toISO = (d: string) => (d ? new Date(d).toISOString() : undefined);
+    const updates = {
+      name: editName || undefined,
+      description: editDescription || undefined,
+      startDate: toISO(editStartDate),
+      dueDate: toISO(editDueDate),
+    };
+
+    // updateEpicMutation.mutate({ id: editingEpicId, updates });
+
+    // Optimistic UI update
+    dispatch({
+      type: 'UPDATE_EPIC',
+      payload: {
+        ...epic,
+        name: editName,
+        description: editDescription || undefined,
+        startDate: updates.startDate,
+        dueDate: updates.dueDate,
+        updatedAt: new Date().toISOString(),
+      },
+    });
+
+    setEditEpicOpen(false);
+    setEditingEpicId(null);
+  };
+
+  const deleteEpic = (epicId: string) => {
+    const epic = (state.jiraState.epics || []).find(e => e.id === epicId);
+    if (!epic) return;
+    const ok = window.confirm(`Delete epic "${epic.name}"? This cannot be undone.`);
+    if (!ok) return;
+    // deleteEpicMutation.mutate(epicId);
+    dispatch({ type: 'DELETE_EPIC', payload: epicId });
   };
   
   // Local state for sprint assignments only (performance optimization)
@@ -596,15 +666,40 @@ export default function BacklogPage() {
                   {epicStats.map(([name, stats]) => {
                     const pct = stats.count > 0 ? Math.round((100 * stats.done) / stats.count) : 0;
                     const active = selectedEpics.includes(name);
+                    const epicObj = (state.jiraState.epics || []).find(e => e.name === name && e.projectId === projectId);
                     return (
                       <div
                         key={name}
                         className={`rounded-md border p-2 cursor-pointer ${active ? 'border-blue-500 bg-blue-50' : 'border-transparent hover:bg-neutral-50'}`}
                         onClick={() => toggleEpicSelection(name)}
                       >
-                        <div className="flex items-center gap-2">
-                          <div className={`w-6 h-6 rounded-md ${active ? 'bg-purple-500' : 'bg-purple-300'}`} />
-                          <div className="text-sm capitalize">{name.toLowerCase()}</div>
+                        <div className="flex items-center gap-2 justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-6 h-6 rounded-md ${active ? 'bg-purple-500' : 'bg-purple-300'}`} />
+                            <div className="text-sm capitalize">{name.toLowerCase()}</div>
+                          </div>
+                          {epicObj && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <button
+                                  className="h-6 w-6 flex items-center justify-center rounded hover:bg-gray-100"
+                                  onClick={(e) => e.stopPropagation()}
+                                  aria-label="Epic options"
+                                >
+                                  <MoreHorizontal className="w-4 h-4 text-gray-600" />
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent className="w-56 bg-white border-gray-200 shadow-lg" onClick={(e) => e.stopPropagation()}>
+                                <DropdownMenuItem onClick={() => openEditEpic(epicObj.id)}>
+                                  Edit epic
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator className="bg-gray-200" />
+                                <DropdownMenuItem className="text-red-600 hover:bg-red-50" onClick={() => deleteEpic(epicObj.id)}>
+                                  Delete epic
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
                         <div className="mt-2 h-2 bg-gray-200 rounded">
                           <div className="h-2 bg-blue-600 rounded" style={{ width: `${pct}%` }} />
@@ -682,6 +777,37 @@ export default function BacklogPage() {
           </div>
         </div>
       )}
+
+      {/* Edit Epic Modal */}
+      <Dialog open={editEpicOpen} onOpenChange={setEditEpicOpen}>
+        <DialogContent className="sm:max-w-[520px] bg-white">
+          <DialogTitle className="text-lg font-semibold text-gray-900">Edit Epic</DialogTitle>
+          <div className="space-y-4 pt-2">
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Name</label>
+              <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+              <Textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} rows={4} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">Start date</label>
+                <Input type="date" value={editStartDate} onChange={(e) => setEditStartDate(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-1 block">Due date</label>
+                <Input type="date" value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setEditEpicOpen(false)}>Cancel</Button>
+              <Button onClick={saveEditedEpic}>Save</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

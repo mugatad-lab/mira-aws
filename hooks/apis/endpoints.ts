@@ -81,4 +81,11 @@ export const ENDPOINTS = {
     update: (id: string) => `/statuses/${id}`,
     delete: (id: string) => `/statuses/${id}`,
   },
+  epics: {
+    all: "/epics",
+    create: "/epics",
+    get: (id: string | number) => `/epics/${id}`,
+    update: (id: string | number) => `/epics/${id}`,
+    delete: (id: string | number) => `/epics/${id}`,
+  },
 };

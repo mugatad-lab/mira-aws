@@ -49,6 +49,7 @@ import { useGetTeamsQuery } from "@/hooks/apis/teams/queries";
 import { useGetProjectsQuery } from "@/hooks/apis/projects/queries";
 import { useGetBoardsQuery } from "./apis/boards/queries";
 import { useGetStatusesQuery } from "./apis/statuses/queries";
+import { useGetEpicsQuery } from "@/hooks/apis/epics/queries";
 
 // Initial states are imported from separate files
 
@@ -160,6 +161,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     isLoading: isStatusesLoading,
     error: statusesError,
   } = useGetStatusesQuery();
+  const { data: apiEpics = { epics: [], total: 0 } } = useGetEpicsQuery();
 
   // Derived state merging API data
   const derivedState: AppState = {
@@ -208,6 +210,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
         avatar: "",
         role: "Admin",
       },
+      epics: apiEpics?.epics ?? [],
     },
   };
 

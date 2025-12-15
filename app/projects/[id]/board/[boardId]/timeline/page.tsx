@@ -19,6 +19,10 @@ import { TicketType, StatusCategory, CreateTicketRequest } from "@/hooks/types";
 import EditEpicDatesModal from "@/components/ticket/edit-epic-dates-modal";
 import TicketModalRTK from "@/components/ticket/ticket-modal-rtk";
 import EpicModal from "@/components/ticket/epic-modal";
+import {
+  useUpdateEpicMutation,
+  useDeleteEpicMutation,
+} from "@/hooks/apis/epics/mutations";
 
 interface TimelineFilters {
   types: TicketType[];
@@ -39,7 +43,6 @@ type TimelineView = "today" | "weeks" | "months" | "quarters";
 
 export default function TimelinePage({ params }: TimelinePageProps) {
   const { state, dispatch } = useAppState();
-
   const timelineFilters = useTimelineFilters() as TimelineFilters;
   const [selectedView, setSelectedView] = useState<TimelineView>("weeks");
   const [expandedEpics, setExpandedEpics] = useState<Set<string>>(new Set());
@@ -677,6 +680,8 @@ export default function TimelinePage({ params }: TimelinePageProps) {
 
   // Handle epic update
   const handleEpicUpdate = (updatedEpic: any) => {
+    // Persist to backend (patch allowed fields)
+    
     dispatch({
       type: "UPDATE_EPIC",
       payload: updatedEpic,
@@ -685,6 +690,7 @@ export default function TimelinePage({ params }: TimelinePageProps) {
 
   // Handle epic delete
   const handleEpicDelete = (epic: any) => {
+    // Persist deletion to backend
     dispatch({
       type: "DELETE_EPIC",
       payload: epic.id,
