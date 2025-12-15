@@ -61,6 +61,15 @@ export const ENDPOINTS = {
       return `/search?${params.toString()}`;
     },
   },
+  sprints: {
+    all: "/sprints",
+    create: "/sprints",
+    get: (id: string) => `/sprints/${id}`,
+    update: (id: string) => `/sprints/${id}`,
+    delete: (id: string) => `/sprints/${id}`,
+    start: (id: string) => `/sprints/${id}/start`,
+    complete: (id: string) => `/sprints/${id}/complete`,
+  },
   boards: {
     all: "/boards",
     create: "/boards",

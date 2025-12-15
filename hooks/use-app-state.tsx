@@ -50,6 +50,7 @@ import { useGetProjectsQuery } from "@/hooks/apis/projects/queries";
 import { useGetBoardsQuery } from "./apis/boards/queries";
 import { useGetStatusesQuery } from "./apis/statuses/queries";
 import { useGetEpicsQuery } from "@/hooks/apis/epics/queries";
+import { useGetSprintsQuery } from "./apis/sprints/queries";
 
 // Initial states are imported from separate files
 
@@ -162,6 +163,11 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     error: statusesError,
   } = useGetStatusesQuery();
   const { data: apiEpics = { epics: [], total: 0 } } = useGetEpicsQuery();
+  const {
+    data: apiSprints = { sprints: [], total: 0 },
+    isLoading: isSprintsLoading,
+    error: sprintsError,
+  } = useGetSprintsQuery();
 
   // Derived state merging API data
   const derivedState: AppState = {
@@ -172,18 +178,21 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
         ...state.uiState.loading,
         tickets: isTicketsLoading,
         projects: isProjectsLoading,
+        sprints: isSprintsLoading,
         global:
           isTicketsLoading ||
           isUsersLoading ||
           isTeamsLoading ||
           isProjectsLoading ||
           isBoardsLoading ||
-          isStatusesLoading,
+          isStatusesLoading ||
+          isSprintsLoading,
       },
       errors: {
         ...state.uiState.errors,
         tickets: ticketsError ? (ticketsError as Error).message : null,
         projects: projectsError ? (projectsError as Error).message : null,
+        sprints: sprintsError ? (sprintsError as Error).message : null,
         global:
           (ticketsError as Error)?.message ||
           (usersError as Error)?.message ||
@@ -191,6 +200,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
           (projectsError as Error)?.message ||
           (boardsError as Error)?.message ||
           (statusesError as Error)?.message ||
+          (sprintsError as Error)?.message ||
           null,
       },
     },
@@ -203,6 +213,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       projects: apiProjects?.projects ?? [],
       boards: apiBoards?.boards ?? [],
       statuses: apiStatuses?.statuses ?? state.jiraState.statuses ?? [],
+      sprints: apiSprints?.sprints ?? [],
       currentUser: apiUsers.users[0] || {
         id: "1234",
         name: "Dummy User",

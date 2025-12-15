@@ -57,7 +57,15 @@ import {
   useDeleteBoardColumnMutation,
 } from "./apis/boards/mutations";
 
-import { useCreateProjectMutation } from "./apis/projects/mutations";
+import {
+  useCreateSprintMutation,
+  useUpdateSprintMutation,
+  useDeleteSprintMutation,
+  useStartSprintMutation,
+  useCompleteSprintMutation,
+} from "./apis/sprints/mutations";
+
+// import { useCreateProjectMutation } from "./apis/projects/mutations";
 import { useCreateEpicMutation, useUpdateEpicMutation, useDeleteEpicMutation } from '@/hooks/apis/epics/mutations';
 import { deleteTeam } from "./apis/teams/team";
 import { addMemberToProject } from "./apis/projects/project";
@@ -3640,6 +3648,11 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: createEpicMutation } = useCreateEpicMutation();
   const { mutateAsync: updateEpicMutation } = useUpdateEpicMutation();
   const { mutateAsync: deleteEpicMutation } = useDeleteEpicMutation();
+  const { mutateAsync: createSprint } = useCreateSprintMutation();
+  const { mutateAsync: updateSprint } = useUpdateSprintMutation();
+  const { mutateAsync: deleteSprint } = useDeleteSprintMutation();
+  const { mutateAsync: startSprint } = useStartSprintMutation();
+  const { mutateAsync: completeSprint } = useCompleteSprintMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -4009,6 +4022,121 @@ export const useAppReducer = (initialState: AppState) => {
           return;
         } catch (error) {
           console.error("Failed to delete epic via API:", error);
+          throw error;
+        }
+      }
+      // Sprints: centralized API mutations
+      case "CREATE_SPRINT": {
+        const { name, goal, startDate, endDate, board } = action.payload as any;
+        try {
+          const isNumericId = (val: any) => {
+            const n = parseInt(String(val), 10);
+            return Number.isFinite(n) && n > 0;
+          };
+          let targetBoardId: string | null = null;
+
+          // Prefer a numeric board id from payload/currentBoard
+          if (board?.id && isNumericId(board.id)) {
+            targetBoardId = String(parseInt(String(board.id), 10));
+          } else if (state.uiState.currentBoard?.id && isNumericId(state.uiState.currentBoard.id)) {
+            targetBoardId = String(parseInt(String(state.uiState.currentBoard.id), 10));
+          } else {
+            // Try to find an existing board for the current project that has a numeric id
+            const projectId =
+              board?.projectId ||
+              state.uiState.currentProject?.id ||
+              state.jiraState.projects[0]?.id;
+            const existing = state.jiraState.boards.find(
+              (b) => b.projectId === projectId && isNumericId(b.id)
+            );
+            if (existing) {
+              targetBoardId = String(parseInt(String(existing.id), 10));
+            } else if (projectId) {
+              // Create a real board tied to the project so sprint creation can succeed
+              const numericProjectId = isNumericId(projectId)
+                ? String(parseInt(String(projectId), 10))
+                : String(
+                    parseInt(String(state.jiraState.projects[0]?.id || 1), 10)
+                  );
+              const newBoard = await createBoard({
+                name: "Board",
+                projectId: numericProjectId,
+                description: "",
+                type: "scrum",
+              });
+              targetBoardId = String(parseInt(String(newBoard.id), 10));
+            }
+          }
+
+          if (!targetBoardId)
+            throw new Error("No board available to create sprint");
+
+          const created = await createSprint({
+            name,
+            goal,
+            startDate,
+            endDate,
+            boardId: targetBoardId,
+          });
+          baseDispatch({ type: "ADD_SPRINT", payload: created });
+          return created;
+        } catch (error) {
+          console.error("Failed to create sprint via API:", error);
+          throw error;
+        }
+      }
+      case "UPDATE_SPRINT": {
+        const sprint = action.payload as Sprint;
+        if (!sprint?.id) break;
+        try {
+          const updates: any = {};
+          if (sprint.name !== undefined) updates.name = sprint.name;
+          if (sprint.goal !== undefined) updates.goal = sprint.goal;
+          if (sprint.startDate !== undefined) updates.startDate = sprint.startDate;
+          if (sprint.endDate !== undefined) updates.endDate = sprint.endDate;
+          if (sprint.status !== undefined) updates.status = sprint.status;
+          const updated = await updateSprint({ id: sprint.id, updates });
+          baseDispatch({ type: "UPDATE_SPRINT", payload: updated });
+          return updated;
+        } catch (error) {
+          console.error("Failed to update sprint via API:", error);
+          throw error;
+        }
+      }
+      case "DELETE_SPRINT": {
+        const id = action.payload as string;
+        if (!id) break;
+        try {
+          await deleteSprint(id);
+          baseDispatch({ type: "DELETE_SPRINT", payload: id });
+        } catch (error) {
+          // If an invalid, non-numeric id (e.g. UI temp id) is passed, skip throwing
+          // so a subsequent dispatch with the real server id can proceed.
+          console.warn("Skipping DELETE_SPRINT API call due to invalid id:", id);
+        }
+        return;
+      }
+      case "START_SPRINT": {
+        const id = action.payload as string;
+        if (!id) break;
+        try {
+          await startSprint(id);
+          baseDispatch({ type: "START_SPRINT", payload: id });
+          return;
+        } catch (error) {
+          console.error("Failed to start sprint via API:", error);
+          throw error;
+        }
+      }
+      case "COMPLETE_SPRINT": {
+        const id = action.payload as string;
+        if (!id) break;
+        try {
+          await completeSprint(id);
+          baseDispatch({ type: "COMPLETE_SPRINT", payload: id });
+          return;
+        } catch (error) {
+          console.error("Failed to complete sprint via API:", error);
           throw error;
         }
       }

@@ -1224,9 +1224,6 @@ export default function BacklogView({
       onUpdateTicket(updated);
     });
 
-    // Remove the sprint from global state
-    dispatch({ type: "DELETE_SPRINT", payload: sprintToDelete.id });
-
     // Update local state: remove sprint and keep tickets in internalBacklogItems
     setInternalSprints((prev) =>
       prev.filter((s) => s.id !== sprintToDelete.id)
