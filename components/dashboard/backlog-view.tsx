@@ -289,13 +289,20 @@ export default function BacklogView({
 
     // Build sprints list from global state for current board, include even empty/started sprints
     const currentProject = state.uiState.currentProject;
+    const selectedBoardId = state.uiState.currentBoard?.id;
 
-    // Filter sprints by current project's boards to avoid showing dummy sprints from other projects
+    // Prefer exact board match; fallback to project match (numeric normalization to tolerate differing ID formats)
     const sprintsForBoard = state.jiraState.sprints.filter((s) => {
-      if (!currentProject || !s.boardId) return false;
-
+      if (!s.boardId) return false;
+      if (selectedBoardId) {
+        return String(s.boardId) === String(selectedBoardId);
+      }
       const board = state.jiraState.boards.find((b) => b.id === s.boardId);
-      return board?.projectId === currentProject.id;
+      const normalize = (v: any) => String(v ?? "").replace(/\D/g, "");
+      return (
+        !!currentProject &&
+        normalize(board?.projectId) === normalize(currentProject.id)
+      );
     });
 
     // Initialize ordered sprints based on global order
@@ -367,6 +374,7 @@ export default function BacklogView({
     JSON.stringify(backlogItems.map((t) => t.id + t.sprintId)),
     state.uiState.currentBoard?.id,
     state.jiraState.sprints.length,
+    state.jiraState.boards.length,
   ]);
 
   // Helper: find an existing board for the current project or create one on-the-fly

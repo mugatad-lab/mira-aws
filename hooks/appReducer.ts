@@ -4064,6 +4064,8 @@ export const useAppReducer = (initialState: AppState) => {
                 description: "",
                 type: "scrum",
               });
+              // add new board to local state immediately so sprint appears without waiting for refetch
+              baseDispatch({ type: "ADD_BOARD", payload: newBoard as any });
               targetBoardId = String(parseInt(String(newBoard.id), 10));
             }
           }
