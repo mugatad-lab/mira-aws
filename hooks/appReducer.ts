@@ -3975,7 +3975,6 @@ export const useAppReducer = (initialState: AppState) => {
             reporterId,
           });
           // Update local state with server epic (preserves server ID)
-          baseDispatch({ type: "ADD_EPIC", payload: createdEpic });
           return createdEpic;
         } catch (error) {
           console.error("Failed to create epic via API:", error);
@@ -3996,7 +3995,6 @@ export const useAppReducer = (initialState: AppState) => {
 
           const updatedEpic = await updateEpicMutation({ id, updates });
           // Reflect server response in state
-          baseDispatch({ type: "UPDATE_EPIC", payload: updatedEpic });
           return updatedEpic;
         } catch (error) {
           console.error("Failed to update epic via API:", error);
@@ -4008,7 +4006,6 @@ export const useAppReducer = (initialState: AppState) => {
         try {
           await deleteEpicMutation(epicId);
           // Remove from local state after successful delete
-          baseDispatch({ type: "DELETE_EPIC", payload: epicId });
           return;
         } catch (error) {
           console.error("Failed to delete epic via API:", error);
