@@ -130,3 +130,86 @@ class ProjectMemberUpdateResponse(BaseModel):
     role: str
     updatedAt: datetime
 
+
+# Summary API Schemas
+class MetricCard(BaseModel):
+    """Metric card for summary dashboard."""
+    count: int
+    label: str
+    period: str  # e.g., "in the last 7 days", "in the next 7 days"
+
+
+class StatusCount(BaseModel):
+    """Status count for status overview."""
+    status: str
+    count: int
+
+
+class StatusOverview(BaseModel):
+    """Status overview for summary dashboard."""
+    total: int
+    statuses: List[StatusCount]
+
+
+class PriorityCount(BaseModel):
+    """Priority count for priority breakdown."""
+    priority: str
+    count: int
+
+
+class PriorityBreakdown(BaseModel):
+    """Priority breakdown for summary dashboard."""
+    priorities: List[PriorityCount]
+
+
+class WorkTypePercentage(BaseModel):
+    """Work type percentage for types of work."""
+    type: str
+    percentage: float
+
+
+class TypesOfWork(BaseModel):
+    """Types of work breakdown for summary dashboard."""
+    types: List[WorkTypePercentage]
+
+
+class TeamMemberWorkload(BaseModel):
+    """Team member workload for team workload."""
+    userId: int
+    name: str
+    email: Optional[str] = None
+    workloadPercentage: float
+
+
+class TeamWorkload(BaseModel):
+    """Team workload for summary dashboard."""
+    members: List[TeamMemberWorkload]
+
+
+class EpicProgressStatus(BaseModel):
+    """Epic progress status breakdown."""
+    status: str  # "done", "in-progress", "to-do"
+    percentage: float
+
+
+class EpicProgress(BaseModel):
+    """Epic progress for summary dashboard."""
+    epicId: int
+    name: str
+    statuses: List[EpicProgressStatus]
+
+
+class EpicProgressList(BaseModel):
+    """List of epic progress."""
+    epics: List[EpicProgress]
+
+
+class ProjectSummaryResponse(BaseModel):
+    """Response schema for project summary."""
+    metrics: List[MetricCard]
+    statusOverview: StatusOverview
+    priorityBreakdown: PriorityBreakdown
+    typesOfWork: TypesOfWork
+    teamWorkload: TeamWorkload
+    epicProgress: EpicProgressList
+

@@ -25,7 +25,9 @@ from app.models.user import User
 from app.models.organization import Organization
 from app.models.board import Board
 from app.models.ticket import Ticket
-from app.models.enums import ProjectStatus, UserRole, ProjectAccess
+from app.models.epic import Epic
+from app.models.enums import ProjectStatus, UserRole, ProjectAccess, TicketStatus, TicketType, Priority
+from datetime import datetime, timedelta
 from app.schemas.project import (
     ProjectCreate,
     ProjectUpdate,
@@ -39,6 +41,19 @@ from app.schemas.project import (
     UserSummary,
     ProjectMemberSummary,
     BoardSummary,
+    ProjectSummaryResponse,
+    MetricCard,
+    StatusOverview,
+    StatusCount,
+    PriorityBreakdown,
+    PriorityCount,
+    TypesOfWork,
+    WorkTypePercentage,
+    TeamWorkload,
+    TeamMemberWorkload,
+    EpicProgressList,
+    EpicProgress,
+    EpicProgressStatus,
 )
 
 router = APIRouter()
@@ -434,4 +449,224 @@ def update_project_member_role(
         name=user.display_name,
         role=member.role.value,
         updatedAt=member.joined_at
+    )
+
+
+@router.get("/projects/{project_id}/summary", response_model=ProjectSummaryResponse)
+def get_project_summary(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    """Get comprehensive project summary statistics.
+    
+    Returns:
+    - Top metrics (completed, updated, created, due soon) for 7-day periods
+    - Status overview with counts
+    - Priority breakdown
+    - Types of work percentages
+    - Team workload percentages
+    - Epic progress breakdown
+    """
+    # Verify project exists
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Get all tickets for this project
+    tickets = db.query(Ticket).filter(Ticket.project_id == project_id).all()
+    
+    # Calculate date ranges for 7-day periods
+    # Use timezone-naive datetime since SQLite stores naive datetimes
+    now = datetime.utcnow()
+    seven_days_ago = now - timedelta(days=7)
+    seven_days_ahead = now + timedelta(days=7)
+    
+    # 1. Top Metrics (7-day periods)
+    # Handle timezone-aware and timezone-naive datetimes
+    def is_after_cutoff(dt, cutoff):
+        if dt is None:
+            return False
+        # Remove timezone info for comparison if present
+        dt_naive = dt.replace(tzinfo=None) if dt.tzinfo else dt
+        cutoff_naive = cutoff.replace(tzinfo=None) if cutoff.tzinfo else cutoff
+        return dt_naive >= cutoff_naive
+    
+    completed_count = sum(1 for t in tickets if t.status == TicketStatus.DONE and is_after_cutoff(t.updated_at, seven_days_ago))
+    updated_count = sum(1 for t in tickets if is_after_cutoff(t.updated_at, seven_days_ago))
+    created_count = sum(1 for t in tickets if is_after_cutoff(t.created_at, seven_days_ago))
+    # Note: Tickets don't have due_date, so we'll use 0 for due soon
+    # In a real implementation, you might check epic due dates or other related fields
+    due_soon_count = 0  # Placeholder since tickets don't have due_date
+    
+    metrics = [
+        MetricCard(count=completed_count, label="Completed", period="in the last 7 days"),
+        MetricCard(count=updated_count, label="Updated", period="in the last 7 days"),
+        MetricCard(count=created_count, label="Created", period="in the last 7 days"),
+        MetricCard(count=due_soon_count, label="Due Soon", period="in the next 7 days"),
+    ]
+    
+    # 2. Status Overview
+    status_counts = {}
+    for ticket in tickets:
+        status = ticket.status.value
+        status_counts[status] = status_counts.get(status, 0) + 1
+    
+    # Map statuses to display names (matching the UI)
+    status_mapping = {
+        "backlog": "To Do",
+        "selected": "To Do",
+        "in-progress": "In Progress",
+        "in-review": "In Review",
+        "done": "Done",
+        "blocked": "Blocked",
+    }
+    
+    status_list = []
+    for status, count in status_counts.items():
+        display_name = status_mapping.get(status) or status.title()
+        status_list.append(StatusCount(status=display_name, count=count))
+    
+    # Add zero counts for statuses that don't exist
+    all_statuses = ["To Do", "In Progress", "Done", "Blocked", "In Review", "Testing", "Obsolete Testing", "Frontend Review"]
+    existing_statuses = {s.status for s in status_list}
+    for status_name in all_statuses:
+        if status_name not in existing_statuses:
+            status_list.append(StatusCount(status=status_name, count=0))
+    
+    status_overview = StatusOverview(
+        total=len(tickets),
+        statuses=status_list
+    )
+    
+    # 3. Priority Breakdown
+    priority_counts = {}
+    for ticket in tickets:
+        priority = ticket.priority.value
+        priority_counts[priority] = priority_counts.get(priority, 0) + 1
+    
+    # Map priorities to display names (matching the UI: Highest, High, Medium, Low, Lowest)
+    priority_mapping = {
+        "critical": "Highest",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+    }
+    
+    priority_list = []
+    for priority, count in priority_counts.items():
+        display_name = priority_mapping.get(priority) or priority.title()
+        priority_list.append(PriorityCount(priority=display_name, count=count))
+    
+    # Add zero counts for priorities that don't exist
+    all_priorities = ["Highest", "High", "Medium", "Low", "Lowest"]
+    existing_priorities = {p.priority for p in priority_list}
+    for priority_name in all_priorities:
+        if priority_name not in existing_priorities:
+            priority_list.append(PriorityCount(priority=priority_name, count=0))
+    
+    priority_breakdown = PriorityBreakdown(priorities=priority_list)
+    
+    # 4. Types of Work (percentages)
+    type_counts = {}
+    for ticket in tickets:
+        ticket_type = ticket.type.value
+        type_counts[ticket_type] = type_counts.get(ticket_type, 0) + 1
+    
+    total_tickets = len(tickets)
+    type_percentages = []
+    if total_tickets > 0:
+        for ticket_type, count in type_counts.items():
+            percentage = round((count / total_tickets) * 100, 1)
+            type_percentages.append(WorkTypePercentage(type=ticket_type.title(), percentage=percentage))
+    
+    # Add zero percentages for types that don't exist
+    all_types = ["Task", "Bug", "Story", "Epic", "Subtask", "Request", "Feature"]
+    existing_types = {t.type for t in type_percentages}
+    for type_name in all_types:
+        if type_name not in existing_types:
+            type_percentages.append(WorkTypePercentage(type=type_name, percentage=0.0))
+    
+    types_of_work = TypesOfWork(types=type_percentages)
+    
+    # 5. Team Workload
+    # Get all project members
+    project_members = db.query(ProjectMember).filter(ProjectMember.project_id == project_id).all()
+    
+    team_workload_list = []
+    for member in project_members:
+        user = db.query(User).filter(User.id == member.user_id).first()
+        if not user:
+            continue
+        
+        # Count tickets assigned to this user
+        assigned_tickets = db.query(Ticket).filter(
+            Ticket.project_id == project_id,
+            Ticket.assignee_id == user.id
+        ).count()
+        
+        # Calculate workload percentage (assigned tickets / total tickets)
+        workload_percentage = round((assigned_tickets / total_tickets * 100), 1) if total_tickets > 0 else 0.0
+        
+        team_workload_list.append(TeamMemberWorkload(
+            userId=user.id,
+            name=user.display_name,
+            email=user.email,
+            workloadPercentage=workload_percentage
+        ))
+    
+    # Sort by workload percentage descending
+    team_workload_list.sort(key=lambda x: x.workloadPercentage, reverse=True)
+    
+    team_workload = TeamWorkload(members=team_workload_list)
+    
+    # 6. Epic Progress
+    epics = db.query(Epic).filter(Epic.project_id == project_id).all()
+    epic_progress_list = []
+    
+    for epic in epics:
+        # Get all tickets for this epic
+        epic_tickets = [t for t in tickets if t.epic_id == epic.id]
+        
+        if not epic_tickets:
+            # If no tickets, show 100% "To do"
+            epic_progress_list.append(EpicProgress(
+                epicId=epic.id,
+                name=epic.name,
+                statuses=[
+                    EpicProgressStatus(status="done", percentage=0.0),
+                    EpicProgressStatus(status="in-progress", percentage=0.0),
+                    EpicProgressStatus(status="to-do", percentage=100.0),
+                ]
+            ))
+            continue
+        
+        # Count tickets by status
+        done_count = sum(1 for t in epic_tickets if t.status == TicketStatus.DONE)
+        in_progress_count = sum(1 for t in epic_tickets if t.status in [TicketStatus.IN_PROGRESS, TicketStatus.SELECTED])
+        to_do_count = sum(1 for t in epic_tickets if t.status == TicketStatus.BACKLOG)
+        
+        total_epic_tickets = len(epic_tickets)
+        done_pct = round((done_count / total_epic_tickets) * 100, 1) if total_epic_tickets > 0 else 0.0
+        in_progress_pct = round((in_progress_count / total_epic_tickets) * 100, 1) if total_epic_tickets > 0 else 0.0
+        to_do_pct = round((to_do_count / total_epic_tickets) * 100, 1) if total_epic_tickets > 0 else 0.0
+        
+        epic_progress_list.append(EpicProgress(
+            epicId=epic.id,
+            name=epic.name,
+            statuses=[
+                EpicProgressStatus(status="done", percentage=done_pct),
+                EpicProgressStatus(status="in-progress", percentage=in_progress_pct),
+                EpicProgressStatus(status="to-do", percentage=to_do_pct),
+            ]
+        ))
+    
+    epic_progress = EpicProgressList(epics=epic_progress_list)
+    
+    return ProjectSummaryResponse(
+        metrics=metrics,
+        statusOverview=status_overview,
+        priorityBreakdown=priority_breakdown,
+        typesOfWork=types_of_work,
+        teamWorkload=team_workload,
+        epicProgress=epic_progress
     )
