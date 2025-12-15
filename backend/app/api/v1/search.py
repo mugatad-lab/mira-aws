@@ -53,7 +53,7 @@ def search(
     
     # Determine which types to search
     search_types = set()
-    if  :
+    if ticket_only_filters_applied:
         # If ticket-only filters are applied, only search tickets
         search_types = {"ticket"}
     elif types:

@@ -11,14 +11,34 @@ export type {
 
 /**
  * Performs a search query across tickets, projects, users, teams, and epics.
- * @param params - Search parameters including query string, optional types filter, and limit
+ * @param params - Search parameters including query string, optional types filter, limit, and advanced filters
  * @returns A promise that resolves to the search response
  */
 export const search = async (params: SearchParams): Promise<SearchResponse> => {
-  const { query, types, limit } = params;
+  const {
+    query,
+    types,
+    limit,
+    projectIds,
+    updatedSince,
+    assigneeId,
+    reporterId,
+    status,
+    labelIds,
+  } = params;
 
   const { data } = await axiosInstance.get<SearchResponse>(
-    ENDPOINTS.search.query(query, types?.join(","), limit)
+    ENDPOINTS.search.query({
+      q: query,
+      types: types?.join(","),
+      limit,
+      projectIds: projectIds?.join(","),
+      updatedSince,
+      assigneeId,
+      reporterId,
+      status,
+      labelIds: labelIds?.join(","),
+    })
   );
 
   return data;

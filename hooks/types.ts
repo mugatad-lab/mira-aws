@@ -557,6 +557,18 @@ export interface SearchParams {
   query: string;
   types?: string[];
   limit?: number;
+  /** Comma-separated project IDs to filter entities within specific projects */
+  projectIds?: number[];
+  /** Epoch timestamp - return entities updated after this time */
+  updatedSince?: number;
+  /** Filter tickets by assignee (ticket-only filter) */
+  assigneeId?: number;
+  /** Filter tickets by reporter (ticket-only filter) */
+  reporterId?: number;
+  /** Filter tickets by status value (ticket-only filter) */
+  status?: string;
+  /** Label IDs to filter tickets (ticket-only filter) */
+  labelIds?: number[];
 }
 
 // Request/Response Types - Only keeping the ones that are actually used
