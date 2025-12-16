@@ -12,7 +12,7 @@ from app.models.user import User
 from app.models.team import Team
 from app.models.epic import Epic
 from app.models.ticket_label import TicketLabel
-from app.models.enums import TicketStatus
+# TicketStatus enum removed - using plain strings now
 from app.schemas.search import SearchResponse, SearchResultItem
 
 router = APIRouter()
@@ -104,11 +104,7 @@ def search(
         
         # Apply status filter
         if status:
-            try:
-                status_enum = TicketStatus(status)
-                ticket_query = ticket_query.filter(Ticket.status == status_enum)
-            except ValueError:
-                pass  # Invalid status value, skip filter
+            ticket_query = ticket_query.filter(Ticket.status == status)
         
         # Apply label_ids filter
         if parsed_label_ids:

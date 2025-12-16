@@ -5,7 +5,7 @@ from sqlalchemy import String, Integer, Text, ForeignKey, Float, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from app.models.mixins import TimestampMixin
-from app.models.enums import TicketStatus, TicketType, Priority
+from app.models.enums import TicketType, Priority
 
 if TYPE_CHECKING:
     from app.models.project import Project
@@ -37,7 +37,7 @@ class Ticket(Base, TimestampMixin):
     summary: Mapped[str] = mapped_column(String(500), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     
-    status: Mapped[TicketStatus] = mapped_column(Enum(TicketStatus), default=TicketStatus.BACKLOG, nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(50), default="backlog", nullable=False, index=True)
     type: Mapped[TicketType] = mapped_column(Enum(TicketType), default=TicketType.TASK, nullable=False)
     priority: Mapped[Priority] = mapped_column(Enum(Priority), default=Priority.MEDIUM, nullable=False)
     

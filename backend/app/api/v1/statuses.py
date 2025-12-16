@@ -6,7 +6,6 @@ from typing import Optional, List, cast
 
 from app.database import get_db
 from app.models.status import Status
-from app.models.enums import TicketStatus
 from app.schemas.status import (
     StatusCreate,
     StatusUpdate,
@@ -19,7 +18,7 @@ router = APIRouter()
 
 @router.get("/statuses", response_model=StatusListResponse)
 def list_statuses(
-    category: Optional[TicketStatus] = Query(None, description="Filter by status category"),
+    category: Optional[str] = Query(None, description="Filter by status category"),
     q: Optional[str] = Query(None, description="Search query"),
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),

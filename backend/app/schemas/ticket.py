@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict, computed_field, model_validator
 from typing import Optional, List
 from datetime import datetime
-from app.models.enums import TicketStatus, TicketType, Priority
+from app.models.enums import TicketType, Priority
 
 
 class TicketBase(BaseModel):
@@ -23,7 +23,7 @@ class TicketCreate(TicketBase):
     sprint_id: Optional[int] = None
     reporter_id: int
     assignee_id: Optional[int] = None
-    status: TicketStatus = TicketStatus.BACKLOG
+    status: str = "backlog"
     story_points: Optional[float] = None
     rank: Optional[str] = None
 
@@ -35,7 +35,7 @@ class TicketUpdate(BaseModel):
     description: Optional[str] = None
     type: Optional[TicketType] = None
     priority: Optional[Priority] = None
-    status: Optional[TicketStatus] = None
+    status: Optional[str] = None
     assignee_id: Optional[int] = None
     board_id: Optional[int] = None
     sprint_id: Optional[int] = None
@@ -51,7 +51,7 @@ class TicketRead(TicketBase):
     board_id: Optional[int] = None
     sprint_id: Optional[int] = None
     sequence_num: int
-    status: TicketStatus
+    status: str
     reporter_id: int
     assignee_id: Optional[int] = None
     story_points: Optional[float] = None

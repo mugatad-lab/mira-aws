@@ -7,7 +7,6 @@ from typing import Optional, List, cast
 from app.database import get_db
 from app.models.ticket import Ticket
 from app.models.project import Project
-from app.models.enums import TicketStatus
 from app.schemas.ticket import (
     TicketCreate,
     TicketUpdate,
@@ -25,7 +24,7 @@ def list_tickets(
     project_id: Optional[int] = Query(None, alias="projectId", description="Filter by project ID"),
     board_id: Optional[int] = Query(None, alias="boardId", description="Filter by board ID"),
     sprint_id: Optional[int] = Query(None, alias="sprintId", description="Filter by sprint ID"),
-    status: Optional[TicketStatus] = Query(None, description="Filter by status"),
+    status: Optional[str] = Query(None, description="Filter by status"),
     assignee_id: Optional[int] = Query(None, alias="assigneeId", description="Filter by assignee ID"),
     q: Optional[str] = Query(None, description="Search query"),
     skip: int = Query(0, ge=0),
