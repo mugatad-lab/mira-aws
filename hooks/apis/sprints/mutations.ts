@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { getQueryClient } from "@/lib/query-client";
 import { sprintKeys } from "./keys";
+import { boardKeys } from "../boards/keys";
 import {
   createSprint,
   CreateSprintRequest,
@@ -18,6 +19,17 @@ const refetchAllSprintQueries = async (
 ) => {
   // Use refetchQueries to force immediate refetch and UI update
   await queryClient.refetchQueries({ queryKey: sprintKeys.all });
+};
+
+// Helper to refetch sprint and board queries (boards have activeSprints)
+const refetchSprintAndBoardQueries = async (
+  queryClient: ReturnType<typeof getQueryClient>
+) => {
+  // Refetch both sprints and boards since board.activeSprints changes
+  await Promise.all([
+    queryClient.refetchQueries({ queryKey: sprintKeys.all }),
+    queryClient.refetchQueries({ queryKey: boardKeys.all }),
+  ]);
 };
 
 export const useCreateSprintMutation = () => {
@@ -61,7 +73,8 @@ export const useStartSprintMutation = () => {
     mutationFn: (id) => startSprint(id),
     onSuccess: async (_data, id) => {
       queryClient.invalidateQueries({ queryKey: sprintKeys.get(id) });
-      await refetchAllSprintQueries(queryClient);
+      // Refetch both sprints and boards since board.activeSprints changes when sprint starts
+      await refetchSprintAndBoardQueries(queryClient);
     },
   });
 };
@@ -72,7 +85,8 @@ export const useCompleteSprintMutation = () => {
     mutationFn: (id) => completeSprint(id),
     onSuccess: async (_data, id) => {
       queryClient.invalidateQueries({ queryKey: sprintKeys.get(id) });
-      await refetchAllSprintQueries(queryClient);
+      // Refetch both sprints and boards since board.activeSprints changes when sprint completes
+      await refetchSprintAndBoardQueries(queryClient);
     },
   });
 };

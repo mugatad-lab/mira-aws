@@ -193,8 +193,17 @@ def start_sprint(sprint_id: int, db: Session = Depends(get_db)):
     if not sprint:
         raise HTTPException(status_code=404, detail="Sprint not found")
     
-    if sprint.status != SprintStatus.PLANNED:
-        raise HTTPException(status_code=400, detail="Sprint must be in planned status to start")
+    # If already active, just return the current sprint (idempotent behavior)
+    if sprint.status == SprintStatus.ACTIVE:
+        return get_sprint(sprint.id, db)
+    
+    # Only planned sprints can be started
+    if sprint.status not in [SprintStatus.PLANNED]:
+        current_status = sprint.status.value if hasattr(sprint.status, 'value') else str(sprint.status)
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Sprint cannot be started. Current status is '{current_status}'. Only sprints in 'planned' status can be started."
+        )
     
     sprint.status = SprintStatus.ACTIVE
     sprint.start_date = datetime.utcnow()
@@ -213,8 +222,17 @@ def complete_sprint(sprint_id: int, db: Session = Depends(get_db)):
     if not sprint:
         raise HTTPException(status_code=404, detail="Sprint not found")
     
+    # If already completed, just return the current sprint (idempotent behavior)
+    if sprint.status == SprintStatus.COMPLETED:
+        return get_sprint(sprint.id, db)
+    
+    # Only active sprints can be completed
     if sprint.status != SprintStatus.ACTIVE:
-        raise HTTPException(status_code=400, detail="Sprint must be active to complete")
+        current_status = sprint.status.value if hasattr(sprint.status, 'value') else str(sprint.status)
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Sprint cannot be completed. Current status is '{current_status}'. Only sprints in 'active' status can be completed."
+        )
     
     sprint.status = SprintStatus.COMPLETED
     sprint.completed_at = datetime.utcnow()
@@ -284,3 +302,21 @@ def remove_ticket_from_sprint(
     ticket.sprint_id = None
     db.commit()
     return None
+
+
+@router.post("/sprints/{sprint_id}/reset", response_model=SprintRead)
+def reset_sprint(sprint_id: int, db: Session = Depends(get_db)):
+    """Reset a sprint back to planned status (for testing/development)."""
+    sprint = db.query(Sprint).filter(Sprint.id == sprint_id).first()
+    if not sprint:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    
+    # Reset sprint to planned status
+    sprint.status = SprintStatus.PLANNED
+    sprint.start_date = None
+    sprint.completed_at = None
+    
+    db.commit()
+    db.refresh(sprint)
+    
+    return get_sprint(sprint.id, db)
