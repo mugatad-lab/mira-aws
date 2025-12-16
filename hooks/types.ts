@@ -16,7 +16,7 @@ export interface AccessCheckResult {
 
 // Enums with better organization
 export enum TicketPriority {
-  Highest = "highest",
+  Critical = "critical",
   High = "high",
   Medium = "medium",
   Low = "low",
@@ -431,6 +431,7 @@ export interface Ticket extends BaseEntity {
   subtasks?: string[];
   teams?: string[];
   storyPoints?: number;
+  story_points?: number;
   dueDate?: Timestamp;
   startDate?: Timestamp;
   boardId: string;
@@ -642,6 +643,17 @@ export interface UpdateBoardColumnRequest {
   color?: string;
   order?: number;
   isDefault?: boolean;
+}
+
+export interface CreateCommentRequest {
+  content: string;
+  parentId?: string | null;
+  author_id: string;
+}
+
+export interface UpdateCommentRequest {
+  content: string;
+  edited_by_id: string
 }
 
 // App State Types
@@ -1007,10 +1019,8 @@ export type AppAction =
   | {
       type: "CREATE_COMMENT";
       payload: {
-        content: string;
-        author: User;
-        ticket: Ticket | Epic;
-        parent?: Comment;
+        ticket_id: string;
+        comment: CreateCommentRequest;
       };
     }
   | {

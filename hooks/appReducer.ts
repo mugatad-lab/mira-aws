@@ -31,6 +31,8 @@ import * as React from "react";
 import {
   useAssignTicketToEpicMutation,
   useCreateTicketMutation,
+  useUpdateTicketMutation,
+  useDeleteTicketMutation,
 } from "./apis/tickets/mutations";
 import {
   useAddMemberToTeamMutation,
@@ -74,11 +76,12 @@ import {
   useUpdateEpicMutation,
   useDeleteEpicMutation,
 } from "@/hooks/apis/epics/mutations";
-import { deleteTeam } from "./apis/teams/team";
-import { addMemberToProject } from "./apis/projects/project";
-import { getQueryClient } from "@/lib/query-client";
-import { projectKeys } from "./apis/projects/keys";
-// import { createTicket } from "./apis/tickets/ticket";
+import {
+  useCreateCommentMutation,
+  useUpdateCommentMutation,
+  useDeleteCommentMutation,
+  useSoftDeleteCommentMutation,
+} from "@/hooks/apis/comments/mutations";
 
 // Initial states are imported from separate files
 
@@ -828,210 +831,6 @@ const reducer = (state: AppState, action: AppAction): AppState => {
           tickets: [...state.jiraState.tickets, action.payload],
         },
       };
-
-    case "UPDATE_TICKET":
-      const updatedTicket = action.payload;
-      const originalTicket = state.jiraState.tickets.find(
-        (t) => t.id === updatedTicket.id
-      );
-
-      let updatedTickets = state.jiraState.tickets.map((ticket) =>
-        ticket.id === updatedTicket.id
-          ? updateTicketWithAttachments(ticket, updatedTicket)
-          : ticket
-      );
-
-      // Handle subtask parent changes - ensure subtasks can only have one parent
-      if (originalTicket && updatedTicket.type === TicketType.Subtask) {
-        const oldParentId = originalTicket.parentId;
-        const newParentId = updatedTicket.parentId;
-
-        // If parent changed, remove subtask from old parent's subtasks array
-        if (oldParentId && oldParentId !== newParentId) {
-          updatedTickets = updatedTickets.map((ticket) =>
-            ticket.id === oldParentId
-              ? {
-                  ...ticket,
-                  subtasks: (ticket.subtasks || []).filter(
-                    (subtaskId) => subtaskId !== updatedTicket.id
-                  ),
-                  updatedAt: new Date().toISOString(),
-                }
-              : ticket
-          );
-        }
-
-        // If there's a new parent, add subtask to new parent's subtasks array
-        if (newParentId && newParentId !== oldParentId) {
-          updatedTickets = updatedTickets.map((ticket) =>
-            ticket.id === newParentId
-              ? {
-                  ...ticket,
-                  subtasks: [...(ticket.subtasks || []), updatedTicket.id],
-                  updatedAt: new Date().toISOString(),
-                }
-              : ticket
-          );
-        }
-      }
-
-      console.log("🔍 Updated Ticket:", updatedTickets);
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          tickets: updatedTickets,
-        },
-      };
-
-    case "DELETE_TICKET": {
-      const ticketToDelete = state.jiraState.tickets.find(
-        (t) => t.id === action.payload
-      );
-      let updatedTickets = state.jiraState.tickets.filter(
-        (ticket) => ticket.id !== action.payload
-      );
-
-      // If deleting a subtask, remove it from parent's subtasks array
-      if (
-        ticketToDelete?.parentId &&
-        ticketToDelete.type === TicketType.Subtask
-      ) {
-        updatedTickets = updatedTickets.map((ticket) =>
-          ticket.id === ticketToDelete.parentId
-            ? {
-                ...ticket,
-                subtasks: (ticket.subtasks || []).filter(
-                  (subtask) => subtask !== action.payload
-                ),
-                updatedAt: new Date().toISOString(),
-              }
-            : ticket
-        );
-      }
-
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          tickets: updatedTickets,
-        },
-      };
-    }
-    case "CREATE_TICKET": {
-      const finalStatus = action.payload.status || StatusCategory.Todo;
-      // Mutation handled in useAppReducer hook
-
-      // Generate project-specific ticket ID
-      const projectTickets = state.jiraState.tickets.filter(
-        (t) => t.projectId === action.payload.projectId
-      );
-
-      const {
-        title,
-        description,
-        type,
-        priority,
-        assignee,
-        reporter,
-        projectId,
-        boardId,
-        sprintId,
-        status,
-        storyPoints,
-        dueDate,
-        startDate,
-        labels,
-        parentId,
-      } = action.payload;
-
-      const newTicket: Ticket = {
-        id: `TICKET-${projectTickets.length + 1}`,
-        title,
-        description: description || "", // Default to empty string if not provided
-        type,
-        status: status || StatusCategory.Todo,
-        priority,
-        assignee,
-        reporter: reporter ||
-          state.jiraState.users[0] || {
-            id: "USER-1",
-            name: "Default User",
-            email: "default@example.com",
-            avatar: "",
-            initials: "DU",
-            role: UserRole.Member,
-            isActive: true,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        labels,
-        parentId,
-        subtasks: [],
-        teams: [],
-        storyPoints,
-        dueDate,
-        startDate,
-        boardId,
-        sprintId,
-        projectId,
-        timeSpent: 0,
-        timeEstimate: 0,
-        isArchived: false,
-        attachments: [],
-        linkedWorkItems: undefined,
-        restrictsTo: [],
-        color: undefined,
-        comments: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      const newHistoryItem: HistoryItem = {
-        id: `HIST-${state.jiraState.history.length + 1}`,
-        author:
-          (newTicket.reporter as any) ||
-          (newTicket.assignee as any) ||
-          state.jiraState.users[0],
-        action: HistoryAction.CREATE,
-        field: undefined,
-        oldValue: undefined,
-        newValue: undefined,
-        ticket: newTicket,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      // Update parent ticket's subtasks array if this is a subtask
-      let updatedTickets = [...state.jiraState.tickets, newTicket];
-      if (action.payload.parentId && newTicket.type === TicketType.Subtask) {
-        updatedTickets = updatedTickets.map((ticket) =>
-          ticket.id === action.payload.parentId
-            ? {
-                ...ticket,
-                subtasks: [...(ticket.subtasks || []), newTicket.id],
-                updatedAt: new Date().toISOString(),
-              }
-            : ticket
-        );
-      }
-
-      const newState = {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          tickets: updatedTickets,
-          history: [...state.jiraState.history, newHistoryItem],
-        },
-      };
-
-      console.log(
-        "📊 New state has",
-        newState.jiraState.tickets.length,
-        "tickets total"
-      );
-
-      return newState;
-    }
     case "MOVE_TICKET_TO_SPRINT": {
       const sprint = state.jiraState.sprints.find(
         (s) => s.id === action.payload.sprintId
@@ -1392,133 +1191,7 @@ const reducer = (state: AppState, action: AppAction): AppState => {
         },
       };
     }
-    case "CREATE_COMMENT": {
-      const newComment: Comment = {
-        id: `COM-${state.jiraState.comments.length + 1}`,
-        author: action.payload.author,
-        content: action.payload.content,
-        parent: action.payload.parent,
-        ticketId: action.payload.ticket.id,
-        isEdited: false,
-        isDeleted: false,
-        attachments: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          comments: [...state.jiraState.comments, newComment],
-          tickets: state.jiraState.tickets.map((ticket) =>
-            ticket.id === action.payload.ticket.id
-              ? {
-                  ...ticket,
-                  comments: ticket.comments
-                    ? [...ticket.comments, newComment]
-                    : [newComment],
-                }
-              : ticket
-          ),
-        },
-      };
-    }
-    case "EDIT_COMMENT": {
-      const updatedComment = state.jiraState.comments.find(
-        (comment) => comment.id === action.payload.commentId
-      );
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          comments: state.jiraState.comments.map((comment) =>
-            comment.id === action.payload.commentId
-              ? {
-                  ...comment,
-                  content: action.payload.content,
-                  editedBy: action.payload.editedBy,
-                  editedAt: new Date().toISOString(),
-                  isEdited: true,
-                  updatedAt: new Date().toISOString(),
-                }
-              : comment
-          ),
-          tickets: updatedComment
-            ? state.jiraState.tickets.map((ticket) =>
-                ticket.id === updatedComment.ticketId
-                  ? {
-                      ...ticket,
-                      comments: ticket.comments?.map((comment) =>
-                        comment.id === action.payload.commentId
-                          ? {
-                              ...comment,
-                              content: action.payload.content,
-                              editedBy: action.payload.editedBy,
-                              editedAt: new Date().toISOString(),
-                              isEdited: true,
-                              updatedAt: new Date().toISOString(),
-                            }
-                          : comment
-                      ),
-                    }
-                  : ticket
-              )
-            : state.jiraState.tickets,
-        },
-      };
-    }
-    case "SOFT_DELETE_COMMENT": {
-      const commentToSoftDelete = state.jiraState.comments.find(
-        (comment) => comment.id === action.payload
-      );
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          comments: state.jiraState.comments.map((comment) =>
-            comment.id === action.payload
-              ? {
-                  ...comment,
-                  isDeleted: true,
-                  updatedAt: new Date().toISOString(),
-                }
-              : comment
-          ),
-          tickets: commentToSoftDelete
-            ? state.jiraState.tickets.map((ticket) =>
-                ticket.id === commentToSoftDelete.ticketId
-                  ? {
-                      ...ticket,
-                      comments: ticket.comments?.map((comment) =>
-                        comment.id === action.payload
-                          ? {
-                              ...comment,
-                              isDeleted: true,
-                              updatedAt: new Date().toISOString(),
-                            }
-                          : comment
-                      ),
-                    }
-                  : ticket
-              )
-            : state.jiraState.tickets,
-        },
-      };
-    }
-    case "DELETE_COMMENTS_BY_TICKET": {
-      return {
-        ...state,
-        jiraState: {
-          ...state.jiraState,
-          comments: state.jiraState.comments.filter(
-            (comment) => comment.ticketId !== action.payload
-          ),
-          tickets: state.jiraState.tickets.map((ticket) =>
-            ticket.id === action.payload ? { ...ticket, comments: [] } : ticket
-          ),
-        },
-      };
-    }
+ 
 
     // Jira Actions - Projects
     case "SET_PROJECTS":
@@ -3395,53 +3068,6 @@ const reducer = (state: AppState, action: AppAction): AppState => {
           epics: [...(state.jiraState.epics || []), action.payload],
         },
       };
-    // case "UPDATE_EPIC":
-    //   return {
-    //     ...state,
-    //     jiraState: {
-    //       ...state.jiraState,
-    //       epics: (state.jiraState.epics || []).map((epic) =>
-    //         epic.id === action.payload.id ? action.payload : epic
-    //       ),
-    //     },
-    //   };
-    // case "DELETE_EPIC":
-    //   return {
-    //     ...state,
-    //     jiraState: {
-    //       ...state.jiraState,
-    //       epics: (state.jiraState.epics || []).filter(
-    //         (epic) => epic.id !== action.payload
-    //       ),
-    //       // Also remove epic association from all tickets
-    //       tickets: state.jiraState.tickets.map((ticket) =>
-    //         ticket.epicId === action.payload
-    //           ? {
-    //               ...ticket,
-    //               epic: undefined,
-    //               updatedAt: new Date().toISOString(),
-    //             }
-    //           : ticket
-    //       ),
-    //     },
-    //   };
-    // case "CREATE_EPIC": {
-    //   const newEpic: Epic = {
-    //     id: `EPC-${(state.jiraState.epics?.length || 0) + 1}`,
-    //     name: action.payload.name,
-    //     projectId: action.payload.projectId,
-    //     createdAt: new Date().toISOString(),
-    //     updatedAt: new Date().toISOString(),
-    //     tickets: [],
-    //   };
-    //   return {
-    //     ...state,
-    //     jiraState: {
-    //       ...state.jiraState,
-    //       epics: [...(state.jiraState.epics || []), newEpic],
-    //     },
-    //   };
-    // }
     case "ASSIGN_TICKET_TO_EPIC":
       return {
         ...state,
@@ -3661,6 +3287,12 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: startSprint } = useStartSprintMutation();
   const { mutateAsync: completeSprint } = useCompleteSprintMutation();
   const { mutateAsync: assignTicketToEpic } = useAssignTicketToEpicMutation();
+  const { mutateAsync: updateTicket } = useUpdateTicketMutation();
+  const { mutateAsync: deleteTicket } = useDeleteTicketMutation();
+  const { mutateAsync: createComment } = useCreateCommentMutation();
+  const { mutateAsync: updateComment } = useUpdateCommentMutation();
+  const { mutateAsync: deleteComment } = useDeleteCommentMutation();
+  const { mutateAsync: softDeleteComment } = useSoftDeleteCommentMutation();
 
   const dispatch = async (action: AppAction) => {
     switch (action.type) {
@@ -3743,6 +3375,24 @@ export const useAppReducer = (initialState: AppState) => {
          */
         return createdTicket; // Return the created ticket with its server-generated ID
       }
+      case "CHANGE_TICKET_STATUS": {
+        await updateTicket({
+          id: action.payload.ticketId,
+          updates: { status: action.payload.status },
+        });
+        break;
+      }
+      case "UPDATE_TICKET": {
+        await updateTicket({
+          id: action.payload.id,
+          updates: action.payload,
+        });
+        break;
+      }
+      case "DELETE_TICKET": {
+        await deleteTicket(action.payload);
+        break;
+      }
       case "ASSIGN_TICKET_TO_EPIC": {
         await assignTicketToEpic({
           id: action.payload.ticketId,
@@ -3787,6 +3437,43 @@ export const useAppReducer = (initialState: AppState) => {
             isActive: action.payload.isActive,
           },
         });
+        break;
+
+      // Comments
+      case "CREATE_COMMENT":
+        await createComment({
+          ticket_id: action.payload.ticket_id,
+          comment: {
+            content: action.payload.comment.content,
+            parentId: action.payload.comment.parentId,
+            author_id: action.payload.comment.author_id,
+          },
+        });
+        break;
+      case "EDIT_COMMENT":
+        await updateComment({
+          id: action.payload.commentId,
+          updates: {
+            content: action.payload.content,
+            edited_by_id: action.payload.editedBy.id,
+          },
+        });
+        break;
+      case "DELETE_COMMENT": {
+        const commentId = action.payload;
+        const comment = state.jiraState.comments.find(
+          (c) => c.id === commentId
+        );
+        if (comment) {
+          await deleteComment({
+            commentId,
+            ticketId: comment.ticketId,
+          });
+        }
+        break;
+      }
+      case "SOFT_DELETE_COMMENT":
+        await softDeleteComment(action.payload);
         break;
       case "DELETE_USER":
         await deleteUser(action.payload);
@@ -4086,45 +3773,6 @@ export const useAppReducer = (initialState: AppState) => {
           };
           let targetBoardId: string | null = null;
           targetBoardId = String(parseInt(String(board.id), 10));
-          // // Prefer a numeric board id from payload/currentBoard
-          // if (board?.id && isNumericId(board.id)) {
-          //   targetBoardId = String(parseInt(String(board.id), 10));
-          // } else if (
-          //   state.uiState.currentBoard?.id &&
-          //   isNumericId(state.uiState.currentBoard.id)
-          // ) {
-          //   targetBoardId = String(
-          //     parseInt(String(state.uiState.currentBoard.id), 10)
-          //   );
-          // } else {
-          //   // Try to find an existing board for the current project that has a numeric id
-          //   const projectId =
-          //     board?.projectId ||
-          //     state.uiState.currentProject?.id ||
-          //     state.jiraState.projects[0]?.id;
-          //   const existing = state.jiraState.boards.find(
-          //     (b) => b.projectId === projectId && isNumericId(b.id)
-          //   );
-          //   if (existing) {
-          //     targetBoardId = String(parseInt(String(existing.id), 10));
-          //   } else if (projectId) {
-          //     // Create a real board tied to the project so sprint creation can succeed
-          //     const numericProjectId = isNumericId(projectId)
-          //       ? String(parseInt(String(projectId), 10))
-          //       : String(
-          //           parseInt(String(state.jiraState.projects[0]?.id || 1), 10)
-          //         );
-          //     const newBoard = await createBoard({
-          //       name: "Board",
-          //       projectId: numericProjectId,
-          //       description: "",
-          //       type: "scrum",
-          //     });
-          //     // add new board to local state immediately so sprint appears without waiting for refetch
-
-          //     targetBoardId = String(parseInt(String(newBoard.id), 10));
-          //   }
-          // }
 
           if (!targetBoardId)
             throw new Error("No board available to create sprint");

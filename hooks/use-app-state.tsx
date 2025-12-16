@@ -51,6 +51,7 @@ import { useGetBoardsQuery } from "./apis/boards/queries";
 import { useGetStatusesQuery } from "./apis/statuses/queries";
 import { useGetEpicsQuery } from "@/hooks/apis/epics/queries";
 import { useGetSprintsQuery } from "./apis/sprints/queries";
+import { useGetCommentsQuery } from "@/hooks/apis/comments/queries";
 
 // Initial states are imported from separate files
 
@@ -169,6 +170,9 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     error: sprintsError,
   } = useGetSprintsQuery();
 
+  const selectedTicketId = state.uiState.selectedTicket?.id;
+  const { data: apiComments = { comments: [], total: 0 } } = useGetCommentsQuery(selectedTicketId ?? "");
+
   // Derived state merging API data
   const derivedState: AppState = {
     ...state,
@@ -201,6 +205,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
           (boardsError as Error)?.message ||
           (statusesError as Error)?.message ||
           (sprintsError as Error)?.message ||
+          (boardsError as Error)?.message || // Added duplicate check if needed, but keeping safe
           null,
       },
     },
@@ -224,6 +229,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
         role: "Admin",
       },
       epics: apiEpics?.epics ?? [],
+      comments: apiComments?.comments ?? [],
     },
   };
 

@@ -1,43 +1,48 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import CommentInput from "./comment-input"
-import CommentDisplay from "./comment-display"
-
-interface Comment {
-  id: string
-  userInitials: string
-  userName: string
-  timestamp: string
-  content: string
-}
+import CommentInput from "./comment-input";
+import CommentDisplay from "./comment-display";
+import { useAppState } from "@/hooks/use-app-state";
 
 export default function CommentSection() {
-  const [comments, setComments] = useState<Comment[]>([])
+  const { state, dispatch } = useAppState();
+  const { comments, currentUser } = state.jiraState;
+  const { selectedTicket } = state.uiState;
 
+  console.log(P);
   const handleSaveComment = (content: string) => {
-    const newComment: Comment = {
-      id: Date.now().toString(),
-      userInitials: "AB",
-      userName: "Andre Boothe",
-      timestamp: "now",
-      content: content,
-    }
+    if (!selectedTicket || !currentUser) return;
 
-    setComments((prevComments) => [newComment, ...prevComments])
-  }
+    dispatch({
+      type: "CREATE_COMMENT",
+      payload: {
+        ticket_id: selectedTicket.id,
+        comment: {
+          content,
+          author_id: currentUser.id,
+        },
+      },
+    });
+  };
 
   const handleDeleteComment = (commentId: string) => {
-    setComments((prevComments) => prevComments.filter((comment) => comment.id !== commentId))
-  }
+    dispatch({
+      type: "DELETE_COMMENT",
+      payload: commentId,
+    });
+  };
 
   const handleEditComment = (commentId: string, newContent: string) => {
-    setComments((prevComments) =>
-      prevComments.map((comment) =>
-        comment.id === commentId ? { ...comment, content: newContent, timestamp: "edited" } : comment,
-      ),
-    )
-  }
+    if (!currentUser) return;
+    dispatch({
+      type: "EDIT_COMMENT",
+      payload: {
+        commentId,
+        content: newContent,
+        editedBy: currentUser,
+      },
+    });
+  };
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-4">
@@ -49,9 +54,9 @@ export default function CommentSection() {
         {comments.map((comment) => (
           <CommentDisplay
             key={comment.id}
-            userInitials={comment.userInitials}
-            userName={comment.userName}
-            timestamp={comment.timestamp}
+            userInitials={comment.author.initials}
+            userName={comment.author.name}
+            timestamp={new Date(comment.createdAt).toLocaleString()}
             content={comment.content}
             onDelete={() => handleDeleteComment(comment.id)}
             onEdit={(newContent) => handleEditComment(comment.id, newContent)}
@@ -66,5 +71,5 @@ export default function CommentSection() {
         </div>
       )}
     </div>
-  )
+  );
 }
