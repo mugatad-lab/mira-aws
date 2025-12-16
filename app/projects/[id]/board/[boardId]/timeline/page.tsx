@@ -497,7 +497,7 @@ export default function TimelinePage({ params }: TimelinePageProps) {
         },
       })) as any; // Type cast since dispatch can return different types
 
-      console.log("Ticket created successfully:", createdTicket);
+console.log({epic})
 
       // Assign the newly created ticket to the epic
       if (createdTicket && createdTicket.id) {

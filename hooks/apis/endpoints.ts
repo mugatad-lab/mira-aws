@@ -97,4 +97,11 @@ export const ENDPOINTS = {
     update: (id: string | number) => `/epics/${id}`,
     delete: (id: string | number) => `/epics/${id}`,
   },
+  comments: {
+    list: `/comments`,
+    create: `/comments`,
+    update: (id: string) => `/comments/${id}`,
+    delete: (id: string) => `/comments/${id}`,
+    softDelete: (id: string) => `/comments/${id}`,
+  },
 };

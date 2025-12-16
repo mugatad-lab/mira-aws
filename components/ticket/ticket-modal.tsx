@@ -69,14 +69,14 @@ export default function TicketModal({
 }: TicketModalProps) {
   const [activeTab, setActiveTab] = useState("Comments");
   const [comment, setComment] = useState("");
-  
 
   // DataContext hooks for data fetching
   const { state, dispatch } = useAppState();
   const showTimeTrackingModal = state.uiState.modals.timeTracking;
-  
+
   // Filter data for current ticket
-  const comments = state.jiraState.comments.filter(c => c.ticketId === ticket?.id) || [];
+  const comments =
+    state.jiraState.comments.filter((c) => c.ticketId === ticket?.id) || [];
   const attachments = [] as Attachment[]; // TODO: Implement attachments in DataContext
   const history = [] as HistoryItem[]; // TODO: Implement history in DataContext
   const users = state.jiraState.users || [];
@@ -88,7 +88,9 @@ export default function TicketModal({
   const [selectedAssignee, setSelectedAssignee] = useState<User | null>(
     ticket?.assignee || null
   );
-  const [labels, setLabels] = useState<string[]>(ticket?.labels?.map(l => l.name) || []);
+  const [labels, setLabels] = useState<string[]>(
+    ticket?.labels?.map((l) => l.name) || []
+  );
   const [newLabel, setNewLabel] = useState("");
   const [dueDate, setDueDate] = useState<Date | undefined>(
     ticket?.dueDate ? new Date(ticket.dueDate) : undefined
@@ -189,12 +191,13 @@ export default function TicketModal({
     if (comment.trim() && ticket?.id) {
       try {
         const currentUser = state.jiraState.users[0] || {
-          id: '1',
-          name: 'John Doe',
-          email: 'john@example.com',
-          avatar: 'https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png?20150327203541',
-          initials: 'JD',
-          role: 'member' as any,
+          id: "1",
+          name: "John Doe",
+          email: "john@example.com",
+          avatar:
+            "https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png?20150327203541",
+          initials: "JD",
+          role: "member" as any,
           isActive: true,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -204,32 +207,37 @@ export default function TicketModal({
           id: `comment-${Date.now()}`,
           author: currentUser,
           content: comment,
-          ticketId: ticket?.id || '',
+          ticketId: ticket?.id || "",
           isEdited: false,
           isDeleted: false,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        
+
         // Find latest comment for this ticket from global state BEFORE adding new comment
-        const ticketComments = state.jiraState.comments.filter(c => c.ticketId === ticket.id && !c.isDeleted);
-        const lastComment = ticketComments.length > 0 ? ticketComments[ticketComments.length - 1] : null;
-        
-        dispatch({ type: 'ADD_COMMENT', payload: newComment });
-        
+        const ticketComments = state.jiraState.comments.filter(
+          (c) => c.ticketId === ticket.id && !c.isDeleted
+        );
+        const lastComment =
+          ticketComments.length > 0
+            ? ticketComments[ticketComments.length - 1]
+            : null;
+
+        dispatch({ type: "ADD_COMMENT", payload: newComment });
+
         // Log comment creation history
         dispatch({
-          type: 'ADD_HISTORY_ITEM',
+          type: "ADD_HISTORY_ITEM",
           payload: {
             author: currentUser,
-            action: 'comment' as any,
-            field: 'comment',
-            oldValue: lastComment?.content || '',
+            action: "comment" as any,
+            field: "comment",
+            oldValue: lastComment?.content || "",
             newValue: comment.trim(),
             ticket: ticket,
           },
         });
-        
+
         setComment("");
       } catch (error) {
         // Handle error silently for now
@@ -244,11 +252,13 @@ export default function TicketModal({
 
   const handleSaveEdit = async (commentId: string) => {
     try {
-      const commentToUpdate = state.jiraState.comments.find(c => c.id === commentId);
+      const commentToUpdate = state.jiraState.comments.find(
+        (c) => c.id === commentId
+      );
       if (commentToUpdate) {
         const oldContent = commentToUpdate.content;
         const currentUser = state.jiraState.users[0];
-        
+
         const updatedComment: Comment = {
           ...commentToUpdate,
           content: editContent,
@@ -256,16 +266,16 @@ export default function TicketModal({
           editedAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        dispatch({ type: 'UPDATE_COMMENT', payload: updatedComment });
-        
+        dispatch({ type: "UPDATE_COMMENT", payload: updatedComment });
+
         // Log comment edit history
         if (currentUser && ticket) {
           dispatch({
-            type: 'ADD_HISTORY_ITEM',
+            type: "ADD_HISTORY_ITEM",
             payload: {
               author: currentUser,
-              action: 'edit_comment' as any,
-              field: 'comment',
+              action: "edit_comment" as any,
+              field: "comment",
               oldValue: oldContent,
               newValue: editContent,
               ticket: ticket,
@@ -279,24 +289,25 @@ export default function TicketModal({
       // Handle error silently for now
     }
   };
-
   const handleDeleteComment = async (commentId: string) => {
     try {
-      const commentToDelete = state.jiraState.comments.find(c => c.id === commentId);
+      const commentToDelete = state.jiraState.comments.find(
+        (c) => c.id === commentId
+      );
       const currentUser = state.jiraState.users[0];
-      
-      dispatch({ type: 'DELETE_COMMENT', payload: commentId });
-      
+
+      dispatch({ type: "DELETE_COMMENT", payload: commentId });
+
       // Log comment deletion history
       if (commentToDelete && currentUser && ticket) {
         dispatch({
-          type: 'ADD_HISTORY_ITEM',
+          type: "ADD_HISTORY_ITEM",
           payload: {
             author: currentUser,
-            action: 'delete_comment' as any,
-            field: 'comment',
+            action: "delete_comment" as any,
+            field: "comment",
             oldValue: commentToDelete.content,
-            newValue: '',
+            newValue: "",
             ticket: ticket,
           },
         });
@@ -312,14 +323,14 @@ export default function TicketModal({
     const files = event.target.files;
     if (files && ticket?.id) {
       // TODO: Implement file upload functionality with DataContext
-      console.log('File upload functionality not yet implemented');
+      console.log("File upload functionality not yet implemented");
     }
   };
 
   const handleDeleteAttachment = async (attachmentId: string) => {
     try {
       // TODO: Implement attachment deletion with DataContext
-      console.log('Attachment deletion not yet implemented');
+      console.log("Attachment deletion not yet implemented");
     } catch (error) {
       // Handle error silently for now
     }
@@ -327,16 +338,18 @@ export default function TicketModal({
 
   if (!ticket) return null;
 
-  const handleAssigneeChange = (assignee: (typeof availableAssignees)[0] | null) => {
+  const handleAssigneeChange = (
+    assignee: (typeof availableAssignees)[0] | null
+  ) => {
     if (assignee) {
       // Convert the assignee object to match User type
       const user: User = {
-        id: assignee.name.toLowerCase().replace(' ', '-'),
+        id: assignee.name.toLowerCase().replace(" ", "-"),
         name: assignee.name,
-        email: `${assignee.name.toLowerCase().replace(' ', '.')}@example.com`,
+        email: `${assignee.name.toLowerCase().replace(" ", ".")}@example.com`,
         avatar: assignee.avatar,
         initials: assignee.initials,
-        role: 'member' as any,
+        role: "member" as any,
         isActive: true,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -365,61 +378,66 @@ export default function TicketModal({
   const handleDueDateChange = (date: Date | undefined) => {
     setDueDate(date);
     setShowCalendar(false);
-    
+
     // Update the ticket with the new due date
     if (ticket) {
-      const formattedDate = date 
-        ? new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString()
+      const formattedDate = date
+        ? new Date(
+            Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+          ).toISOString()
         : undefined;
-      
+
       const updatedTicket = {
         ...ticket,
         dueDate: formattedDate,
         updatedAt: new Date().toISOString(),
       };
-      
+
       dispatch({
-        type: 'UPDATE_TICKET',
+        type: "UPDATE_TICKET",
         payload: updatedTicket,
       });
     }
   };
 
   const renderTabContent = () => {
-    console.log('renderTabContent called with activeTab:', activeTab);
-    
-    switch (activeTab) {
-                    case "Comments":
-         return (
-           <div>
-             {/* Log Work Section */}
-             <div className="mb-6 p-4 bg-gray-800 rounded-[3px] border border-gray-700">
-               <div className="flex items-center justify-between mb-3">
-                 <h4 className="text-sm font-medium text-white">
-                   LOG WORK
-                 </h4>
-                 <Button
-                   size="sm"
-                   className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px] px-4 py-2"
-                   onClick={() => dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: true } })}
-                 >
-                   <Clock className="w-4 h-4 mr-2" />
-                   Log work
-                 </Button>
-               </div>
-               <div className="p-3 bg-gray-700 rounded-[3px] border border-gray-600">
-                 <p className="text-sm text-gray-300 mb-2">
-                   Track time spent on this work item.
-                 </p>
-                 <div className="flex items-center space-x-2 text-xs text-gray-400">
-                   <Clock className="w-3 h-3" />
-                   <span>Record time spent and update estimates</span>
-                 </div>
-               </div>
-             </div>
+    console.log("renderTabContent called with activeTab:", activeTab);
 
-             {/* Comment Input */}
-             <div className="mb-6">
+    switch (activeTab) {
+      case "Comments":
+        return (
+          <div>
+            {/* Log Work Section */}
+            <div className="mb-6 p-4 bg-gray-800 rounded-[3px] border border-gray-700">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-medium text-white">LOG WORK</h4>
+                <Button
+                  size="sm"
+                  className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px] px-4 py-2"
+                  onClick={() =>
+                    dispatch({
+                      type: "SET_MODAL_OPEN",
+                      payload: { modal: "timeTracking", isOpen: true },
+                    })
+                  }
+                >
+                  <Clock className="w-4 h-4 mr-2" />
+                  Log work
+                </Button>
+              </div>
+              <div className="p-3 bg-gray-700 rounded-[3px] border border-gray-600">
+                <p className="text-sm text-gray-300 mb-2">
+                  Track time spent on this work item.
+                </p>
+                <div className="flex items-center space-x-2 text-xs text-gray-400">
+                  <Clock className="w-3 h-3" />
+                  <span>Record time spent and update estimates</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Comment Input */}
+            <div className="mb-6">
               <div className="flex items-start space-x-3">
                 <Avatar className="w-8 h-8 rounded-[3px]">
                   <AvatarImage src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png?20150327203541" />
@@ -586,36 +604,39 @@ export default function TicketModal({
           </div>
         );
 
-             case "History":
-         return (
-           <div className="space-y-4">
-             {/* Log Work Section */}
-             <div className="mb-4">
-               <div className="flex items-center justify-between mb-3">
-                 <h4 className="text-sm font-medium text-gray-400">
-                   LOG WORK
-                 </h4>
-                 <Button
-                   size="sm"
-                   className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px]"
-                   onClick={() => dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: true } })}
-                 >
-                   <Clock className="w-3 h-3 mr-1" />
-                   Log work
-                 </Button>
-               </div>
-               <div className="p-3 bg-gray-800 rounded-[3px] border border-gray-700">
-                 <p className="text-sm text-gray-400 mb-2">
-                   Track time spent on this work item.
-                 </p>
-                 <div className="flex items-center space-x-2 text-xs text-gray-500">
-                   <Clock className="w-3 h-3" />
-                   <span>Record time spent and update estimates</span>
-                 </div>
-               </div>
-             </div>
+      case "History":
+        return (
+          <div className="space-y-4">
+            {/* Log Work Section */}
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-medium text-gray-400">LOG WORK</h4>
+                <Button
+                  size="sm"
+                  className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px]"
+                  onClick={() =>
+                    dispatch({
+                      type: "SET_MODAL_OPEN",
+                      payload: { modal: "timeTracking", isOpen: true },
+                    })
+                  }
+                >
+                  <Clock className="w-3 h-3 mr-1" />
+                  Log work
+                </Button>
+              </div>
+              <div className="p-3 bg-gray-800 rounded-[3px] border border-gray-700">
+                <p className="text-sm text-gray-400 mb-2">
+                  Track time spent on this work item.
+                </p>
+                <div className="flex items-center space-x-2 text-xs text-gray-500">
+                  <Clock className="w-3 h-3" />
+                  <span>Record time spent and update estimates</span>
+                </div>
+              </div>
+            </div>
 
-             {history.map((item) => (
+            {history.map((item) => (
               <div key={item.id} className="flex items-start space-x-3">
                 <Avatar className="w-8 h-8 rounded-[3px]">
                   <AvatarImage
@@ -631,9 +652,9 @@ export default function TicketModal({
                     <span className="font-medium text-white">
                       {item.author.name}
                     </span>
-                                            <span className="text-xs text-gray-500">
-                          {new Date(item.createdAt).toLocaleDateString()}
-                        </span>
+                    <span className="text-xs text-gray-500">
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </span>
                   </div>
                   <p className="text-gray-300 text-sm">
                     {item.action === "create" && "created this issue"}
@@ -700,42 +721,48 @@ export default function TicketModal({
           </div>
         );
 
-             default:
-         return (
-           <div>
-             {/* Show all activity */}
-             <div className="space-y-6">
-               {/* Log Work Section */}
-               <div>
-                 <div className="flex items-center justify-between mb-3">
-                   <h4 className="text-sm font-medium text-gray-400">
-                     LOG WORK
-                   </h4>
-                   <Button
-                     size="sm"
-                     className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px]"
-                     onClick={() => dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: true } })}
-                   >
-                     <Clock className="w-3 h-3 mr-1" />
-                     Log work
-                   </Button>
-                 </div>
-                 <div className="p-4 bg-gray-800 rounded-[3px] border border-gray-700">
-                   <p className="text-sm text-gray-400 mb-3">
-                     Track time spent on this work item and update remaining estimates.
-                   </p>
-                   <div className="flex items-center space-x-2 text-xs text-gray-500">
-                     <Clock className="w-3 h-3" />
-                     <span>Click "Log work" to record time spent</span>
-                   </div>
-                 </div>
-               </div>
+      default:
+        return (
+          <div>
+            {/* Show all activity */}
+            <div className="space-y-6">
+              {/* Log Work Section */}
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm font-medium text-gray-400">
+                    LOG WORK
+                  </h4>
+                  <Button
+                    size="sm"
+                    className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px]"
+                    onClick={() =>
+                      dispatch({
+                        type: "SET_MODAL_OPEN",
+                        payload: { modal: "timeTracking", isOpen: true },
+                      })
+                    }
+                  >
+                    <Clock className="w-3 h-3 mr-1" />
+                    Log work
+                  </Button>
+                </div>
+                <div className="p-4 bg-gray-800 rounded-[3px] border border-gray-700">
+                  <p className="text-sm text-gray-400 mb-3">
+                    Track time spent on this work item and update remaining
+                    estimates.
+                  </p>
+                  <div className="flex items-center space-x-2 text-xs text-gray-500">
+                    <Clock className="w-3 h-3" />
+                    <span>Click "Log work" to record time spent</span>
+                  </div>
+                </div>
+              </div>
 
-               {/* Comments */}
-               <div>
-                 <h4 className="text-sm font-medium text-gray-400 mb-3">
-                   COMMENTS
-                 </h4>
+              {/* Comments */}
+              <div>
+                <h4 className="text-sm font-medium text-gray-400 mb-3">
+                  COMMENTS
+                </h4>
                 <div className="space-y-4">
                   {comments.slice(0, 2).map((commentItem) => (
                     <div
@@ -759,7 +786,9 @@ export default function TicketModal({
                             {commentItem.author.name}
                           </span>
                           <span className="text-xs text-gray-500">
-                            {new Date(commentItem.createdAt).toLocaleDateString()}
+                            {new Date(
+                              commentItem.createdAt
+                            ).toLocaleDateString()}
                           </span>
                         </div>
                         <p className="text-sm text-gray-300">
@@ -1055,27 +1084,33 @@ export default function TicketModal({
               </div>
             </div>
 
-                                       {/* Activity */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                 <div className="flex items-center space-x-2">
-                   <ChevronDown className="w-4 h-4 text-gray-400" />
-                   <h3 className="text-lg font-medium text-white">Activity</h3>
-                 </div>
-                 
-                 {/* Log Work Button */}
-                 <Button
-                   className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px] flex items-center space-x-2 px-4 py-2"
-                   onClick={() => dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: true } })}
-                 >
-                   <Clock className="w-4 h-4" />
-                   <span>Log work</span>
-                 </Button>
-               </div>
+            {/* Activity */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-2">
+                  <ChevronDown className="w-4 h-4 text-gray-400" />
+                  <h3 className="text-lg font-medium text-white">Activity</h3>
+                </div>
 
-                               {/* Activity Tabs */}
-                <div className="flex items-center space-x-4 mb-4 border-b border-gray-700">
-                  {["All", "Comments", "Log Work", "History", "Work log"].map((tab) => (
+                {/* Log Work Button */}
+                <Button
+                  className="bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px] flex items-center space-x-2 px-4 py-2"
+                  onClick={() =>
+                    dispatch({
+                      type: "SET_MODAL_OPEN",
+                      payload: { modal: "timeTracking", isOpen: true },
+                    })
+                  }
+                >
+                  <Clock className="w-4 h-4" />
+                  <span>Log work</span>
+                </Button>
+              </div>
+
+              {/* Activity Tabs */}
+              <div className="flex items-center space-x-4 mb-4 border-b border-gray-700">
+                {["All", "Comments", "Log Work", "History", "Work log"].map(
+                  (tab) => (
                     <Button
                       key={tab}
                       variant="ghost"
@@ -1087,7 +1122,10 @@ export default function TicketModal({
                       }`}
                       onClick={() => {
                         if (tab === "Log Work") {
-                          dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: true } });
+                          dispatch({
+                            type: "SET_MODAL_OPEN",
+                            payload: { modal: "timeTracking", isOpen: true },
+                          });
                         } else {
                           setActiveTab(tab);
                         }
@@ -1102,12 +1140,13 @@ export default function TicketModal({
                         tab
                       )}
                     </Button>
-                  ))}
-                </div>
+                  )
+                )}
+              </div>
 
-               {/* Tab Content */}
-               {renderTabContent()}
-             </div>
+              {/* Tab Content */}
+              {renderTabContent()}
+            </div>
           </div>
 
           {/* Right Sidebar */}
@@ -1306,30 +1345,35 @@ export default function TicketModal({
                   </Button>
                 </div>
 
-                                 {/* Sprint */}
-                 <div>
-                   <label className="text-sm text-gray-400 block mb-1">
-                     Sprint
-                   </label>
-                   <span className="text-blue-400">TLC Sprint 1</span>
-                 </div>
+                {/* Sprint */}
+                <div>
+                  <label className="text-sm text-gray-400 block mb-1">
+                    Sprint
+                  </label>
+                  <span className="text-blue-400">TLC Sprint 1</span>
+                </div>
 
-                 {/* Log Work */}
-                 <div>
-                   <label className="text-sm text-gray-400 block mb-1">
-                     Time Tracking
-                   </label>
-                   <Button
-                     size="sm"
-                     className="w-full bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px]"
-                     onClick={() => dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: true } })}
-                   >
-                     <Clock className="w-3 h-3 mr-2" />
-                     Log work
-                   </Button>
-                 </div>
+                {/* Log Work */}
+                <div>
+                  <label className="text-sm text-gray-400 block mb-1">
+                    Time Tracking
+                  </label>
+                  <Button
+                    size="sm"
+                    className="w-full bg-[#659DF1] hover:bg-[#5A8DE8] text-white rounded-[3px]"
+                    onClick={() =>
+                      dispatch({
+                        type: "SET_MODAL_OPEN",
+                        payload: { modal: "timeTracking", isOpen: true },
+                      })
+                    }
+                  >
+                    <Clock className="w-3 h-3 mr-2" />
+                    Log work
+                  </Button>
+                </div>
 
-                 {/* Due Date */}
+                {/* Due Date */}
                 <div>
                   <label className="text-sm text-gray-400 block mb-1">
                     Due By
@@ -1456,20 +1500,33 @@ export default function TicketModal({
               <p>Updated July 11, 2025 at 1:07 PM</p>
             </div>
           </div>
-                 </div>
-       </DialogContent>
+        </div>
+      </DialogContent>
 
-       {/* Time Tracking Modal */}
-       <TimeTrackingModal
-         isOpen={showTimeTrackingModal}
-         onClose={() => dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: false } })}
-         onSave={(timeSpent, timeRemaining, dateStarted, workDescription) => {
-           // Handle time logging
-           console.log('Time logged:', { timeSpent, timeRemaining, dateStarted, workDescription });
-           dispatch({ type: 'SET_MODAL_OPEN', payload: { modal: 'timeTracking', isOpen: false } });
-         }}
-         ticketTitle={ticket?.title}
-       />
-     </Dialog>
-   );
- }
+      {/* Time Tracking Modal */}
+      <TimeTrackingModal
+        isOpen={showTimeTrackingModal}
+        onClose={() =>
+          dispatch({
+            type: "SET_MODAL_OPEN",
+            payload: { modal: "timeTracking", isOpen: false },
+          })
+        }
+        onSave={(timeSpent, timeRemaining, dateStarted, workDescription) => {
+          // Handle time logging
+          console.log("Time logged:", {
+            timeSpent,
+            timeRemaining,
+            dateStarted,
+            workDescription,
+          });
+          dispatch({
+            type: "SET_MODAL_OPEN",
+            payload: { modal: "timeTracking", isOpen: false },
+          });
+        }}
+        ticketTitle={ticket?.title}
+      />
+    </Dialog>
+  );
+}

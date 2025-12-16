@@ -8,7 +8,7 @@ import { CreateUserRequest, UpdateUserRequest, User } from "@/hooks/types";
  * @returns A promise that resolves to the list of users.
  */
 
-const transformUsers = (data: any): User => {
+export const transformUsers = (data: any): User => {
   return {
     ...data,
     name: data.display_name,

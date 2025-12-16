@@ -156,6 +156,10 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
   
   // App state dispatch for reducer-based updates
   const { state, dispatch } = useAppState();
+
+  const {comments, currentUser} = state.jiraState;
+
+  console.log({comments, currentUser});
   
   // Get fresh ticket data from global state to ensure we have the latest data
   const freshTicket = state.jiraState.tickets.find(t => t.id === ticket.id) || ticket;
@@ -480,7 +484,7 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
       const ticketComments = state.jiraState.comments.filter(c => c.ticketId === freshTicket.id && !c.isDeleted);
       const lastComment = ticketComments.length > 0 ? ticketComments[ticketComments.length - 1] : null;
       
-      dispatch({ type: 'CREATE_COMMENT', payload: { content: newComment, author: currentUser, ticket } });
+      dispatch({ type: 'CREATE_COMMENT', payload: { comment: { content: newComment, author_id: currentUser.id }, ticket_id: ticket.id } });
       
       // Log comment history AFTER creating the comment
       dispatch({
@@ -2289,9 +2293,9 @@ export default function TicketDetailsPane({ ticket, onClose, onUpdate }: TicketD
                   <div className="text-text-secondary text-sm">
                     <p>Loading comments...</p>
                   </div>
-                ) : state.jiraState.comments.filter(c => c.ticketId === freshTicket.id && !c.isDeleted).length > 0 ? (
+                ) : comments.filter(c => c.ticketId === freshTicket.id && !c.isDeleted).length > 0 ? (
                   <div className="space-y-4 max-w-full">
-                    {state.jiraState.comments
+                    {comments
                       .filter(c => c.ticketId === freshTicket.id && !c.isDeleted)
                       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                       .map((comment) => (

@@ -41,7 +41,7 @@ export default function MainDashboard() {
       : Number.NEGATIVE_INFINITY;
   // Use the new appReducer directly
   const { state, dispatch } = useAppState();
-  const { tickets, boards } = state.jiraState;
+  const { boards } = state.jiraState;
   const pathname = usePathname();
 
   // Get current user and their role in this project
@@ -200,8 +200,6 @@ export default function MainDashboard() {
         sprint.boardId === currentBoard.id
     );
   const canCreate = baseCanCreate && hasActiveSprint;
-
-  console.log({ baseCanCreate, hasActiveSprint, currentBoard });
 
   // Map board columns to status columns format
   const statusColumns = useMemo(() => {
@@ -473,7 +471,7 @@ export default function MainDashboard() {
     if (!draggedTicket || !canMoveTickets) return;
 
     const draggedTicketId = e.dataTransfer.getData("text/plain");
-    const draggedTicketObj = allTickets.find((t) => t.id === draggedTicketId);
+    const draggedTicketObj = allTickets.find((t) => +t.id === +draggedTicketId);
 
     if (!draggedTicketObj) return;
 
@@ -496,6 +494,7 @@ export default function MainDashboard() {
       } else {
         // Update existing ticket via appReducer
         try {
+          console.log("dispatching");
           dispatch({
             type: "CHANGE_TICKET_STATUS",
             payload: { ticketId: draggedTicketId, status: targetStatus as any },
