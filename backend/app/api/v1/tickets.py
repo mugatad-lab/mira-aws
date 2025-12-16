@@ -78,7 +78,8 @@ def create_ticket(ticket_data: TicketCreate, db: Session = Depends(get_db)):
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    ticket_dict = ticket_data.model_dump()
+    # Exclude 'title' as it's mapped to 'summary' in the schema validator
+    ticket_dict = ticket_data.model_dump(exclude={"title"})
     
     # Get next sequence number for this project
     max_seq = (
@@ -104,7 +105,8 @@ def update_ticket(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depen
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
     
-    update_data = ticket_data.model_dump(exclude_unset=True)
+    # Exclude 'title' as it's mapped to 'summary' in the schema validator
+    update_data = ticket_data.model_dump(exclude_unset=True, exclude={"title"})
     for field, value in update_data.items():
         setattr(ticket, field, value)
     

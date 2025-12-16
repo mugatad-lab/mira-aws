@@ -9,7 +9,7 @@ from app.models.enums import TicketType, Priority
 class TicketBase(BaseModel):
     """Base ticket schema with common fields."""
     
-    summary: str
+    summary: Optional[str] = None  # Made optional to allow title as alternative
     description: Optional[str] = None
     type: TicketType = TicketType.TASK
     priority: Priority = Priority.MEDIUM
@@ -26,12 +26,23 @@ class TicketCreate(TicketBase):
     status: str = "backlog"
     story_points: Optional[float] = None
     rank: Optional[str] = None
+    title: Optional[str] = None  # Frontend sends title, maps to summary
+    
+    @model_validator(mode='after')
+    def set_summary_from_title(self):
+        """Use title as summary if summary is not provided."""
+        if not self.summary and self.title:
+            self.summary = self.title
+        elif not self.summary:
+            self.summary = ""  # Default to empty string
+        return self
 
 
 class TicketUpdate(BaseModel):
     """Schema for updating a ticket."""
     
     summary: Optional[str] = None
+    title: Optional[str] = None  # Frontend sends title, maps to summary
     description: Optional[str] = None
     type: Optional[TicketType] = None
     priority: Optional[Priority] = None
@@ -41,6 +52,13 @@ class TicketUpdate(BaseModel):
     sprint_id: Optional[int] = None
     story_points: Optional[float] = None
     rank: Optional[str] = None
+    
+    @model_validator(mode='after')
+    def set_summary_from_title(self):
+        """Use title as summary if summary is not provided but title is."""
+        if self.title and not self.summary:
+            self.summary = self.title
+        return self
 
 
 class TicketRead(TicketBase):
