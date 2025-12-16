@@ -49,14 +49,42 @@ export const ENDPOINTS = {
     delete: (id: string) => `/users/${id}`,
   },
   search: {
-    query: (q: string, types?: string, limit?: number) => {
+    query: (options: {
+      q: string;
+      types?: string;
+      limit?: number;
+      projectIds?: string;
+      updatedSince?: number;
+      assigneeId?: number;
+      reporterId?: number;
+      status?: string;
+      labelIds?: string;
+    }) => {
       const params = new URLSearchParams();
-      params.append("q", q);
-      if (types) {
-        params.append("types", types);
+      params.append("q", options.q);
+      if (options.types) {
+        params.append("types", options.types);
       }
-      if (limit) {
-        params.append("limit", limit.toString());
+      if (options.limit) {
+        params.append("limit", options.limit.toString());
+      }
+      if (options.projectIds) {
+        params.append("project_ids", options.projectIds);
+      }
+      if (options.updatedSince) {
+        params.append("updated_since", options.updatedSince.toString());
+      }
+      if (options.assigneeId) {
+        params.append("assignee_id", options.assigneeId.toString());
+      }
+      if (options.reporterId) {
+        params.append("reporter_id", options.reporterId.toString());
+      }
+      if (options.status) {
+        params.append("status", options.status);
+      }
+      if (options.labelIds) {
+        params.append("label_ids", options.labelIds);
       }
       return `/search?${params.toString()}`;
     },

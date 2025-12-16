@@ -34,6 +34,7 @@ class Project(Base, TimestampMixin):
     status: Mapped[ProjectStatus] = mapped_column(Enum(ProjectStatus), default=ProjectStatus.ACTIVE, nullable=False)
     access: Mapped[ProjectAccess] = mapped_column(Enum(ProjectAccess), default=ProjectAccess.OPEN, nullable=False)
     lead_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
     
     # Relationships
     organization: Mapped["Organization"] = relationship("Organization", back_populates="projects")
