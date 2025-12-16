@@ -126,7 +126,8 @@ def create_ticket(ticket_data: TicketCreate, db: Session = Depends(get_db)):
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    ticket_dict = ticket_data.model_dump(exclude={"labelIds"})
+    # Exclude 'title' (mapped to summary) and 'labelIds' (handled separately)
+    ticket_dict = ticket_data.model_dump(exclude={"title", "labelIds"})
     
     # Ensure summary is set (from title if needed)
     if not ticket_dict.get("summary") and ticket_data.title:
@@ -168,15 +169,12 @@ def update_ticket(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depen
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
     
-    update_data = ticket_data.model_dump(exclude_unset=True, exclude={"labelIds"})
+    # Exclude 'title' (mapped to summary) and 'labelIds' (handled separately)
+    update_data = ticket_data.model_dump(exclude_unset=True, exclude={"title", "labelIds"})
     
     # Handle title/summary mapping
-    if "title" in update_data and "summary" not in update_data:
-        update_data["summary"] = update_data.pop("title")
-    elif "summary" in update_data and "title" not in update_data:
-        update_data["title"] = update_data["summary"]
-    
-    # Update ticket fields
+    if ticket_data.title and not ticket_data.summary:
+        update_data["summary"] = ticket_data.title
     for field, value in update_data.items():
         if hasattr(ticket, field):
             setattr(ticket, field, value)
@@ -217,7 +215,7 @@ def move_ticket(move_data: TicketMoveRequest, db: Session = Depends(get_db)):
     
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.patch("/tickets/{ticket_id}/sprint", response_model=TicketRead)
@@ -234,7 +232,7 @@ def update_ticket_sprint(
     ticket.sprint_id = sprint_data.sprintId
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.delete("/tickets/{ticket_id}/sprint", response_model=TicketRead)
@@ -247,7 +245,7 @@ def remove_ticket_from_sprint(ticket_id: int, db: Session = Depends(get_db)):
     ticket.sprint_id = None
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.delete("/tickets/{ticket_id}", status_code=204)

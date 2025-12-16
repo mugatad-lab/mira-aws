@@ -10,7 +10,7 @@ from app.schemas.label import LabelRead
 class TicketBase(BaseModel):
     """Base ticket schema with common fields."""
     
-    summary: str
+    summary: Optional[str] = None  # Made optional to allow title as alternative
     description: Optional[str] = None
     type: TicketType = TicketType.TASK
     priority: Priority = Priority.MEDIUM
@@ -47,14 +47,24 @@ class TicketCreate(TicketBase):
     rank: Optional[str] = None
     due_date: Optional[datetime] = None
     start_date: Optional[datetime] = None
+    title: Optional[str] = None  # Frontend sends title, maps to summary
     labelIds: Optional[List[int]] = None  # List of label IDs to associate with ticket
+    
+    @model_validator(mode='after')
+    def set_summary_from_title(self):
+        """Use title as summary if summary is not provided."""
+        if not self.summary and self.title:
+            self.summary = self.title
+        elif not self.summary:
+            self.summary = ""  # Default to empty string
+        return self
 
 
 class TicketUpdate(BaseModel):
     """Schema for updating a ticket."""
     
     summary: Optional[str] = None
-    title: Optional[str] = None  # Alias for summary
+    title: Optional[str] = None  # Frontend sends title, maps to summary
     description: Optional[str] = None
     type: Optional[TicketType] = None
     priority: Optional[Priority] = None
@@ -70,6 +80,13 @@ class TicketUpdate(BaseModel):
     due_date: Optional[datetime] = None
     start_date: Optional[datetime] = None
     labelIds: Optional[List[int]] = None  # List of label IDs to associate with ticket
+    
+    @model_validator(mode='after')
+    def set_summary_from_title(self):
+        """Use title as summary if summary is not provided but title is."""
+        if self.title and not self.summary:
+            self.summary = self.title
+        return self
 
 
 class TicketRead(TicketBase):
@@ -92,6 +109,7 @@ class TicketRead(TicketBase):
     start_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
+    title: Optional[str] = None  # Alias for summary to match frontend expectations
     labels: Optional[List[LabelRead]] = None  # List of labels associated with ticket
     
     model_config = ConfigDict(from_attributes=True)
