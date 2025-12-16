@@ -11,6 +11,9 @@ class TicketStatus(str, enum.Enum):
     IN_REVIEW = "in-review"
     DONE = "done"
     BLOCKED = "blocked"
+    TODO = "todo"
+    TESTING = "testing"
+    BUGS = "bugs"
 
 
 class TicketType(str, enum.Enum):

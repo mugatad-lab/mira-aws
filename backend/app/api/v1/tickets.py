@@ -6,6 +6,8 @@ from typing import Optional, List, cast
 
 from app.database import get_db
 from app.models.ticket import Ticket
+from app.models.ticket_label import TicketLabel
+from app.models.label import Label
 from app.models.project import Project
 from app.models.enums import TicketStatus
 from app.schemas.ticket import (
@@ -15,8 +17,52 @@ from app.schemas.ticket import (
     TicketListResponse,
     TicketMoveRequest,
 )
+from app.schemas.label import LabelRead
 
 router = APIRouter()
+
+
+def _enrich_ticket_with_labels(ticket: Ticket, db: Session) -> TicketRead:
+    """Helper function to enrich ticket with labels."""
+    # Get labels for this ticket by joining through TicketLabel
+    from sqlalchemy.orm import joinedload
+    # Refresh ticket to ensure we have the latest data
+    db.refresh(ticket)
+    
+    # Get labels for this ticket
+    label_associations = db.query(TicketLabel).filter(TicketLabel.ticket_id == ticket.id).all()
+    labels = []
+    for assoc in label_associations:
+        label = db.query(Label).filter(Label.id == assoc.label_id).first()
+        if label:
+            labels.append(LabelRead.model_validate(label))
+    
+    # Create ticket dict with all fields
+    ticket_dict = {
+        "id": ticket.id,
+        "project_id": ticket.project_id,
+        "board_id": ticket.board_id,
+        "sprint_id": ticket.sprint_id,
+        "epic_id": ticket.epic_id,
+        "sequence_num": ticket.sequence_num,
+        "summary": ticket.summary,
+        "description": ticket.description,
+        "type": ticket.type,
+        "priority": ticket.priority,
+        "status": ticket.status,
+        "reporter_id": ticket.reporter_id,
+        "assignee_id": ticket.assignee_id,
+        "requester_id": ticket.requester_id,
+        "team_id": ticket.team_id,
+        "story_points": ticket.story_points,
+        "rank": ticket.rank,
+        "due_date": ticket.due_date,
+        "start_date": ticket.start_date,
+        "created_at": ticket.created_at,
+        "updated_at": ticket.updated_at,
+        "labels": labels
+    }
+    return TicketRead.model_validate(ticket_dict)
 
 
 @router.get("/tickets", response_model=TicketListResponse)
@@ -57,8 +103,10 @@ def list_tickets(
     total = query.count()
     tickets = query.offset(skip).limit(limit).all()
     
-    # Pydantic will convert Ticket models to TicketRead via from_attributes=True
-    return TicketListResponse(tickets=cast(List[TicketRead], tickets), total=total)
+    # Enrich tickets with labels
+    enriched_tickets = [_enrich_ticket_with_labels(ticket, db) for ticket in tickets]
+    
+    return TicketListResponse(tickets=enriched_tickets, total=total)
 
 
 @router.get("/tickets/{ticket_id}", response_model=TicketRead)
@@ -67,7 +115,7 @@ def get_ticket(ticket_id: int, db: Session = Depends(get_db)):
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.post("/tickets", response_model=TicketRead, status_code=201)
@@ -78,7 +126,11 @@ def create_ticket(ticket_data: TicketCreate, db: Session = Depends(get_db)):
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    ticket_dict = ticket_data.model_dump()
+    ticket_dict = ticket_data.model_dump(exclude={"labelIds"})
+    
+    # Ensure summary is set (from title if needed)
+    if not ticket_dict.get("summary") and ticket_data.title:
+        ticket_dict["summary"] = ticket_data.title
     
     # Get next sequence number for this project
     max_seq = (
@@ -90,11 +142,23 @@ def create_ticket(ticket_data: TicketCreate, db: Session = Depends(get_db)):
     next_seq = (max_seq[0] + 1) if max_seq else 1
     ticket_dict["sequence_num"] = next_seq
     
+    # Create ticket
     ticket = Ticket(**ticket_dict)
     db.add(ticket)
+    db.flush()  # Flush to get ticket.id
+    
+    # Handle labels if provided
+    if ticket_data.labelIds:
+        for label_id in ticket_data.labelIds:
+            # Verify label exists
+            label = db.query(Label).filter(Label.id == label_id).first()
+            if label:
+                ticket_label = TicketLabel(ticket_id=ticket.id, label_id=label_id)
+                db.add(ticket_label)
+    
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.patch("/tickets/{ticket_id}", response_model=TicketRead)
@@ -104,13 +168,35 @@ def update_ticket(ticket_id: int, ticket_data: TicketUpdate, db: Session = Depen
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
     
-    update_data = ticket_data.model_dump(exclude_unset=True)
+    update_data = ticket_data.model_dump(exclude_unset=True, exclude={"labelIds"})
+    
+    # Handle title/summary mapping
+    if "title" in update_data and "summary" not in update_data:
+        update_data["summary"] = update_data.pop("title")
+    elif "summary" in update_data and "title" not in update_data:
+        update_data["title"] = update_data["summary"]
+    
+    # Update ticket fields
     for field, value in update_data.items():
-        setattr(ticket, field, value)
+        if hasattr(ticket, field):
+            setattr(ticket, field, value)
+    
+    # Handle labels if provided
+    if ticket_data.labelIds is not None:
+        # Remove existing label associations
+        db.query(TicketLabel).filter(TicketLabel.ticket_id == ticket_id).delete()
+        
+        # Add new label associations
+        for label_id in ticket_data.labelIds:
+            # Verify label exists
+            label = db.query(Label).filter(Label.id == label_id).first()
+            if label:
+                ticket_label = TicketLabel(ticket_id=ticket_id, label_id=label_id)
+                db.add(ticket_label)
     
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.post("/tickets/move", response_model=TicketRead)

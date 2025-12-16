@@ -1,7 +1,8 @@
 """Ticket model."""
 
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import String, Integer, Text, ForeignKey, Float, Enum
+from datetime import datetime
+from sqlalchemy import String, Integer, Text, ForeignKey, Float, Enum, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from app.models.mixins import TimestampMixin
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from app.models.backlog import Backlog
     from app.models.comment import Comment
     from app.models.ticket_label import TicketLabel
+    from app.models.team import Team
 
 
 class Ticket(Base, TimestampMixin):
@@ -43,6 +45,12 @@ class Ticket(Base, TimestampMixin):
     
     reporter_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     assignee_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    requester_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    
+    team_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("teams.id"), nullable=True, index=True)
+    
+    due_date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    start_date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     
     story_points: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     rank: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)  # For ordering (lexicographic rank)
@@ -55,6 +63,8 @@ class Ticket(Base, TimestampMixin):
     backlog: Mapped[Optional["Backlog"]] = relationship("Backlog", back_populates="tickets")
     reporter: Mapped["User"] = relationship("User", foreign_keys="Ticket.reporter_id", back_populates="reported_tickets")
     assignee: Mapped[Optional["User"]] = relationship("User", foreign_keys="Ticket.assignee_id", back_populates="assigned_tickets")
+    requester: Mapped[Optional["User"]] = relationship("User", foreign_keys="Ticket.requester_id")
+    team: Mapped[Optional["Team"]] = relationship("Team", foreign_keys="Ticket.team_id")
     comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="ticket", cascade="all, delete-orphan")
     label_associations: Mapped[list["TicketLabel"]] = relationship("TicketLabel", back_populates="ticket", cascade="all, delete-orphan")
     
