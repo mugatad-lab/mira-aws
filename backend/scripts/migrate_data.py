@@ -26,8 +26,9 @@ from app.models import (
     Sprint,
     Ticket,
 )
+from app.models.status import Status
 from app.models.team import TeamMember
-from app.models.enums import BoardType
+from app.models.enums import BoardType, TicketStatus
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -301,6 +302,39 @@ def migrate_sprints(db: Session):
     print(f"  ✅ Migrated {len(sprints_data)} sprints")
 
 
+def migrate_statuses(db: Session):
+    """Seed default statuses into the database."""
+    print("\n📋 Seeding default statuses...")
+    
+    # Default statuses mapping: name -> category
+    default_statuses = [
+        {"name": "To Do", "category": TicketStatus.TODO, "order": 1, "is_default": True},
+        {"name": "In Progress", "category": TicketStatus.IN_PROGRESS, "order": 2, "is_default": False},
+        {"name": "Testing", "category": TicketStatus.TESTING, "order": 3, "is_default": False},
+        {"name": "Bugs", "category": TicketStatus.BUGS, "order": 4, "is_default": False},
+        {"name": "Done", "category": TicketStatus.DONE, "order": 5, "is_default": False},
+    ]
+    
+    for status_data in default_statuses:
+        # Check if status already exists
+        existing = db.query(Status).filter(Status.name == status_data["name"]).first()
+        if not existing:
+            status = Status(
+                name=status_data["name"],
+                category=status_data["category"],
+                order=status_data["order"],
+                is_default=status_data["is_default"],
+                color=None
+            )
+            db.add(status)
+            print(f"  ✅ Created status: {status_data['name']} ({status_data['category'].value})")
+        else:
+            print(f"  ℹ️  Status already exists: {status_data['name']}")
+    
+    db.commit()
+    print("  ✅ Default statuses seeded")
+
+
 def migrate_tickets(db: Session):
     """Migrate tickets"""
     print("Migrating tickets...")
@@ -379,6 +413,7 @@ def main():
         migrate_projects(db)
         migrate_boards(db)
         migrate_sprints(db)
+        migrate_statuses(db)  # Seed default statuses
         migrate_tickets(db)
         
         print("-" * 60)
