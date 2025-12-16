@@ -12,35 +12,45 @@ import {
 } from "./sprint";
 import type { Sprint } from "@/hooks/types";
 
+// Helper to refetch all sprint-related queries (forces immediate UI update)
+const refetchAllSprintQueries = async (
+  queryClient: ReturnType<typeof getQueryClient>
+) => {
+  // Use refetchQueries to force immediate refetch and UI update
+  await queryClient.refetchQueries({ queryKey: sprintKeys.all });
+};
+
 export const useCreateSprintMutation = () => {
   const queryClient = getQueryClient();
   return useMutation<Sprint, unknown, CreateSprintRequest>({
     mutationFn: (req) => createSprint(req),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sprintKeys.all });
+    onSuccess: async () => {
+      await refetchAllSprintQueries(queryClient);
     },
   });
 };
 
 export const useUpdateSprintMutation = () => {
   const queryClient = getQueryClient();
-  return useMutation<Sprint, unknown, { id: string; updates: UpdateSprintRequest }>(
-    {
-      mutationFn: ({ id, updates }) => updateSprint(id, updates),
-      onSuccess: (_data, variables) => {
-        queryClient.invalidateQueries({ queryKey: sprintKeys.get(variables.id) });
-        queryClient.invalidateQueries({ queryKey: sprintKeys.all });
-      },
-    }
-  );
+  return useMutation<
+    Sprint,
+    unknown,
+    { id: string; updates: UpdateSprintRequest }
+  >({
+    mutationFn: ({ id, updates }) => updateSprint(id, updates),
+    onSuccess: async (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: sprintKeys.get(variables.id) });
+      await refetchAllSprintQueries(queryClient);
+    },
+  });
 };
 
 export const useDeleteSprintMutation = () => {
   const queryClient = getQueryClient();
   return useMutation<void, unknown, string>({
     mutationFn: (id) => deleteSprint(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sprintKeys.all });
+    onSuccess: async () => {
+      await refetchAllSprintQueries(queryClient);
     },
   });
 };
@@ -49,9 +59,9 @@ export const useStartSprintMutation = () => {
   const queryClient = getQueryClient();
   return useMutation<Sprint, unknown, string>({
     mutationFn: (id) => startSprint(id),
-    onSuccess: (_data, id) => {
+    onSuccess: async (_data, id) => {
       queryClient.invalidateQueries({ queryKey: sprintKeys.get(id) });
-      queryClient.invalidateQueries({ queryKey: sprintKeys.all });
+      await refetchAllSprintQueries(queryClient);
     },
   });
 };
@@ -60,9 +70,9 @@ export const useCompleteSprintMutation = () => {
   const queryClient = getQueryClient();
   return useMutation<Sprint, unknown, string>({
     mutationFn: (id) => completeSprint(id),
-    onSuccess: (_data, id) => {
+    onSuccess: async (_data, id) => {
       queryClient.invalidateQueries({ queryKey: sprintKeys.get(id) });
-      queryClient.invalidateQueries({ queryKey: sprintKeys.all });
+      await refetchAllSprintQueries(queryClient);
     },
   });
 };

@@ -33,6 +33,8 @@ import {
   useCreateTicketMutation,
   useUpdateTicketMutation,
   useDeleteTicketMutation,
+  useMoveTicketToSprintMutation,
+  useRemoveTicketFromSprintMutation,
 } from "./apis/tickets/mutations";
 import {
   useAddMemberToTeamMutation,
@@ -1191,7 +1193,6 @@ const reducer = (state: AppState, action: AppAction): AppState => {
         },
       };
     }
- 
 
     // Jira Actions - Projects
     case "SET_PROJECTS":
@@ -3289,6 +3290,9 @@ export const useAppReducer = (initialState: AppState) => {
   const { mutateAsync: assignTicketToEpic } = useAssignTicketToEpicMutation();
   const { mutateAsync: updateTicket } = useUpdateTicketMutation();
   const { mutateAsync: deleteTicket } = useDeleteTicketMutation();
+  const { mutateAsync: moveTicketToSprint } = useMoveTicketToSprintMutation();
+  const { mutateAsync: removeTicketFromSprint } =
+    useRemoveTicketFromSprintMutation();
   const { mutateAsync: createComment } = useCreateCommentMutation();
   const { mutateAsync: updateComment } = useUpdateCommentMutation();
   const { mutateAsync: deleteComment } = useDeleteCommentMutation();
@@ -3391,6 +3395,26 @@ export const useAppReducer = (initialState: AppState) => {
       }
       case "DELETE_TICKET": {
         await deleteTicket(action.payload);
+        break;
+      }
+      case "MOVE_TICKET_TO_SPRINT": {
+        const { ticketId, sprintId } = action.payload;
+        try {
+          await moveTicketToSprint({ id: ticketId, sprintId });
+        } catch (error) {
+          console.error("Failed to move ticket to sprint via API:", error);
+          throw error;
+        }
+        break;
+      }
+      case "REMOVE_TICKET_FROM_SPRINT": {
+        const { ticketId } = action.payload;
+        try {
+          await removeTicketFromSprint(ticketId);
+        } catch (error) {
+          console.error("Failed to remove ticket from sprint via API:", error);
+          throw error;
+        }
         break;
       }
       case "ASSIGN_TICKET_TO_EPIC": {
@@ -3784,7 +3808,8 @@ export const useAppReducer = (initialState: AppState) => {
             endDate,
             boardId: targetBoardId,
           });
-          // baseDispatch({ type: "ADD_SPRINT", payload: created });
+          // Add the created sprint to local state so it appears in the UI
+          baseDispatch({ type: "ADD_SPRINT", payload: created });
           return created;
         } catch (error) {
           console.error("Failed to create sprint via API:", error);
@@ -3803,6 +3828,7 @@ export const useAppReducer = (initialState: AppState) => {
           if (sprint.endDate !== undefined) updates.endDate = sprint.endDate;
           if (sprint.status !== undefined) updates.status = sprint.status;
           const updated = await updateSprint({ id: sprint.id, updates });
+          baseDispatch({ type: "UPDATE_SPRINT", payload: updated });
           return updated;
         } catch (error) {
           console.error("Failed to update sprint via API:", error);
@@ -3814,6 +3840,7 @@ export const useAppReducer = (initialState: AppState) => {
         if (!id) break;
         try {
           await deleteSprint(id);
+          baseDispatch({ type: "DELETE_SPRINT", payload: id });
         } catch (error) {
           // If an invalid, non-numeric id (e.g. UI temp id) is passed, skip throwing
           // so a subsequent dispatch with the real server id can proceed.
@@ -3829,6 +3856,7 @@ export const useAppReducer = (initialState: AppState) => {
         if (!id) break;
         try {
           await startSprint(id);
+          baseDispatch({ type: "START_SPRINT", payload: id });
           return;
         } catch (error) {
           console.error("Failed to start sprint via API:", error);
