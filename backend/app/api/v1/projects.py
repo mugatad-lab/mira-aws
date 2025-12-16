@@ -269,6 +269,8 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
     
     # Create default board for the project
     from app.models.enums import BoardType
+    from app.models.board import BoardColumn
+    
     default_board = Board(
         name=f"{project.name} Board",
         project_id=project.id,
@@ -278,6 +280,27 @@ def create_project(project_data: ProjectCreate, db: Session = Depends(get_db)):
     db.add(default_board)
     db.commit()
     db.refresh(default_board)
+    
+    # Create default columns for the board
+    default_columns = [
+        {"name": "To Do", "type": "todo", "order": 1, "color": "#6B7280"},
+        {"name": "In Progress", "type": "in-progress", "order": 2, "color": "#3B82F6"},
+        {"name": "Testing", "type": "testing", "order": 3, "color": "#F59E0B"},
+        {"name": "Done", "type": "done", "order": 4, "color": "#10B981"},
+    ]
+    
+    for col_data in default_columns:
+        column = BoardColumn(
+            board_id=default_board.id,
+            name=col_data["name"],
+            type=col_data["type"],
+            order=col_data["order"],
+            color=col_data["color"],
+            is_default=False
+        )
+        db.add(column)
+    
+    db.commit()
     
     # Return enriched project data
     return get_project(project.id, db)

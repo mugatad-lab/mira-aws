@@ -16,6 +16,7 @@ from app.schemas.ticket import (
     TicketRead,
     TicketListResponse,
     TicketMoveRequest,
+    TicketSprintUpdateRequest,
 )
 from app.schemas.label import LabelRead
 
@@ -215,6 +216,36 @@ def move_ticket(move_data: TicketMoveRequest, db: Session = Depends(get_db)):
     if move_data.rank is not None:
         ticket.rank = move_data.rank
     
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+@router.patch("/tickets/{ticket_id}/sprint", response_model=TicketRead)
+def update_ticket_sprint(
+    ticket_id: int,
+    sprint_data: TicketSprintUpdateRequest,
+    db: Session = Depends(get_db),
+):
+    """Assign a ticket to a sprint."""
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    
+    ticket.sprint_id = sprint_data.sprintId
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
+@router.delete("/tickets/{ticket_id}/sprint", response_model=TicketRead)
+def remove_ticket_from_sprint(ticket_id: int, db: Session = Depends(get_db)):
+    """Remove a ticket from its sprint."""
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    
+    ticket.sprint_id = None
     db.commit()
     db.refresh(ticket)
     return ticket

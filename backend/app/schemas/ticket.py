@@ -120,3 +120,8 @@ class TicketMoveRequest(BaseModel):
     sprint_id: Optional[int] = None
     rank: Optional[str] = None
 
+
+class TicketSprintUpdateRequest(BaseModel):
+    """Schema for updating a ticket's sprint assignment."""
+    sprintId: int
+

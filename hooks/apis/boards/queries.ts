@@ -11,7 +11,7 @@ export const useGetBoardsQuery = (filters?: Record<string, string>) => {
   return useQuery({
     queryKey: boardKeys.lists(filters),
     queryFn: () => getBoards(filters),
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 30, // 30 seconds - reduced for fresher data
   });
 };
 
@@ -25,6 +25,6 @@ export const useGetBoardQuery = (id: string, enabled: boolean = true) => {
     queryKey: boardKeys.get(id),
     queryFn: () => getBoardById(id),
     enabled: !!id && enabled,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 30, // 30 seconds - reduced for fresher data
   });
 };

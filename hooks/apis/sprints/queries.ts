@@ -6,7 +6,7 @@ export const useGetSprintsQuery = (params?: ListSprintsParams) => {
   return useQuery({
     queryKey: sprintKeys.lists(params),
     queryFn: () => getSprints(params),
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 30, // 30 seconds - reduced to ensure fresher data
   });
 };
 
@@ -15,6 +15,6 @@ export const useGetSprintQuery = (id: string, enabled: boolean = true) => {
     queryKey: sprintKeys.get(id),
     queryFn: () => getSprintById(id),
     enabled: !!id && enabled,
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 30, // 30 seconds - reduced to ensure fresher data
   });
 };
