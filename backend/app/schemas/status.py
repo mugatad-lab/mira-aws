@@ -3,14 +3,13 @@
 from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
 from datetime import datetime
-from app.models.enums import TicketStatus
 
 
 class StatusBase(BaseModel):
     """Base status schema with common fields."""
     
     name: str
-    category: TicketStatus
+    category: str  # Plain string for flexibility (e.g., "todo", "in-progress", "done")
     color: Optional[str] = None
     order: Optional[int] = None
 
@@ -25,7 +24,7 @@ class StatusUpdate(BaseModel):
     """Schema for updating a status."""
     
     name: Optional[str] = None
-    category: Optional[TicketStatus] = None
+    category: Optional[str] = None
     color: Optional[str] = None
     order: Optional[int] = None
     is_default: Optional[bool] = None

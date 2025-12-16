@@ -26,7 +26,7 @@ from app.models.organization import Organization
 from app.models.board import Board
 from app.models.ticket import Ticket
 from app.models.epic import Epic
-from app.models.enums import ProjectStatus, UserRole, ProjectAccess, TicketStatus, TicketType, Priority
+from app.models.enums import ProjectStatus, UserRole, ProjectAccess, TicketType, Priority
 from datetime import datetime, timedelta
 from app.schemas.project import (
     ProjectCreate,
@@ -514,7 +514,7 @@ def get_project_summary(
         cutoff_naive = cutoff.replace(tzinfo=None) if cutoff.tzinfo else cutoff
         return dt_naive >= cutoff_naive
     
-    completed_count = sum(1 for t in tickets if t.status == TicketStatus.DONE and is_after_cutoff(t.updated_at, seven_days_ago))
+    completed_count = sum(1 for t in tickets if t.status == "done" and is_after_cutoff(t.updated_at, seven_days_ago))
     updated_count = sum(1 for t in tickets if is_after_cutoff(t.updated_at, seven_days_ago))
     created_count = sum(1 for t in tickets if is_after_cutoff(t.created_at, seven_days_ago))
     # Note: Tickets don't have due_date, so we'll use 0 for due soon
@@ -531,7 +531,7 @@ def get_project_summary(
     # 2. Status Overview
     status_counts = {}
     for ticket in tickets:
-        status = ticket.status.value
+        status = ticket.status
         status_counts[status] = status_counts.get(status, 0) + 1
     
     # Map statuses to display names (matching the UI)
@@ -664,9 +664,9 @@ def get_project_summary(
             continue
         
         # Count tickets by status
-        done_count = sum(1 for t in epic_tickets if t.status == TicketStatus.DONE)
-        in_progress_count = sum(1 for t in epic_tickets if t.status in [TicketStatus.IN_PROGRESS, TicketStatus.SELECTED])
-        to_do_count = sum(1 for t in epic_tickets if t.status == TicketStatus.BACKLOG)
+        done_count = sum(1 for t in epic_tickets if t.status == "done")
+        in_progress_count = sum(1 for t in epic_tickets if t.status in ["in-progress", "selected"])
+        to_do_count = sum(1 for t in epic_tickets if t.status in ["backlog", "todo"])
         
         total_epic_tickets = len(epic_tickets)
         done_pct = round((done_count / total_epic_tickets) * 100, 1) if total_epic_tickets > 0 else 0.0

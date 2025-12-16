@@ -58,7 +58,7 @@ class TicketUpdate(BaseModel):
     description: Optional[str] = None
     type: Optional[TicketType] = None
     priority: Optional[Priority] = None
-    status: Optional[TicketStatus] = None
+    status: Optional[str] = None
     assignee_id: Optional[int] = None
     requester_id: Optional[int] = None
     team_id: Optional[int] = None
@@ -81,7 +81,7 @@ class TicketRead(TicketBase):
     sprint_id: Optional[int] = None
     epic_id: Optional[int] = None
     sequence_num: int
-    status: TicketStatus
+    status: str
     reporter_id: int
     assignee_id: Optional[int] = None
     requester_id: Optional[int] = None
