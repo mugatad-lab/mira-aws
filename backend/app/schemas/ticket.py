@@ -109,6 +109,7 @@ class TicketRead(TicketBase):
     start_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
+    title: Optional[str] = None  # Alias for summary to match frontend expectations
     labels: Optional[List[LabelRead]] = None  # List of labels associated with ticket
     
     model_config = ConfigDict(from_attributes=True)

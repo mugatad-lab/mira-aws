@@ -215,7 +215,7 @@ def move_ticket(move_data: TicketMoveRequest, db: Session = Depends(get_db)):
     
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.patch("/tickets/{ticket_id}/sprint", response_model=TicketRead)
@@ -232,7 +232,7 @@ def update_ticket_sprint(
     ticket.sprint_id = sprint_data.sprintId
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.delete("/tickets/{ticket_id}/sprint", response_model=TicketRead)
@@ -245,7 +245,7 @@ def remove_ticket_from_sprint(ticket_id: int, db: Session = Depends(get_db)):
     ticket.sprint_id = None
     db.commit()
     db.refresh(ticket)
-    return ticket
+    return _enrich_ticket_with_labels(ticket, db)
 
 
 @router.delete("/tickets/{ticket_id}", status_code=204)
