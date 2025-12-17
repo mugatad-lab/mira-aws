@@ -76,7 +76,11 @@ async def health_check():
 
 
 # API routers
-from app.api.v1 import users, organizations, teams, projects, boards, sprints, tickets, epics, search, backlogs, labels, statuses, comments, work
+from app.api.v1 import (
+    users, organizations, teams, projects, boards, sprints, tickets, epics,
+    search, backlogs, labels, statuses, comments, work,
+    linked_work_items, child_work_items, web_links, attachments, forms
+)
 
 app.include_router(users.router, prefix=API_V1_PREFIX, tags=["users"])
 app.include_router(organizations.router, prefix=API_V1_PREFIX, tags=["organizations"])
@@ -92,4 +96,9 @@ app.include_router(labels.router, prefix=API_V1_PREFIX, tags=["labels"])
 app.include_router(statuses.router, prefix=API_V1_PREFIX, tags=["statuses"])
 app.include_router(comments.router, prefix=API_V1_PREFIX, tags=["comments"])
 app.include_router(work.router, prefix=API_V1_PREFIX, tags=["work"])
+app.include_router(linked_work_items.router, prefix=API_V1_PREFIX, tags=["linked-work-items"])
+app.include_router(child_work_items.router, prefix=API_V1_PREFIX, tags=["child-work-items"])
+app.include_router(web_links.router, prefix=API_V1_PREFIX, tags=["web-links"])
+app.include_router(attachments.router, prefix=API_V1_PREFIX, tags=["attachments"])
+app.include_router(forms.router, prefix=API_V1_PREFIX, tags=["forms"])
 

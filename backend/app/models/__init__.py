@@ -13,6 +13,12 @@ from app.models.label import Label
 from app.models.status import Status
 from app.models.comment import Comment
 from app.models.ticket_label import TicketLabel
+from app.models.linked_work_item import LinkedWorkItem
+from app.models.child_work_item import ChildWorkItem
+from app.models.web_link import WebLink
+from app.models.attachment import Attachment
+from app.models.form import Form
+from app.models.form_submission import FormSubmission
 
 __all__ = [
     "User",
@@ -31,5 +37,11 @@ __all__ = [
     "Status",
     "Comment",
     "TicketLabel",
+    "LinkedWorkItem",
+    "ChildWorkItem",
+    "WebLink",
+    "Attachment",
+    "Form",
+    "FormSubmission",
 ]
 

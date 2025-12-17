@@ -18,6 +18,10 @@ if TYPE_CHECKING:
     from app.models.comment import Comment
     from app.models.ticket_label import TicketLabel
     from app.models.team import Team
+    from app.models.linked_work_item import LinkedWorkItem
+    from app.models.child_work_item import ChildWorkItem
+    from app.models.web_link import WebLink
+    from app.models.attachment import Attachment
 
 
 class Ticket(Base, TimestampMixin):
@@ -67,6 +71,14 @@ class Ticket(Base, TimestampMixin):
     team: Mapped[Optional["Team"]] = relationship("Team", foreign_keys="Ticket.team_id")
     comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="ticket", cascade="all, delete-orphan")
     label_associations: Mapped[list["TicketLabel"]] = relationship("TicketLabel", back_populates="ticket", cascade="all, delete-orphan")
+    
+    # New relationships for linked items, children, web links, and attachments
+    outgoing_links: Mapped[list["LinkedWorkItem"]] = relationship("LinkedWorkItem", foreign_keys="LinkedWorkItem.source_ticket_id", back_populates="source_ticket", cascade="all, delete-orphan")
+    incoming_links: Mapped[list["LinkedWorkItem"]] = relationship("LinkedWorkItem", foreign_keys="LinkedWorkItem.target_ticket_id", back_populates="target_ticket", cascade="all, delete-orphan")
+    children: Mapped[list["ChildWorkItem"]] = relationship("ChildWorkItem", foreign_keys="ChildWorkItem.parent_ticket_id", back_populates="parent_ticket", cascade="all, delete-orphan")
+    parents: Mapped[list["ChildWorkItem"]] = relationship("ChildWorkItem", foreign_keys="ChildWorkItem.child_ticket_id", back_populates="child_ticket", cascade="all, delete-orphan")
+    web_links: Mapped[list["WebLink"]] = relationship("WebLink", back_populates="ticket", cascade="all, delete-orphan")
+    attachments: Mapped[list["Attachment"]] = relationship("Attachment", back_populates="ticket", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Ticket(id={self.id}, summary='{self.summary[:30]}...', status='{self.status}')>"
